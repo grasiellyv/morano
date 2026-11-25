@@ -54,7 +54,6 @@ export async function createMaintenanceItem(
       title: parsed.data.title,
       description: parsed.data.description ?? null,
       room_id: parsed.data.room_id ?? null,
-      notes: parsed.data.notes ?? null,
     })
     .select("id")
     .maybeSingle();
@@ -107,7 +106,6 @@ export async function updateMaintenanceItem(
       title: parsed.data.title,
       description: parsed.data.description ?? null,
       room_id: parsed.data.room_id ?? null,
-      notes: parsed.data.notes ?? null,
     })
     .eq("id", parsed.data.id)
     .eq("home_id", homeId)
