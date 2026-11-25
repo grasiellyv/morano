@@ -231,6 +231,13 @@ git commit -m "feat(manutencao): schema completo — prioridade, tipo, responsá
   `src/features/events/event-items.ts` (já exportados, já genéricos —
   reutilizar diretamente, **não** mover/refatorar esse arquivo).
 - Produces:
+  - Em `labels.ts`: `export type MaintenanceType =
+    Database["public"]["Enums"]["maintenance_type"];` e `export type
+    MaintenanceEventType = Database["public"]["Enums"]["maintenance_event_type"];`
+    — **definição única** dos dois aliases (mesmo padrão de `ShoppingUnit`
+    em `src/features/shopping/suggest.ts` e de `NotificationType` na Frente
+    1); toda outra task que precisar deles importa de `labels.ts`, nunca
+    redeclara nem referencia `Database[...]` diretamente de novo.
   - `MAINTENANCE_PRIORITY_LABEL: Record<"baixa"|"media"|"alta", string>`
   - `MAINTENANCE_TYPE_LABEL: Record<MaintenanceType, string>` (6 valores do enum)
   - `MAINTENANCE_EVENT_LABEL(type: MaintenanceEventType, detail: string | null): { title: string; meta: string | null }`
@@ -287,8 +294,10 @@ Run: `npx vitest run src/features/manutencao/labels.test.ts`
 
 - [ ] **Step 3: Implementar `labels.ts`**
 
+`MaintenanceType`/`MaintenanceEventType` são definidos neste mesmo arquivo
+(ver Produces acima) a partir de `Database["public"]["Enums"][...]`.
 `MAINTENANCE_EVENT_LABEL` é um `switch` exaustivo sobre os 5 valores de
-`MaintenanceEventType` (importado de `@/types/database`); `status_changed`
+`MaintenanceEventType`; `status_changed`
 usa um `Record<status, label>` interno (reaproveitar os rótulos já usados em
 `maintenance-item-card.tsx` para os badges, se existirem — conferir antes de
 inventar um novo).
@@ -472,7 +481,9 @@ git commit -m "feat(manutencao): queries de responsável, timeline e itens vincu
 
 **Interfaces:**
 - Consumes: `assignMaintenanceItemSchema`, `addMaintenanceNoteSchema` (Task 3);
-  `parseMaintenanceItems` (Task 2); `addShoppingItem` (já existe, ganha
+  `parseMaintenanceItems` (Task 2); `MaintenanceEventType` (Task 2, de
+  `labels.ts` — importar de lá, não redeclarar nem referenciar
+  `Database[...]` direto); `addShoppingItem` (já existe, ganha
   `maintenanceItemId?: string | null` em `AddItemInput` — ver Step 1).
 - Produces:
   ```typescript
@@ -505,9 +516,13 @@ Em `src/features/shopping/add-item.ts`: adicionar `maintenanceItemId?: string
 
 Cópia estrutural de `addEventItems` (`src/features/events/save-items.ts`):
 mesmo laço sequencial, mesma mensagem de erro `forbidden`, `notes` do item de
-compra vira `` `Para: ${title}`.slice(0, 200) ``, `mission: "manutencao"`
-(conferir se esse valor já existe em `MISSION_LABELS`
-— `src/features/shopping/schemas.ts` — senão adicionar lá).
+compra vira `` `Para: ${title}`.slice(0, 200) ``. **Não envia `mission`** —
+`shopping_items.mission` tem CHECK constraint no banco restrita a
+`'abastecimento'|'reposicao'|'ocasioes'` (`20261123000004_shopping_v3.sql`);
+adicionar um 4º valor alteraria uma constraint compartilhada com Compras,
+fora do escopo desta frente. O vínculo real é `maintenance_item_id`, não
+`mission` — item fica sem missão (`null`), igual a qualquer item de compra
+"solto".
 
 - [ ] **Step 3: Implementar `logMaintenanceEvent` em `events.ts`**
 
@@ -529,11 +544,18 @@ Lê o `assigned_to` atual antes de atualizar (para decidir
 `assigned`/`unassigned`); atualiza `maintenance_items.assigned_to`; grava
 evento com `detail` = nome completo do novo responsável (busca
 `profiles.full_name` pelo novo `assigned_to`) ou `null` se desatribuindo.
+Chama `revalidatePath("/manutencao")` ao final — mesmo padrão das actions já
+existentes neste arquivo (`createMaintenanceItem`, `updateMaintenanceStatus`
+já fazem isso). Revalidar a rota de detalhe (`/manutencao/[id]`) fica para a
+Task 7, que cria essa rota — ela volta a este arquivo para adicionar essa
+chamada quando a rota existir.
 
 - [ ] **Step 6: Implementar `addMaintenanceNote`**
 
 Insere evento `note_added` com `detail = note` — **não** grava mais em
-`maintenance_items.notes` (coluna congelada, só histórico antigo).
+`maintenance_items.notes` (coluna congelada, só histórico antigo). Chama
+`revalidatePath("/manutencao")` ao final, mesmo padrão do Step 5 (a
+revalidação da rota de detalhe fica para a Task 7, pelo mesmo motivo).
 
 - [ ] **Step 7: Atualizar `updateMaintenanceStatus`**
 
@@ -666,6 +688,11 @@ git commit -m "feat(manutencao): tela de detalhe com timeline, responsável e ne
 - Consumes: `MaintenanceItem` estendido (Task 4); `MAINTENANCE_TYPE_LABEL`,
   `MAINTENANCE_PRIORITY_LABEL` (Task 2).
 - Produces: nada consumido por outras tasks (última task de UI).
+
+**Atenção:** `src/app/(app)/manutencao/page.tsx` já foi modificado pela Task 6
+(passa `members` para o formulário de criação). Esta task **adiciona** a
+seção "Precisa de atenção" e o grid ao que já está lá — não reescrever o
+arquivo do zero nem remover a busca de `members` já existente.
 
 - [ ] **Step 1: Seção "Precisa de atenção"**
 
