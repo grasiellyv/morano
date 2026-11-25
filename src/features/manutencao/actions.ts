@@ -302,17 +302,22 @@ export async function assignMaintenanceItem(
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
-  // Lido antes de atualizar só para a checagem de existência/pertencimento à casa
-  // abaixo — o tipo do evento (assigned/unassigned) segue o valor NOVO, não o atual.
+  // Lido antes de atualizar para a checagem de existência/pertencimento à casa E para
+  // comparar com o valor novo: reenvio do mesmo responsável (duplo clique, formulário
+  // pré-preenchido reenviado sem alteração) não deve gravar evento nem revalidar.
   const { data: current } = await supabase
     .from("maintenance_items")
-    .select("id")
+    .select("assigned_to")
     .eq("id", parsed.data.id)
     .eq("home_id", homeId)
     .maybeSingle();
 
   if (!current) {
     return { status: "error", message: "Item não encontrado." };
+  }
+
+  if (current.assigned_to === parsed.data.assigned_to) {
+    return { status: "success" };
   }
 
   const { data: updated, error } = await supabase
