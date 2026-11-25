@@ -13,9 +13,15 @@ import {
   updateMaintenanceSchema,
   updateStatusSchema,
   deleteMaintenanceSchema,
+  assignMaintenanceItemSchema,
+  addMaintenanceNoteSchema,
 } from "@/features/manutencao/schemas";
 import { trackEvent } from "@/lib/telemetry";
 import { createNotification } from "@/features/notifications/emit";
+import { getMemberPermissions } from "@/features/members/permissions";
+import { parseMaintenanceItems } from "@/features/manutencao/maintenance-items";
+import { addMaintenanceItems } from "@/features/manutencao/save-items";
+import { logMaintenanceEvent } from "@/features/manutencao/events";
 
 async function getHomeId(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string | null> {
   const { data: profile } = await supabase
@@ -40,11 +46,19 @@ export async function createMaintenanceItem(
     description: textField(fd, "description") || undefined,
     room_id: textField(fd, "room_id") || undefined,
     notes: textField(fd, "notes") || undefined,
+    priority: textField(fd, "priority") || undefined,
+    type: textField(fd, "type") || undefined,
+    assigned_to: textField(fd, "assigned_to") || undefined,
   });
 
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
+
+  // Itens de compras são validados ANTES de gravar a ocorrência: item inválido
+  // não deixa a ocorrência pela metade (mesmo princípio de events/actions.ts).
+  const itemsParsed = parseMaintenanceItems(textField(fd, "items"));
+  if (!itemsParsed.ok) return { status: "error", fieldErrors: { items: itemsParsed.message } };
 
   const { data: inserted, error } = await supabase
     .from("maintenance_items")
@@ -54,6 +68,9 @@ export async function createMaintenanceItem(
       title: parsed.data.title,
       description: parsed.data.description ?? null,
       room_id: parsed.data.room_id ?? null,
+      priority: parsed.data.priority,
+      type: parsed.data.type,
+      assigned_to: parsed.data.assigned_to ?? null,
     })
     .select("id")
     .maybeSingle();
@@ -64,6 +81,24 @@ export async function createMaintenanceItem(
 
   await trackEvent(userId, homeId, "maintenance_created");
   if (inserted) {
+    await logMaintenanceEvent(supabase, {
+      homeId,
+      itemId: inserted.id,
+      actorId: userId,
+      type: "created",
+      detail: null,
+    });
+    if (itemsParsed.items.length > 0) {
+      const perms = await getMemberPermissions(supabase, userId, homeId);
+      await addMaintenanceItems(supabase, {
+        homeId,
+        maintenanceItemId: inserted.id,
+        title: parsed.data.title,
+        items: itemsParsed.items,
+        canManageShopping: perms.bypass || perms.can_manage_shopping,
+      });
+      revalidatePath("/compras");
+    }
     await createNotification({
       supabase,
       homeId,
@@ -175,6 +210,13 @@ export async function updateMaintenanceStatus(
   if (parsed.data.status === "concluido") {
     await trackEvent(userId, homeId, "maintenance_completed");
   }
+  await logMaintenanceEvent(supabase, {
+    homeId,
+    itemId: parsed.data.id,
+    actorId: userId,
+    type: "status_changed",
+    detail: parsed.data.status,
+  });
   revalidatePath("/manutencao");
   revalidatePath("/inicio");
   return { status: "success" };
@@ -240,4 +282,109 @@ export async function deleteMaintenanceItem(
   revalidatePath("/manutencao");
   revalidatePath("/inicio");
   return { status: "success", message: "Item excluído." };
+}
+
+export async function assignMaintenanceItem(
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  const { id: userId } = await requireUser();
+  const supabase = await createClient();
+  const homeId = await getHomeId(supabase, userId);
+  if (!homeId) return { status: "error", message: "Casa não encontrada. Tente novamente." };
+
+  const parsed = assignMaintenanceItemSchema.safeParse({
+    id: textField(fd, "id"),
+    assigned_to: textField(fd, "assigned_to") || null,
+  });
+
+  if (!parsed.success) {
+    return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+
+  // Lido antes de atualizar só para a checagem de existência/pertencimento à casa
+  // abaixo — o tipo do evento (assigned/unassigned) segue o valor NOVO, não o atual.
+  const { data: current } = await supabase
+    .from("maintenance_items")
+    .select("id")
+    .eq("id", parsed.data.id)
+    .eq("home_id", homeId)
+    .maybeSingle();
+
+  if (!current) {
+    return { status: "error", message: "Item não encontrado." };
+  }
+
+  const { data: updated, error } = await supabase
+    .from("maintenance_items")
+    .update({ assigned_to: parsed.data.assigned_to })
+    .eq("id", parsed.data.id)
+    .eq("home_id", homeId)
+    .select("id");
+
+  if (error || !updated?.length) {
+    return { status: "error", message: "Não foi possível atribuir o responsável." };
+  }
+
+  let detail: string | null = null;
+  if (parsed.data.assigned_to) {
+    const { data: assignee } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", parsed.data.assigned_to)
+      .maybeSingle();
+    detail = assignee?.full_name ?? null;
+  }
+
+  await logMaintenanceEvent(supabase, {
+    homeId,
+    itemId: parsed.data.id,
+    actorId: userId,
+    type: parsed.data.assigned_to ? "assigned" : "unassigned",
+    detail,
+  });
+
+  revalidatePath("/manutencao");
+  return { status: "success" };
+}
+
+export async function addMaintenanceNote(
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  const { id: userId } = await requireUser();
+  const supabase = await createClient();
+  const homeId = await getHomeId(supabase, userId);
+  if (!homeId) return { status: "error", message: "Casa não encontrada. Tente novamente." };
+
+  const parsed = addMaintenanceNoteSchema.safeParse({
+    id: textField(fd, "id"),
+    note: textField(fd, "note"),
+  });
+
+  if (!parsed.success) {
+    return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+
+  const { data: exists } = await supabase
+    .from("maintenance_items")
+    .select("id")
+    .eq("id", parsed.data.id)
+    .eq("home_id", homeId)
+    .maybeSingle();
+
+  if (!exists) {
+    return { status: "error", message: "Item não encontrado." };
+  }
+
+  await logMaintenanceEvent(supabase, {
+    homeId,
+    itemId: parsed.data.id,
+    actorId: userId,
+    type: "note_added",
+    detail: parsed.data.note,
+  });
+
+  revalidatePath("/manutencao");
+  return { status: "success", message: "Nota adicionada." };
 }
