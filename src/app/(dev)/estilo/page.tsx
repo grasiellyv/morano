@@ -6,6 +6,7 @@ import { Logo } from "@/components/brand/logo";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/feedback/page-header";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -126,6 +127,23 @@ export default function EstiloPage() {
         <div className="max-w-sm space-y-2">
           <Label htmlFor="demo-input">Nome da casa</Label>
           <Input id="demo-input" placeholder="Ex.: Apartamento 82" />
+        </div>
+      </Section>
+
+      <Section title="Cartão">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Card>
+            <p className="text-sm font-medium">default</p>
+            <p className="text-muted-foreground text-xs">Superfície branca com borda.</p>
+          </Card>
+          <Card variant="flat">
+            <p className="text-sm font-medium">flat</p>
+            <p className="text-muted-foreground text-xs">Fundo de apoio, sem borda.</p>
+          </Card>
+          <Card variant="inset">
+            <p className="text-sm font-medium">inset</p>
+            <p className="text-muted-foreground text-xs">Papel com borda suave, para áreas internas.</p>
+          </Card>
         </div>
       </Section>
 
