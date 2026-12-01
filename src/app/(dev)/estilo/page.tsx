@@ -5,6 +5,7 @@ import { AppMark } from "@/components/brand/app-mark";
 import { Logo } from "@/components/brand/logo";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/feedback/page-header";
+import { Av, type AvTone } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,7 +42,18 @@ const PILL_TONES: PillTone[] = ["lilac", "rose", "peach", "butter", "mint", "sky
 
 const TILE_TONES: TileTone[] = ["lilac", "rose", "peach", "butter", "mint", "sky", "magenta"];
 
-const LOADING_SCREENS: { area: LoadingArea; message: string }[] = [
+const AV_TONES: { tone: AvTone; initials: string }[] = [
+  { tone: "blue", initials: "AB" },
+  { tone: "butter", initials: "BC" },
+  { tone: "violet", initials: "VD" },
+  { tone: "sage", initials: "RM" },
+  { tone: "orange", initials: "OE" },
+  { tone: "rose", initials: "RS" },
+];
+
+const AV_SIZES = ["lg", "md", "sm", "xs"] as const;
+
+const LOADING_SCREENS:{ area: LoadingArea; message: string }[] = [
   { area: "inicio", message: "Preparando o seu dia…" },
   { area: "rotina", message: "Regando a rotina de hoje…" },
   { area: "compras", message: "Organizando a lista de compras…" },
@@ -181,6 +193,23 @@ export default function EstiloPage() {
               ))}
             </div>
           ))}
+        </div>
+      </Section>
+
+      <Section title="Avatar">
+        <div className="space-y-4">
+          {AV_SIZES.map((s) => (
+            <div key={s} className="flex flex-wrap items-center gap-3">
+              <span className="text-muted-foreground w-8 text-xs">{s}</span>
+              {AV_TONES.map(({ tone, initials }) => (
+                <Av key={tone} tone={tone} initials={initials} size={s} />
+              ))}
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-muted-foreground w-8 text-xs">vazio</span>
+            <Av size="lg" />
+          </div>
         </div>
       </Section>
 
