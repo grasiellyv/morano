@@ -244,10 +244,10 @@ In the same `:root` block, replace the *values* of these existing tokens (keep t
 | `--muted-foreground` | `#725E4F` | `var(--ink-2)` |
 | `--accent` | `#F5E4D2` | `var(--wash)` |
 | `--accent-foreground` | `#2A1B12` | `var(--ink)` |
-| `--destructive` | `#7E3417` | `var(--orange)` (closest available accent — the new palette has no red; see Anti-goals in the spec) |
+| `--destructive` | `#7E3417` | `#8A4A18` (literal — **not** `var(--orange)`; see correction below) |
 | `--border` | `rgba(110,70,35,.12)` | `var(--line)` |
-| `--input` | `#A08070` | `var(--line)` |
-| `--ring` | `#725E4F` | `var(--ink-3)` |
+| `--input` | `#A08070` | `var(--ink-2)` (**not** `var(--line)`; see correction below) |
+| `--ring` | `#725E4F` | `var(--ink-2)` (**not** `var(--ink-3)`; see correction below) |
 | `--radius` | `1rem` | `18px` (matches `--r-m`; the old system had one scalar radius, the new one has a 6-step scale — `--r-m` is the closest single stand-in until each screen adopts the full scale) |
 | `--add` | `#3B6B2A` | `var(--magenta)` |
 | `--add-hover` | `#305A22` | `var(--magenta)` (the new design has no separate hover shade for its pink button — `.btn-pink` only scales down on `:active`; don't invent a darker hex) |
@@ -257,6 +257,11 @@ In the same `:root` block, replace the *values* of these existing tokens (keep t
 Do **not** touch `--shadow`, `--glow`, `--warn-bg`, `--warn-ink`, `--warn-icon`, `--nav-item`, `--nav-active`, `--nav-active-ink`, `--hero-*` (all three gradients), `--done-*`, `--icon-stroke`, or the welcome-screen `--lavender-*`/`--pink-*`/`--peach-*`/`--orange-*`(the welcome one, not the new `--orange` accent)/`--yellow-*`/`--green-*` tokens — these belong to specific screens (Início's hero/warnings, the welcome carousel) that are each their own future frente, per the spec's Non-goals.
 
 **Exception — `--nav-bg`:** change its value from `rgba(255, 250, 244, .88)` to `rgba(255, 255, 255, .94)` (the new design's own translucent-white nav background, `design.versao final/src/styles/app.css:51`) — `BottomNav` reads this token and stays live; give it the new palette's white instead of the old cream.
+
+**Correction — `--destructive`/`--ring`/`--input` (discovered during Task 2's implementation, fixed in the plan before dispatch of the fix):** this project has a pre-existing accessibility test, `src/app/tokens.contrast.test.ts`, that asserts WCAG contrast ratios for exactly these three tokens — a fact missed during this plan's pre-flight scan. The original remap values (`var(--orange)` for `--destructive`, `var(--ink-3)` for `--ring` and `--input`) fail it:
+- `--destructive` over `--background`: needs ≥4.5:1 (text contrast). `var(--orange)` (`#F0601F`) over `var(--paper)` (`#FBF9F6`) measures ~3.12:1. Use the literal `#8A4A18` instead — this is not an invented value, it's the design package's own established "danger text" color, already used in `.acts button.danger{color:#8A4A18}` and `.standby .sb-t{color:#8A4A18}` (`design.versao final/src/styles/app.css:411,303`), and it's the exact color Task 3/4's `.btn-destructive{color:#8A4A18}` already uses — so this correction makes the Tailwind `--destructive` token and the new `Button`'s destructive-variant text match exactly, which `var(--orange)` never did. Measures ~6.37:1 against `--paper`.
+- `--ring` over `--background`/`--muted`: needs ≥3:1 (non-text, WCAG 1.4.11). `var(--ink-3)` (`#9A93A4`) measures ~2.8:1 against both. Use `var(--ink-2)` (`#5C5566`, already defined, the "secondary ink" tone) instead — measures ~6.6:1 against `--paper`. A more visible focus ring is also better UX, not just a test-passing hack.
+- `--input` over `--background`/`--card`: `var(--line)` is `rgba(23,19,28,.09)`, a translucent hairline — composited over `--paper`, it doesn't clear 3:1 either (and the test's resolver can't even evaluate an unresolved `rgba()` value, since it requires every token to bottom out at a 6-digit hex). Use `var(--ink-2)` here too. This does **not** change the new `Input` component's actual rendered border (Task 5's `.field-input` class hardcodes `var(--line)` directly, independent of this legacy Tailwind `--input` slot) — it only affects the many *other* live form fields across the app that still use the `border-input` Tailwind utility directly (`add-maintenance-form.tsx`, `task-form.tsx`, `room-selector.tsx`, and ~15 more), which is exactly Approach A's intended big-bang cascade, not scope creep.
 
 - [ ] **Step 3: Update the `@theme`/`@theme inline` blocks if any new raw token needs a Tailwind utility**
 
@@ -515,7 +520,7 @@ Add, next to `.input` in `src/styles/design-system.css` (this targets a bare `<i
 .field-input[aria-invalid="true"]{border-color:var(--orange)}
 ```
 
-(Same visual values as `.input` in the design package — height 50px, radius 15px, `var(--line)` border, `var(--surface)` background, 14.5px font, `var(--ink)` text, `var(--ink-3)` placeholder/focus-border — just flattened onto one element instead of a div+input pair, for ref-forwarding compatibility. The `[aria-invalid="true"]` rule is new, not in the source package — the *current* `Input` has `aria-invalid:border-destructive`/`aria-invalid:ring-destructive/20` Tailwind states; dropping that affordance entirely would be a real, silent regression for any caller that already sets `aria-invalid`, so it's kept here with the new palette's one "attention" accent, `--orange`, consistent with Task 2's `--destructive` → `--orange` remap.)
+(Same visual values as `.input` in the design package — height 50px, radius 15px, `var(--line)` border, `var(--surface)` background, 14.5px font, `var(--ink)` text, `var(--ink-3)` placeholder/focus-border — just flattened onto one element instead of a div+input pair, for ref-forwarding compatibility. The `[aria-invalid="true"]` rule is new, not in the source package — the *current* `Input` has `aria-invalid:border-destructive`/`aria-invalid:ring-destructive/20` Tailwind states; dropping that affordance entirely would be a real, silent regression for any caller that already sets `aria-invalid`, so it's kept here with the new palette's one "attention" accent, `--orange`. Note: `--destructive` itself is *not* `var(--orange)` after Task 2's contrast correction above — it's the literal `#8A4A18` text color — but `--orange` used as this border's decorative, non-text outline is unaffected by that correction and clears WCAG 1.4.11's 3:1 non-text threshold against `--surface` on its own, so it's kept here unchanged.)
 
 In `src/components/ui/input.tsx`, change the `className` string (`src/components/ui/input.tsx:9-11`) to `cn("field-input", className)`. Keep everything else — the function signature, `data-slot="input"`, `type`/`...props` spread — unchanged.
 
