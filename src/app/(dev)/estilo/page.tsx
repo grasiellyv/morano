@@ -78,6 +78,21 @@ export default function EstiloPage() {
           <p className="text-base">Texto de corpo em Inter, para leitura confortável.</p>
           <p className="text-muted-foreground text-sm">Texto pequeno em Inter, para apoio.</p>
         </div>
+        {/* Checagem manual e descartável das 4 fontes locais (Tarefa 1). */}
+        <div className="space-y-2 border-t pt-4">
+          <p style={{ fontFamily: "var(--font-ui)" }} className="text-xl">
+            --font-ui (Figtree) ABCabc123
+          </p>
+          <p style={{ fontFamily: "var(--font-display)" }} className="text-xl">
+            --font-display (Bricolage Grotesque) ABCabc123
+          </p>
+          <p style={{ fontFamily: "var(--font-serif)" }} className="text-xl">
+            --font-serif (Instrument Serif) ABCabc123
+          </p>
+          <p style={{ fontFamily: "var(--font-mono)" }} className="text-xl">
+            --font-mono (DM Mono) ABCabc123
+          </p>
+        </div>
       </Section>
 
       <Section title="Marca">

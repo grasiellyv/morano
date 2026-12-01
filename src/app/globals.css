@@ -41,9 +41,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  /* Quincy = emoção e hierarquia (títulos e números); Jakarta = informação. */
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-title: "quincy-cf", "Quincy CF", Georgia, serif;
+  /* Bricolage Grotesque = emoção e hierarquia (títulos e números); Figtree = informação. */
+  --font-sans: var(--font-ui), "Figtree", system-ui, sans-serif;
+  --font-title: var(--font-display), "Bricolage Grotesque", Georgia, serif;
   --font-heading: var(--font-title);
   --radius-sm: calc(var(--radius) * 0.625);
   --radius-md: calc(var(--radius) * 0.75);
