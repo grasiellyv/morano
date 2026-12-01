@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../styles/design-system.css" layer(components);
 
 /* O MVP não tem modo escuro (spec §5). A variante fica presa a uma classe que nunca é aplicada. */
 @custom-variant dark (&:is(.dark *));
@@ -41,9 +42,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  /* Quincy = emoção e hierarquia (títulos e números); Jakarta = informação. */
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-title: "quincy-cf", "Quincy CF", Georgia, serif;
+  /* Bricolage Grotesque = emoção e hierarquia (títulos e números); Figtree = informação. */
+  --font-sans: var(--font-ui), "Figtree", system-ui, sans-serif;
+  --font-title: var(--font-display), "Bricolage Grotesque", Georgia, serif;
   --font-heading: var(--font-title);
   --radius-sm: calc(var(--radius) * 0.625);
   --radius-md: calc(var(--radius) * 0.75);
@@ -55,26 +56,69 @@
 }
 
 :root {
-  /* Sistema de cores claro — família marrom/âmbar */
-  --background: #FBF0E4;
-  --foreground: #2A1B12;
-  --card: #FFFAF4;
-  --card-foreground: #2A1B12;
-  --popover: #FFFAF4;
-  --popover-foreground: #2A1B12;
-  --primary: #2A1B12;
-  --primary-foreground: #FBEFE3;
-  --secondary: #F5E4D2;
-  --secondary-foreground: #2A1B12;
-  --muted: #F5E4D2;
-  --muted-foreground: #725E4F;
-  --accent: #F5E4D2;
-  --accent-foreground: #2A1B12;
-  --destructive: #7E3417;
-  --border: rgba(110, 70, 35, 0.12);
-  --input: #A08070;
-  --ring: #725E4F;
-  --radius: 1rem;
+  /* Paleta bruta do novo design system (névoa). Consumida diretamente pelos
+     componentes novos (Tarefas 3–11) e, abaixo, pelos aliases legados. */
+  --fog-lilac: #E6DFF6;
+  --fog-rose: #F8DFDB;
+  --fog-peach: #FCE6CE;
+  --fog-butter: #FAF0C6;
+  --fog-mint: #DAEEDD;
+  --fog-sky: #DDE6F5;
+
+  --paper: #FBF9F6;
+  --paper-2: #F4F1EC;
+  --surface: #FFFFFF;
+  --wash: #F6F3EE;
+
+  --ink: #17131C;
+  --ink-2: #5C5566;
+  --ink-3: #9A93A4;
+  --line: rgba(23, 19, 28, .09);
+  --line-soft: rgba(23, 19, 28, .055);
+
+  --magenta: #D62B8F;
+  --orange: #F0601F;
+  --lilac: #8B6FD4;
+  --mint: #3F8A5B;
+  --gold: #B98A19;
+
+  --r-xs: 10px;
+  --r-s: 14px;
+  --r-m: 18px;
+  --r-l: 24px;
+  --r-xl: 30px;
+  --r-pill: 999px;
+
+  --dens: 1;
+  --pad: calc(18px * var(--dens));
+  --gap: calc(16px * var(--dens));
+  --row: calc(58px * var(--dens));
+
+  --ease: cubic-bezier(.22, .9, .2, 1);
+  --ease-spring: cubic-bezier(.2, 1.3, .3, 1);
+
+  /* Sistema de cores claro — aliases legados, remapeados (big bang) para a
+     paleta névoa acima. Nomes preservados: toda tela que já usa esses
+     tokens re-temeia automaticamente, sem edição por tela. */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--wash);
+  --secondary-foreground: var(--ink);
+  --muted: var(--wash);
+  --muted-foreground: var(--ink-2);
+  --accent: var(--wash);
+  --accent-foreground: var(--ink);
+  --destructive: #8A4A18;
+  --border: var(--line);
+  --input: var(--ink-2);
+  --ring: var(--ink-2);
+  --radius: 18px;
 
   /* Tokens estendidos do design system */
   --shadow: 0 1px 2px rgba(90, 55, 25, 0.05), 0 6px 18px rgba(90, 55, 25, 0.06);
@@ -82,7 +126,7 @@
   --warn-bg: #F7DCCB;
   --warn-ink: #7E3417;
   --warn-icon: #EFBFA3;
-  --nav-bg: rgba(255, 250, 244, 0.88);
+  --nav-bg: rgba(255, 255, 255, 0.94);
   --nav-item: #F5E4D2;
   --nav-active: #2A1B12;
   --nav-active-ink: #FBEFE3;
@@ -105,13 +149,13 @@
   --done-bg: #B8D98F;
   --done-ring: #5F8F3A;
   --done-ink: #24401A;
-  /* Adicionar/criar: verde oliva da mesma família do "concluído", sinaliza
-     ação que acrescenta algo. Branco sobre #3B6B2A = 6.3:1 (AA texto normal);
-     #2F5A21 como texto sobre card #FFFAF4 = 7.6:1. */
-  --add: #3B6B2A;
-  --add-hover: #305A22;
+  /* Adicionar/criar: magenta da nova paleta névoa, sinaliza ação que
+     acrescenta algo. Sem tom de hover próprio no novo design — .btn-pink só
+     encolhe em :active. */
+  --add: var(--magenta);
+  --add-hover: var(--magenta);
   --add-foreground: #FFFFFF;
-  --add-ink: #2F5A21;
+  --add-ink: var(--magenta);
   /* Traço único para todos os ícones de linha (lucide + SVGs próprios). */
   --icon-stroke: 1.75;
 

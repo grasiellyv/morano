@@ -1,0 +1,170 @@
+/* ─────────────────────────────────────────────────────────────
+   Design system Morano — classes primitivas portadas verbatim de
+   `design.versao final/src/styles/app.css` (Tarefa 3 da Frente 0).
+   Consome os tokens da Tarefa 2 (--ink, --surface, --wash, --line,
+   --magenta, --r-*, --pad, --gap, --ease, --ease-spring, --fog-*)
+   e as variáveis de fonte da Tarefa 1 (--font-ui, --font-display,
+   --font-mono). Não editar sem reconferir contra o pacote de design.
+   ───────────────────────────────────────────────────────────── */
+
+/* ═══ ANIMAÇÕES ════════════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{transform:translateY(102%)}to{transform:none}}
+@keyframes shimmer{from{background-position:140% 0}to{background-position:-70% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.1);opacity:.85}}
+@keyframes dash{to{stroke-dashoffset:0}}
+@keyframes confetti{0%{transform:translate(0,0) scale(.3);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+@keyframes slideTrack{from{transform:translateX(-6px);opacity:0}to{transform:none;opacity:1}}
+@keyframes morphBar{0%,100%{transform:scaleX(.55)}50%{transform:scaleX(1)}}
+@keyframes tlRun{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+
+.rv{animation:fadeUp .42s var(--ease)}
+.rv-1{animation-delay:.04s}.rv-2{animation-delay:.08s}.rv-3{animation-delay:.12s}
+.rv-4{animation-delay:.16s}.rv-5{animation-delay:.2s}.rv-6{animation-delay:.24s}
+.page-enter{animation:fadeUp .34s var(--ease)}
+
+/* ═══ TIPOGRAFIA ═══════════════════════════════════════════ */
+.display{font-family:var(--font-display);font-weight:600;letter-spacing:-.035em;line-height:.96;margin:0;text-wrap:balance}
+.h1{font-family:var(--font-display);font-weight:600;font-size:30px;letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}
+.h2{font-family:var(--font-display);font-weight:600;font-size:23px;letter-spacing:-.03em;line-height:1.08;margin:0;text-wrap:pretty}
+.h3{font-family:var(--font-display);font-weight:600;font-size:17px;letter-spacing:-.022em;line-height:1.16;margin:0}
+.t{font-size:14.5px;font-weight:600;letter-spacing:-.012em;line-height:1.28;margin:0}
+.body{font-size:14px;line-height:1.52;color:var(--ink-2);margin:0;text-wrap:pretty}
+.small{font-size:12.5px;line-height:1.45;color:var(--ink-2);margin:0;text-wrap:pretty}
+.tiny{font-size:11px;line-height:1.4;color:var(--ink-3);margin:0;font-weight:500}
+.eyebrow{font-size:11.5px;font-weight:650;letter-spacing:-.008em;color:var(--ink-3);margin:0}
+.eyebrow::first-letter{text-transform:uppercase}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+strong{font-weight:650}
+.num{font-family:var(--font-display);font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:.9}
+
+/* ═══ LAYOUT ════════════════════════════════════════════════ */
+.row{display:flex;align-items:center;gap:10px}
+.row-t{display:flex;align-items:flex-start;gap:10px}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grow{flex:1;min-width:0}
+.col{display:flex;flex-direction:column}
+.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g14{gap:14px}.g18{gap:18px}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.divider{height:1px;background:var(--line-soft);border:0;margin:0}
+
+/* ═══ PRIMITIVAS ═══════════════════════════════════════════ */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:var(--pad)}
+.flat{background:var(--wash);border-radius:var(--r-l);padding:var(--pad)}
+.inset{background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--r-m)}
+
+/* ═══ BOTÕES ═══════════════════════════════════════════════ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;height:50px;padding:0 18px;
+  border-radius:16px;background:var(--wash);color:var(--ink);font-size:14.5px;font-weight:650;
+  letter-spacing:-.012em;transition:transform .16s var(--ease),background .2s,opacity .2s;
+}
+.btn:active{transform:scale(.975)}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-pink{background:var(--magenta);color:#fff}
+.btn-ghost{background:transparent;color:var(--ink-2)}
+.btn-line{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn-sm{height:38px;border-radius:12px;font-size:12.5px;padding:0 13px}
+.btn-block{width:100%}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.ibtn{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--wash);color:var(--ink);transition:background .2s,transform .16s;flex-shrink:0}
+.ibtn:active{transform:scale(.94)}
+.ibtn-plain{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0}
+.link{font-size:12px;font-weight:650;color:var(--ink-2);text-decoration:none;letter-spacing:-.005em}
+
+/* Não existe no pacote de design — o Button deste app tem variante
+   "destructive" sem equivalente lá. Valores portados do único
+   tratamento de "perigo" do pacote, `.acts button.danger`
+   (design.versao final/src/styles/app.css:411). */
+.btn-destructive{background:#FBE7DC;color:#8A4A18}
+
+/* ═══ CHIPS ════════════════════════════════════════════════ */
+.pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:var(--r-pill);font-size:11px;font-weight:650;background:var(--wash);color:var(--ink-2);white-space:nowrap}
+.pill .dt{width:5px;height:5px;border-radius:3px;background:currentColor;opacity:.65}
+.pill-lilac{background:var(--fog-lilac);color:#4A3670}
+.pill-rose{background:var(--fog-rose);color:#8A3A2E}
+.pill-peach{background:var(--fog-peach);color:#8A4A18}
+.pill-butter{background:var(--fog-butter);color:#6E5410}
+.pill-mint{background:var(--fog-mint);color:#2C5F3C}
+.pill-sky{background:var(--fog-sky);color:#2E4A6B}
+.pill-line{background:transparent;border:1px solid var(--line);color:var(--ink-2)}
+
+/* ═══ AVATARES ═════════════════════════════════════════════ */
+.av{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:11.5px;font-weight:700;flex-shrink:0;letter-spacing:.01em}
+.av-lg{width:52px;height:52px;border-radius:17px;font-size:15px}
+.av-sm{width:26px;height:26px;border-radius:9px;font-size:9.5px}
+.av-xs{width:19px;height:19px;border-radius:7px;font-size:7.5px;font-weight:800}
+.av-blue{background:var(--fog-sky);color:#2E4A6B}
+.av-butter{background:var(--fog-butter);color:#6E5410}
+.av-violet{background:var(--fog-lilac);color:#4A3670}
+.av-sage{background:var(--fog-mint);color:#2C5F3C}
+.av-orange{background:var(--fog-peach);color:#8A4A18}
+.av-rose{background:var(--fog-rose);color:#8A3A2E}
+
+/* ═══ CAMPOS ═══════════════════════════════════════════════ */
+.field{display:flex;flex-direction:column;gap:6px}
+.input{height:50px;border-radius:15px;border:1px solid var(--line);background:var(--surface);padding:0 15px;font-size:14.5px;color:var(--ink);width:100%;display:flex;align-items:center;gap:9px}
+.input:focus-within{border-color:var(--ink-3)}
+.input input{border:0;outline:0;background:transparent;font:inherit;color:inherit;width:100%}
+.input input::placeholder{color:var(--ink-3)}
+
+/* .field-input: mesmos valores visuais de .input, mas num único <input>
+   em vez do par div+input — assim o componente Input continua sendo um
+   <input> nativo, sem wrapper, preservando ref/register() do react-hook-form. */
+.field-input{height:50px;border-radius:15px;border:1px solid var(--line);background:var(--surface);padding:0 15px;font-size:14.5px;color:var(--ink);width:100%}
+.field-input::placeholder{color:var(--ink-3)}
+.field-input:focus-visible{outline:none;border-color:var(--ink-2)}
+.field-input[aria-invalid="true"]{border-color:var(--orange)}
+/* Não existe no pacote de design — preserva a indicação visual de
+   campo desabilitado que a classe Tailwind antiga do Input carregava
+   (disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed). */
+.field-input:disabled{opacity:.5;pointer-events:none;cursor:not-allowed}
+.caret{width:1.6px;height:17px;background:var(--magenta);border-radius:1px;animation:blink 1.15s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ═══ TILES (ícones com cor) ═══════════════════════════════ */
+.tile{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;position:relative;overflow:hidden}
+.tile-sm{width:30px;height:30px;border-radius:10px}
+.tile-lg{width:46px;height:46px;border-radius:15px}
+.tile::after{content:'';position:absolute;inset:0;background:linear-gradient(150deg,rgba(255,255,255,.55),transparent 55%);pointer-events:none}
+.t-lilac{background:var(--fog-lilac);color:#4A3670}
+.t-rose{background:var(--fog-rose);color:#8A3A2E}
+.t-peach{background:var(--fog-peach);color:#8A4A18}
+.t-butter{background:var(--fog-butter);color:#6E5410}
+.t-mint{background:var(--fog-mint);color:#2C5F3C}
+.t-sky{background:var(--fog-sky);color:#2E4A6B}
+.t-magenta{background:#FBE3F1;color:var(--magenta)}
+
+/* ═══ SHEETS / MODAIS / TOASTS ═════════════════════════════ */
+.ov{position:fixed;inset:0;z-index:70;background:rgba(23,19,28,.32);animation:fadeIn .2s;backdrop-filter:blur(2px)}
+.ov-center{display:flex;align-items:center;justify-content:center;padding:22px}
+.sheet{position:fixed;z-index:72;left:0;right:0;bottom:0;background:var(--surface);border-radius:30px 30px 0 0;padding:8px 20px 22px;animation:sheetUp .42s var(--ease);max-height:92%;overflow-y:auto;scrollbar-width:none}
+.sheet::-webkit-scrollbar{width:0}
+.grab{width:36px;height:4px;border-radius:3px;background:rgba(23,19,28,.13);margin:0 auto 14px}
+.modal{width:100%;background:var(--surface);border-radius:26px;padding:22px;animation:popIn .3s var(--ease-spring)}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;z-index:80;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:550;animation:fadeUp .3s var(--ease)}
+
+/* ═══ TAB LOADER ═══════════════════════════════════════════ */
+.tabload{position:absolute;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column;padding:0 20px;animation:fadeIn .16s}
+.tl-bar{height:2px;border-radius:2px;background:var(--wash);overflow:hidden;margin-bottom:18px}
+.tl-bar i{display:block;height:100%;width:38%;border-radius:2px;background:linear-gradient(90deg,var(--lilac),var(--magenta),var(--orange));animation:tlRun 1s var(--ease) infinite}
+.sk{background:linear-gradient(100deg,var(--wash) 22%,#ECE8E2 44%,var(--wash) 66%);background-size:260% 100%;animation:shimmer 1.6s infinite linear;border-radius:9px}
+
+/* ═══ TAB BAR (motion) ═════════════════════════════════════ */
+.tabbar{
+  flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;gap:2px;
+  padding:8px 12px 20px;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(24px) saturate(1.5);border-top:1px solid var(--line-soft);
+}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 0;color:var(--ink-3);position:relative;transition:color .2s var(--ease)}
+.tab-item span{font-size:9.5px;font-weight:650;letter-spacing:.005em;transition:transform .25s var(--ease)}
+.tab-item[data-on="1"]{color:var(--ink)}
+.tab-item[data-on="1"] span{transform:translateY(-.5px)}
+.tab-ico{position:relative;display:grid;place-items:center;width:44px;height:26px;border-radius:13px;transition:background .28s var(--ease)}
+.tab-item[data-on="1"] .tab-ico{background:var(--wash)}
+.tab-item[data-on="1"] .tab-ico svg{transform:scale(1.06)}
+.tab-ico svg{transition:transform .28s var(--ease-spring)}

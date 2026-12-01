@@ -5,10 +5,11 @@ import { Logo } from "./logo";
 afterEach(cleanup);
 
 describe("Logo", () => {
-  it("exposes MORANO as an image with text morano.", () => {
+  it("expõe MORANO como imagem com o texto morano e a marca de névoa", () => {
     render(<Logo />);
     const logo = screen.getByRole("img", { name: "MORANO" });
     expect(logo).toBeInTheDocument();
-    expect(logo.textContent).toBe("morano.");
+    expect(logo.textContent).toContain("morano");
+    expect(logo.querySelectorAll("i").length).toBe(3); // os 3 círculos da FogMark
   });
 });

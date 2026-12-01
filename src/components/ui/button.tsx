@@ -3,43 +3,79 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        add: "bg-add text-add-foreground hover:bg-add-hover",
-        outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/10 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default:
-          "h-11 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-11 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-11 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-12 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-11",
-        "icon-xs":
-          "size-11 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-11 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-12",
-      },
+// Generic, skin-independent behavior that every variant/size combination needs
+// regardless of which `.btn-*`/`.ibtn` visual class ends up applied — including
+// `link` (no `.btn` base at all) and the `icon*` sizes (`.ibtn`/`.ibtn-plain`, which
+// carry no focus/disabled treatment of their own). This is deliberately NOT the old
+// Tailwind base string: pieces like `border border-transparent`, `rounded-lg`,
+// `bg-clip-padding`, `text-sm font-medium` and `transition-all` belonged to the old
+// visual system and actively fight the new classes' own padding/radius/background/
+// transition, so they're left out on purpose.
+//   - icon sizing/behavior: unsized `lucide-react` icons default to 24px; without
+//     this every icon inside a Button would render larger than before.
+//   - focus-visible ring: via `ring` (box-shadow), not `border-ring`, since most
+//     `.btn-*` classes don't render a border for a color change to show against.
+//   - disabled affordance: Tailwind's `disabled:` variant works on the button
+//     element itself, so it covers every variant/size — unlike `.btn[disabled]`
+//     in design-system.css, which only applies to `.btn`-based variants and does
+//     nothing for `link` or the `icon*` sizes.
+const BUTTON_BASE =
+  "shrink-0 whitespace-nowrap outline-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+
+// Classes per variant (Task 4 mapping table). Kept out of `variants.variant` itself
+// (which only declares the valid keys, each mapping to "") and applied instead via
+// `compoundVariants` scoped to the non-icon sizes below — `cva`/`clsx` only ever
+// *adds* classes, it never removes ones already added, so the only way to make the
+// `icon*` sizes drop the variant class entirely is to never let that class be added
+// in the first place when `size` is one of the icon sizes.
+// NB: adding an 8th variant means touching BOTH maps below — `variants.variant`
+// (as `""`, just to declare the key) AND `VARIANT_CLASSES` (the actual class) —
+// `cva` only validates against the former, so a variant missing from the latter
+// would silently render with no variant class at all.
+const VARIANT_CLASSES = {
+  default: "btn btn-dark",
+  add: "btn btn-pink",
+  outline: "btn btn-line",
+  secondary: "btn",
+  ghost: "btn btn-ghost",
+  destructive: "btn btn-destructive",
+  link: "text-[color:var(--magenta)] underline-offset-4 hover:underline",
+} as const
+
+const NON_ICON_SIZES = ["default", "lg", "xs", "sm"] as const
+
+const buttonVariants = cva(BUTTON_BASE, {
+  variants: {
+    variant: {
+      default: "",
+      add: "",
+      outline: "",
+      secondary: "",
+      ghost: "",
+      destructive: "",
+      link: "",
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
+    size: {
+      default: "",
+      lg: "",
+      xs: "btn-sm",
+      sm: "btn-sm",
+      icon: "ibtn",
+      "icon-lg": "ibtn",
+      "icon-xs": "ibtn-plain",
+      "icon-sm": "ibtn-plain",
     },
-  }
-)
+  },
+  compoundVariants: Object.entries(VARIANT_CLASSES).map(([variant, cls]) => ({
+    variant: variant as keyof typeof VARIANT_CLASSES,
+    size: [...NON_ICON_SIZES],
+    class: cls,
+  })),
+  defaultVariants: {
+    variant: "default",
+    size: "default",
+  },
+})
 
 function Button({
   className,

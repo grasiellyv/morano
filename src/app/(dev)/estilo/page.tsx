@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Inbox } from "lucide-react";
+import { CalendarCheck, House, Inbox, ShoppingBasket, Sofa, UserRound } from "lucide-react";
 import { AppMark } from "@/components/brand/app-mark";
 import { Logo } from "@/components/brand/logo";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/feedback/page-header";
+import { Av, type AvTone } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tile, type TileTone } from "@/components/ui/tile";
 import { LoadingScreen, type LoadingArea } from "@/components/loading/loading-screen";
+import { TabBar } from "@/components/layout/tab-bar";
+import { TabLoader } from "@/components/ui/tab-loader";
 import { DemoActions } from "./demo-actions";
 
 export const metadata: Metadata = { title: "Estilo" };
@@ -24,9 +31,41 @@ const PALETTE = [
   { name: "alert-ink", hex: "#8A5530", className: "bg-alert-ink" },
 ] as const;
 
-const VARIANTS = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
+const VARIANTS = [
+  "default",
+  "add",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+  "link",
+] as const;
 
-const LOADING_SCREENS: { area: LoadingArea; message: string }[] = [
+const PILL_TONES: PillTone[] = ["lilac", "rose", "peach", "butter", "mint", "sky"];
+
+const TILE_TONES: TileTone[] = ["lilac", "rose", "peach", "butter", "mint", "sky", "magenta"];
+
+const AV_TONES: { tone: AvTone; initials: string }[] = [
+  { tone: "blue", initials: "AB" },
+  { tone: "butter", initials: "BC" },
+  { tone: "violet", initials: "VD" },
+  { tone: "sage", initials: "RM" },
+  { tone: "orange", initials: "OE" },
+  { tone: "rose", initials: "RS" },
+];
+
+const AV_SIZES = ["lg", "md", "sm", "xs"] as const;
+
+// Array manual — este componente não é ligado a PRIMARY_NAV/BottomNav (ver Tarefa 9).
+const TABBAR_ITEMS = [
+  { id: "home", label: "Início", icon: <House aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "rotina", label: "Rotina", icon: <CalendarCheck aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "compras", label: "Compras", icon: <ShoppingBasket aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "casa", label: "Casa", icon: <Sofa aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "perfil", label: "Perfil", icon: <UserRound aria-hidden size={18} strokeWidth={1.75} /> },
+] as const;
+
+const LOADING_SCREENS:{ area: LoadingArea; message: string }[] = [
   { area: "inicio", message: "Preparando o seu dia…" },
   { area: "rotina", message: "Regando a rotina de hoje…" },
   { area: "compras", message: "Organizando a lista de compras…" },
@@ -78,6 +117,21 @@ export default function EstiloPage() {
           <p className="text-base">Texto de corpo em Inter, para leitura confortável.</p>
           <p className="text-muted-foreground text-sm">Texto pequeno em Inter, para apoio.</p>
         </div>
+        {/* Checagem manual e descartável das 4 fontes locais (Tarefa 1). */}
+        <div className="space-y-2 border-t pt-4">
+          <p style={{ fontFamily: "var(--font-ui)" }} className="text-xl">
+            --font-ui (Figtree) ABCabc123
+          </p>
+          <p style={{ fontFamily: "var(--font-display)" }} className="text-xl">
+            --font-display (Bricolage Grotesque) ABCabc123
+          </p>
+          <p style={{ fontFamily: "var(--font-serif)" }} className="text-xl">
+            --font-serif (Instrument Serif) ABCabc123
+          </p>
+          <p style={{ fontFamily: "var(--font-mono)" }} className="text-xl">
+            --font-mono (DM Mono) ABCabc123
+          </p>
+        </div>
       </Section>
 
       <Section title="Marca">
@@ -86,6 +140,15 @@ export default function EstiloPage() {
           <Logo size="md" />
           <Logo size="lg" />
           <AppMark size={64} />
+        </div>
+      </Section>
+
+      <Section title="TabBar">
+        <p className="text-muted-foreground text-sm">
+          Ainda não ligado à navegação (ver nota da Tarefa 9) — demonstração isolada aqui.
+        </p>
+        <div className="border-border bg-card mx-auto max-w-sm overflow-hidden rounded-2xl border">
+          <TabBar active="rotina" items={TABBAR_ITEMS} />
         </div>
       </Section>
 
@@ -106,6 +169,71 @@ export default function EstiloPage() {
         </div>
       </Section>
 
+      <Section title="Cartão">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Card>
+            <p className="text-sm font-medium">default</p>
+            <p className="text-muted-foreground text-xs">Superfície branca com borda.</p>
+          </Card>
+          <Card variant="flat">
+            <p className="text-sm font-medium">flat</p>
+            <p className="text-muted-foreground text-xs">Fundo de apoio, sem borda.</p>
+          </Card>
+          <Card variant="inset">
+            <p className="text-sm font-medium">inset</p>
+            <p className="text-muted-foreground text-xs">Papel com borda suave, para áreas internas.</p>
+          </Card>
+        </div>
+      </Section>
+
+      <Section title="Pill">
+        <div className="flex flex-wrap items-center gap-2">
+          {PILL_TONES.map((t) => (
+            <Pill key={t} tone={t}>
+              {t}
+            </Pill>
+          ))}
+          <Pill line>line</Pill>
+          {PILL_TONES.map((t) => (
+            <Pill key={`dot-${t}`} tone={t} dot>
+              {t}
+            </Pill>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Tile">
+        <div className="space-y-4">
+          {(["sm", "md", "lg"] as const).map((s) => (
+            <div key={s} className="flex flex-wrap items-center gap-3">
+              <span className="text-muted-foreground w-8 text-xs">{s}</span>
+              {TILE_TONES.map((t) => (
+                <Tile key={t} tone={t} size={s}>
+                  <span aria-hidden="true">*</span>
+                </Tile>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Avatar">
+        <div className="space-y-4">
+          {AV_SIZES.map((s) => (
+            <div key={s} className="flex flex-wrap items-center gap-3">
+              <span className="text-muted-foreground w-8 text-xs">{s}</span>
+              {AV_TONES.map(({ tone, initials }) => (
+                <Av key={tone} tone={tone} initials={initials} size={s} />
+              ))}
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-muted-foreground w-8 text-xs">vazio</span>
+            <Av size="lg" />
+          </div>
+        </div>
+      </Section>
+
       <Section title="Carregamento">
         <div className="space-y-2">
           <Skeleton className="h-4 w-2/3" />
@@ -123,6 +251,16 @@ export default function EstiloPage() {
         </div>
       </Section>
 
+      <Section title="TabLoader">
+        <p className="text-muted-foreground text-sm">
+          Esqueleto de carregamento de aba. Não ligado a rotas nem a loading.tsx — demonstração isolada aqui.
+        </p>
+        {/* .tabload é position:absolute; inset:0 — o wrapper precisa ser relative com altura fixa para contê-lo. */}
+        <div className="border-border bg-card relative h-72 overflow-hidden rounded-2xl border">
+          <TabLoader label="compras" />
+        </div>
+      </Section>
+
       <Section title="Estado vazio">
         <EmptyState
           icon={Inbox}
@@ -133,6 +271,25 @@ export default function EstiloPage() {
 
       <Section title="Confirmação e avisos">
         <DemoActions />
+      </Section>
+
+      <Section title="Sheet">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline">Abrir folha</Button>
+          </SheetTrigger>
+          <SheetContent>
+            <p className="font-heading text-base font-semibold">Conteúdo da folha</p>
+            <p className="text-muted-foreground text-sm">
+              Texto de exemplo para demonstrar o Sheet deslizando a partir da base da tela.
+            </p>
+            <SheetClose asChild>
+              <Button variant="secondary" className="mt-4">
+                Fechar
+              </Button>
+            </SheetClose>
+          </SheetContent>
+        </Sheet>
       </Section>
     </main>
   );
