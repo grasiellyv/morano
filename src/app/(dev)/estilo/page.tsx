@@ -24,7 +24,15 @@ const PALETTE = [
   { name: "alert-ink", hex: "#8A5530", className: "bg-alert-ink" },
 ] as const;
 
-const VARIANTS = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
+const VARIANTS = [
+  "default",
+  "add",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+  "link",
+] as const;
 
 const LOADING_SCREENS: { area: LoadingArea; message: string }[] = [
   { area: "inicio", message: "Preparando o seu dia…" },
