@@ -17,11 +17,26 @@ vi.mock("next/font/local", () => ({
 
 describe("RootLayout fonts", () => {
   it("exposes the four new local font variables on <html>", () => {
+    // `RootLayout`'s root node is <html>, mas o Testing Library sempre renderiza
+    // dentro de um <div> anexado a document.body — React avisa (via console.error)
+    // que "<html> cannot be a child of <div>" porque isso causaria um erro de
+    // hidratação em produção, mesmo sendo inofensivo neste teste isolado. Silenciamos
+    // só esse aviso específico; qualquer outro console.error inesperado ainda falha
+    // o teste, então um warning novo/real não passa despercebido.
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
     const { container } = render(
       <RootLayout>
         <div>conteúdo</div>
       </RootLayout>,
     );
+
+    const unexpectedErrors = errorSpy.mock.calls.filter(
+      (args) => !String(args[0]).includes("cannot be a child of"),
+    );
+    expect(unexpectedErrors).toEqual([]);
+    errorSpy.mockRestore();
+
     const html = container.closest("html") ?? document.documentElement;
     const classAttr = html.className;
     expect(classAttr).toMatch(/--font-ui/);
