@@ -3,8 +3,8 @@
 Referência visual: pasta `reference/*.dc.html` (marcação e estilos exatos de cada tela). Este arquivo é a fonte de verdade para tokens, componentes e comportamento. Implemente na stack atual do projeto, sem trocar de framework. **Não remover nenhuma funcionalidade existente**: rotina, compras, manutenção, casa/moradores, ajustes, notificações.
 
 ## Princípios (o app existe para aliviar carga mental)
-- Sensação: calma, quente, leve. Uma família de cor (marrons/âmbar). Nada saturado, sem vermelho puro. Verde só em dois papéis: "concluído" (`--done-*`) e ações de adicionar/criar (`--add`).
-- Ícones: só lucide-react (ou SVG próprio no mesmo grid 24px, cantos/terminais redondos). Traço único `--icon-stroke: 1.75`, aplicado via CSS a todo `svg.lucide`. Sem emoji na interface — categorias de compras guardam a chave do ícone (ver `src/features/shopping/category-icon.tsx`).
+- Sensação: calma, clara, leve. Paleta névoa — neutros de papel/tinta (`--paper`, `--surface`, `--wash`, `--ink`) com pastéis de apoio (`--fog-*`) e um punhado de acentos saturados (`--magenta`, `--orange`, `--lilac`, `--mint`, `--gold`). Verde só em dois papéis: "concluído" (`--done-*`) e ações de adicionar/criar (`--add`, hoje = `var(--magenta)`, não um 6º acento dedicado).
+- Ícones: só lucide-react (ou SVG próprio no mesmo grid 24px, cantos/terminais redondos). Traço único `--icon-stroke: 1.75`, aplicado via CSS a todo `svg.lucide` — ver "Ícones" abaixo para o que mudou e o que não mudou nesta frente. Sem emoji na interface — categorias de compras guardam a chave do ícone (ver `src/features/shopping/category-icon.tsx`).
 - Hierarquia por escala e peso: no máximo um texto grande e fino por tela; o resto pequeno e quieto.
 - Estado ativo por luminosidade (escuro sobre claro / claro sobre escuro), não por cor saturada.
 - Linguagem de cuidado: "Faltam 4 coisas leves para hoje", nunca "4 pendentes".
@@ -12,46 +12,81 @@ Referência visual: pasta `reference/*.dc.html` (marcação e estilos exatos de 
 - Sem fotos de ambientes. Avatares de moradores: foto do morador, com iniciais como fallback.
 
 ## Tipografia
-Fonte: **DM Sans** (Google Fonts), pesos 300, 400, 500, 600.
-| Uso | Tamanho / peso |
-|---|---|
-| Wordmark "Morano" (placeholder do logo) | 22 / 600, letter-spacing -0.6 |
-| Título de tela (Rotina) | 24 / 400, -0.4 |
-| Headline do card principal | 22 / 300, line-height 1.2, -0.3 |
-| Título de seção | 15 / 600 |
-| Título de linha/tarefa | 14 / 500 |
-| Meta/subtítulo | 12 / 400, cor mute |
-| Chips, rótulos pequenos | 10.5–12.5 / 500 |
-| Valor em tile (ex.: "1 vencida", "5 itens") | 15 / 600 (não maior) |
+Quatro fontes locais, carregadas via `next/font` em `src/app/layout.tsx` e expostas como `--font-ui`/`--font-display`/`--font-serif`/`--font-mono`:
+- **Figtree** (`--font-ui`) — UI e corpo: itens, legendas, badges, botões, inputs, navegação. É a fonte de `--font-sans` (`src/app/globals.css:46`).
+- **Bricolage Grotesque** (`--font-display`) — títulos e números de destaque. É a fonte de `--font-title`/`--font-heading` (`src/app/globals.css:47-48`) e do wordmark (`Logo`, `src/components/brand/logo.tsx:27`).
+- **Instrument Serif** (`--font-serif`) — serifa de apoio, carregada mas sem classe utilitária própria ainda em `design-system.css`.
+- **DM Mono** (`--font-mono`, via Google Fonts) — números tabulares (`.mono`, `.num`).
+
+Escala tipográfica (classes utilitárias de `src/styles/design-system.css`, todas com `font-family: var(--font-display)` exceto `.body`/`.small`/`.tiny`/`.eyebrow`, que herdam `--font-sans`):
+| Classe | Tamanho / peso | Detalhe |
+|---|---|---|
+| `.display` | peso 600, *sem* tamanho fixo na classe | line-height .96, letter-spacing -3.5%; quem usa define o tamanho por contexto (ainda não aplicada em nenhuma tela real) |
+| `.h1` | 30px / 600 | line-height 1.02, letter-spacing -3.5% |
+| `.h2` | 23px / 600 | line-height 1.08, letter-spacing -3% |
+| `.h3` | 17px / 600 | line-height 1.16, letter-spacing -2.2% |
+| `.t` | 14.5px / 600 | line-height 1.28, letter-spacing -1.2% — título de linha/item |
+| `.body` | 14px / 400 | line-height 1.52, cor `--ink-2` |
+| `.small` | 12.5px / 400 | line-height 1.45, cor `--ink-2` |
+| `.tiny` | 11px / 500 | line-height 1.4, cor `--ink-3` |
+| `.eyebrow` | 11.5px / 650 | cor `--ink-3`, letter-spacing -0.8%; **só a primeira letra** fica maiúscula (`::first-letter`), não é all-caps |
+
+`h1`/`h2` do HTML nativo herdam `--font-title` (Bricolage Grotesque) globalmente (`src/app/globals.css:216-220`); o resto do texto herda `--font-sans` (Figtree) pelo `body` (`src/app/globals.css:221-222`).
 
 ## Cores
-Tokens (CSS variables ou equivalente no tema):
-| Token | Claro | Escuro |
-|---|---|---|
-| bg | #FBF0E4 | #1C130E |
-| glow (radial 380×300, canto sup. direito) | rgba(240,184,128,.30) | rgba(214,140,75,.26) |
-| card | #FFFAF4 | #2A1D15 |
-| card2 | #F5E4D2 | #37271C |
-| ink | #2A1B12 | #F6E9DB |
-| mute | #725E4F | #BDA894 |
-| line | rgba(110,70,35,.12) | rgba(246,233,219,.10) |
-| shadow | 0 1px 2px rgba(90,55,25,.05), 0 6px 18px rgba(90,55,25,.06) | none |
-| heroA → heroB (gradiente 160°) | #4B3527 → #2B1E16 | #6A4A34 → #3C2A1E |
-| warnBg / warnInk / warnIcon | #F7DCCB / #7E3417 / #EFBFA3 | #43251A / #FFC3A0 / #66361F |
-| navBg (blur 18px) | rgba(255,250,244,.88) | rgba(52,37,28,.90) |
-| navItem | #F5E4D2 | #402E22 |
-| navActive / navActiveInk | #2A1B12 / #FBEFE3 | #F6E9DB / #2A1B12 |
+Paleta bruta (névoa), definida em `:root` em `src/app/globals.css:61-90`:
 
-Acentos fixos: âmbar de progresso #F2C48D (sobre o hero); âmbar de aviso #D98A2B (bolinha em Compras, barra de progresso); terracota de alerta #C8643C (bolinha em Manutenção e no sino).
-Eventos: Aniversário #C25B6E · Festa #D98A2B · Compromisso #4F6D93. Tints dos ícones: aniversário #F3D2D8/#8A2F45, festa #F6DDB9/#6E420F, compromisso #D5DEEA/#2C4A6E.
-Avatares (bg/texto): Rafael #EBD5BE/#6B3A17 · Ana #F3CFCF/#8A2F3A · Lucas #D5DEEA/#2C4A6E. Atribuir cor por morador de forma estável.
+| Token | Valor |
+|---|---|
+| `--fog-lilac` / `--fog-rose` / `--fog-peach` / `--fog-butter` / `--fog-mint` / `--fog-sky` | #E6DFF6 / #F8DFDB / #FCE6CE / #FAF0C6 / #DAEEDD / #DDE6F5 |
+| `--paper` / `--paper-2` | #FBF9F6 / #F4F1EC |
+| `--surface` | #FFFFFF |
+| `--wash` | #F6F3EE |
+| `--ink` / `--ink-2` / `--ink-3` | #17131C / #5C5566 / #9A93A4 |
+| `--line` / `--line-soft` | rgba(23,19,28,.09) / rgba(23,19,28,.055) |
+| `--magenta` / `--orange` / `--lilac` / `--mint` / `--gold` | #D62B8F / #F0601F / #8B6FD4 / #3F8A5B / #B98A19 |
+
+Essa é a única paleta ativa — **o app não tem modo escuro** (`src/app/globals.css:6`: a variante `dark` fica presa a uma classe que nunca é aplicada).
+
+Os tokens antigos (nomes legados `--background`, `--card`, `--muted`, `--primary`, `--destructive`, `--border`, `--input`, `--ring`, `--add`, etc.) continuam existindo com os mesmos **nomes** mas foram remapeados (big-bang, Tarefa 2 da Frente 0) para resolver a partir da paleta acima — toda tela que já usava esses tokens re-temeou automaticamente, sem edição tela a tela. Valores atuais (`src/app/globals.css:103-158`):
+| Token legado | Resolve para |
+|---|---|
+| `--background` / `--card` / `--popover` | `var(--paper)` / `var(--surface)` / `var(--surface)` |
+| `--foreground` / `--card-foreground` / `--popover-foreground` | `var(--ink)` |
+| `--primary` | `var(--ink)` (texto `#FFFFFF`) |
+| `--secondary` / `--muted` / `--accent` | `var(--wash)` |
+| `--muted-foreground` | `var(--ink-2)` |
+| `--border` | `var(--line)` |
+| `--destructive` | **`#8A4A18`** (valor literal, não `var(--orange)` — `var(--orange)` falha o teste de contraste `src/app/tokens.contrast.test.ts`, ~3.12:1 sobre `--paper`; `#8A4A18` mede ~6.37:1) |
+| `--input` / `--ring` | **`var(--ink-2)`** (não `var(--ink-3)` — `--ink-3` mede ~2.8:1 sobre `--paper`/`--muted`, abaixo do mínimo 3:1 do WCAG 1.4.11; `--ink-2` mede ~6.6:1) |
+| `--radius` | `18px` (igual a `--r-m`) |
+| `--add` / `--add-hover` / `--add-ink` | `var(--magenta)` (sem tom de hover próprio — `.btn-pink` só encolhe em `:active`) |
+| `--add-foreground` | `#FFFFFF` |
+
+Tokens que **não** foram tocados por essa remapeação, por pertencerem a telas específicas fora do escopo desta frente: `--shadow`, `--glow`, `--warn-bg`/`--warn-ink`/`--warn-icon`, `--nav-item`, `--nav-active`/`--nav-active-ink`, todos os `--hero-*` (inclui os três tons por período do dia), `--done-*`, e a paleta da tela de boas-vindas (`--lavender-*`, `--pink-*`, `--peach-*`, `--orange-*` da boas-vindas — não confundir com o novo acento `--orange`, `--yellow-300`, `--green-*`). Exceção pontual: `--nav-bg` mudou de um branco-creme (`rgba(255,250,244,.88)`) para o branco translúcido da nova paleta (`rgba(255,255,255,.94)`).
+
 Contraste: texto >= 4.5:1.
 
 ## Forma e espaçamento
-- Raios: hero 20 · cards 16 · linhas de evento 14 · tiles de ícone 9–10 · chips/botões 8–12 · avatares e botões de ícone circulares · nav pill 32, itens da nav 24.
-- Padding lateral de tela 20. Espaço entre blocos 12–16. Altura de linha de tarefa 54. Alvos de toque >= 44 (botões visuais menores têm área de toque estendida).
-- Ícones: traço 1.6–1.8, cantos arredondados, viewBox 24 (equivalentes Lucide: bell, sliders-horizontal, house, calendar, calendar-check, shopping-bag, wrench, users, plus, check, chevron-left/right, arrow-up-right, clock, trash-2, sprout, sofa, bed, washing-machine, cake, map-pin, repeat, bell-ring, x, list). Para "party" use balão/party-popper. Para "plate" use círculo duplo ou utensils.
-- Sem ícones emoji.
+Escala de raios, `src/app/globals.css:85-90`: `--r-xs: 10px` · `--r-s: 14px` · `--r-m: 18px` · `--r-l: 24px` · `--r-xl: 30px` · `--r-pill: 999px`.
+
+Espaçamento e densidade, `src/app/globals.css:92-95`: `--dens: 1` (multiplicador), `--pad: calc(18px * var(--dens))`, `--gap: calc(16px * var(--dens))`, `--row: calc(58px * var(--dens))` (altura de linha padrão).
+
+Easings compartilhados: `--ease: cubic-bezier(.22,.9,.2,1)` (padrão) e `--ease-spring: cubic-bezier(.2,1.3,.3,1)` (entradas com leve overshoot — sheets, modais).
+
+Raios por componente, conforme usados em `src/styles/design-system.css`: cards/`.flat` `--r-l` (24px) · `.inset` `--r-m` (18px) · `.btn` 16px / `.btn-sm` 12px · `.ibtn` 12px / `.ibtn-plain` 11px · `.pill`/`.pill-*` `--r-pill` · avatares (`.av`) 11px, `.av-lg` 17px, `.av-sm` 9px, `.av-xs` 7px · `.input`/`.field-input` 15px · tiles (`.tile`) 12px, `.tile-sm` 10px, `.tile-lg` 15px · `.sheet` 30px no topo · `.modal` 26px · `.tabbar`/`.tab-ico` 13px.
+
+## Ícones
+Regra única, inalterada nesta frente: todo ícone é lucide-react (ou SVG próprio no mesmo grid 24px, cantos/terminais redondos), traço único via `--icon-stroke: 1.75` aplicado por CSS a todo `svg.lucide` (`src/app/globals.css:160,182-184`) — **isso vale em qualquer lugar do app**, inclusive dentro do novo componente `Tile`. Não houve troca global para um "sistema de ícones com massa": o traço continua sempre 1.75, sempre traço-só na própria forma do ícone.
+
+O que o `Tile` (`src/components/ui/tile.tsx`) de fato introduz é um **contêiner** atrás do ícone — a única peça "com massa" (preenchimento pastel + brilho diagonal via `::after`) que esta frente shippou: 7 tons (`t-lilac/-rose/-peach/-butter/-mint/-sky/-magenta`), cada um com fundo `--fog-*` (ou `#FBE3F1` para magenta) e cor de texto/ícone em tinta escura correspondente (ex.: `#4A3670` sobre `--fog-lilac`, `#8A4A18` sobre `--fog-peach`). O ícone colocado dentro de um `Tile` continua sendo um `svg.lucide` normal, com o mesmo traço 1.75 de qualquer ícone solto na tela — a diferença visual é só o cartão pastel por trás, não o traço do ícone.
+
+## Fundação do rebrand — o que já existe
+Esta frente (Frente 0, "fundação do novo design system") entregou tokens, fontes e um conjunto de componentes novos, mas **não** religou nenhuma tela real a eles. Para quem for abrir a próxima frente:
+- `TabBar` (`src/components/layout/tab-bar.tsx`) e a nova marca `Logo` (`src/components/brand/logo.tsx`, a "névoa" com três círculos translúcidos) existem como componentes. `Logo` **já está em uso** nas telas reais (`app-header.tsx`, `sidebar.tsx`, `(auth)/layout.tsx`, `(public)/layout.tsx`, `onboarding/layout.tsx`). `TabBar`, porém, **não está ligada à navegação ao vivo** — a barra inferior real continua sendo `BottomNav` (`src/components/layout/bottom-nav.tsx`), que não referencia `TabBar`. `/manutencao` continua com sua própria aba dentro da navegação atual; isso é deliberado, não um esquecimento — a relocação fica para uma futura frente de Casa.
+- `Sheet`, `Card`, `Pill`, `Tile`, `Av` (avatar) e `TabLoader` existem (`src/components/ui/{sheet,card,pill,tile,avatar,tab-loader}.tsx`) e são demonstrados em `/estilo`, mas nenhum é importado por nenhuma tela real ainda — hoje o único consumidor de cada um é a própria página de estilo.
+- `Toast` e `Modal` (as classes `.toast`/`.modal` do pacote de design) **não foram reconstruídos como componentes React**: o `sonner` `Toaster` (`src/components/ui/sonner.tsx`) e o `AlertDialog` (`src/components/ui/alert-dialog.tsx`) existentes já se re-temeiam automaticamente a partir do remapeamento de tokens (Cores, acima) — não houve necessidade de portar `.toast`/`.modal` como componentes próprios nesta frente.
+- Ações de "adicionar" usam `--magenta` (ver Cores) em vez de um 6º acento dedicado — não existe uma cor "verde de adicionar" nova; o antigo `--add` verde foi remapeado para magenta.
 
 ## Navegação (barra flutuante)
 Pill fixa, 20px das laterais, 18px do fundo, altura 64. 5 destinos: Início, Rotina, Compras, Manutenção, Casa. Ativo = pill escura com ícone + rótulo; inativos = círculos 48 só com ícone (aria-label). Bolinhas de aviso: Compras (âmbar, "2 novos") e Manutenção (terracota, "1 vencida"). Conteúdo com padding-bottom ~140 para não ficar sob a barra.
