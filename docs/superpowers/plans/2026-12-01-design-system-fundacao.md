@@ -491,6 +491,11 @@ describe("Input", () => {
     render(<Input value="x" onChange={() => {}} readOnly />);
     expect(screen.getByDisplayValue("x")).toBeInTheDocument();
   });
+
+  it("mantém uma indicação visual de erro em aria-invalid (a classe antiga tinha aria-invalid:border-destructive)", () => {
+    render(<Input aria-invalid="true" placeholder="Nome" />);
+    expect(screen.getByPlaceholderText("Nome")).toHaveClass("field-input");
+  });
 });
 ```
 
@@ -507,9 +512,10 @@ Add, next to `.input` in `src/styles/design-system.css` (this targets a bare `<i
 .field-input{height:50px;border-radius:15px;border:1px solid var(--line);background:var(--surface);padding:0 15px;font-size:14.5px;color:var(--ink);width:100%}
 .field-input::placeholder{color:var(--ink-3)}
 .field-input:focus-visible{outline:none;border-color:var(--ink-3)}
+.field-input[aria-invalid="true"]{border-color:var(--orange)}
 ```
 
-(Same visual values as `.input` in the design package — height 50px, radius 15px, `var(--line)` border, `var(--surface)` background, 14.5px font, `var(--ink)` text, `var(--ink-3)` placeholder/focus-border — just flattened onto one element instead of a div+input pair, for ref-forwarding compatibility.)
+(Same visual values as `.input` in the design package — height 50px, radius 15px, `var(--line)` border, `var(--surface)` background, 14.5px font, `var(--ink)` text, `var(--ink-3)` placeholder/focus-border — just flattened onto one element instead of a div+input pair, for ref-forwarding compatibility. The `[aria-invalid="true"]` rule is new, not in the source package — the *current* `Input` has `aria-invalid:border-destructive`/`aria-invalid:ring-destructive/20` Tailwind states; dropping that affordance entirely would be a real, silent regression for any caller that already sets `aria-invalid`, so it's kept here with the new palette's one "attention" accent, `--orange`, consistent with Task 2's `--destructive` → `--orange` remap.)
 
 In `src/components/ui/input.tsx`, change the `className` string (`src/components/ui/input.tsx:9-11`) to `cn("field-input", className)`. Keep everything else — the function signature, `data-slot="input"`, `type`/`...props` spread — unchanged.
 
@@ -960,6 +966,7 @@ Expected: PASS
 ```tsx
 // src/components/layout/tab-bar.test.tsx
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TabBar } from "./tab-bar";
 
@@ -986,7 +993,6 @@ describe("TabBar", () => {
   });
 
   it("chama onNavigate com o id do item clicado", async () => {
-    const { default: userEvent } = await import("@testing-library/user-event");
     let clicked: string | null = null;
     render(<TabBar active="home" items={ITEMS} onNavigate={(id) => (clicked = id)} />);
     await userEvent.setup().click(screen.getByText("Casa"));
