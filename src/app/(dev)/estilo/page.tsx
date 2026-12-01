@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tile, type TileTone } from "@/components/ui/tile";
 import { LoadingScreen, type LoadingArea } from "@/components/loading/loading-screen";
 import { TabBar } from "@/components/layout/tab-bar";
+import { TabLoader } from "@/components/ui/tab-loader";
 import { DemoActions } from "./demo-actions";
 
 export const metadata: Metadata = { title: "Estilo" };
@@ -247,6 +248,16 @@ export default function EstiloPage() {
               <LoadingScreen area={area} message={message} />
             </div>
           ))}
+        </div>
+      </Section>
+
+      <Section title="TabLoader">
+        <p className="text-muted-foreground text-sm">
+          Esqueleto de carregamento de aba. Não ligado a rotas nem a loading.tsx — demonstração isolada aqui.
+        </p>
+        {/* .tabload é position:absolute; inset:0 — o wrapper precisa ser relative com altura fixa para contê-lo. */}
+        <div className="border-border bg-card relative h-72 overflow-hidden rounded-2xl border">
+          <TabLoader label="compras" />
         </div>
       </Section>
 
