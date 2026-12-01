@@ -113,10 +113,10 @@
   --muted-foreground: var(--ink-2);
   --accent: var(--wash);
   --accent-foreground: var(--ink);
-  --destructive: var(--orange);
+  --destructive: #8A4A18;
   --border: var(--line);
-  --input: var(--line);
-  --ring: var(--ink-3);
+  --input: var(--ink-2);
+  --ring: var(--ink-2);
   --radius: 18px;
 
   /* Tokens estendidos do design system */
