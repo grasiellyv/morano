@@ -17,31 +17,45 @@ vi.mock("next/font/local", () => ({
 
 describe("RootLayout fonts", () => {
   it("exposes the four new local font variables on <html>", () => {
-    // `RootLayout`'s root node is <html>, mas o Testing Library sempre renderiza
-    // dentro de um <div> anexado a document.body — React avisa (via console.error)
-    // que "<html> cannot be a child of <div>" porque isso causaria um erro de
-    // hidratação em produção, mesmo sendo inofensivo neste teste isolado. Silenciamos
-    // só esse aviso específico; qualquer outro console.error inesperado ainda falha
-    // o teste, então um warning novo/real não passa despercebido.
+    // `RootLayout`'s root node é <html>, mas o Testing Library sempre renderiza
+    // dentro de um <div> anexado a document.body. Em pelo menos um ambiente de
+    // revisão isso disparou um console.error do validateDOMNesting do React
+    // ("In HTML, <html> cannot be a child of <div>. This will cause a hydration
+    // error."); não reproduzimos esse warning localmente em várias reexecuções
+    // isoladas, mas como é inerente a renderizar um componente raiz <html> sob o
+    // container padrão do RTL (não um defeito do código de fontes), tratamos
+    // como esperado e dependente de ambiente. Silenciamos só essa combinação
+    // exata de tags (filho "<html>", ancestral "div") — qualquer outro
+    // console.error, incluindo outro par de tags do mesmo validateDOMNesting,
+    // ainda falha o teste.
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const { container } = render(
-      <RootLayout>
-        <div>conteúdo</div>
-      </RootLayout>,
-    );
+    try {
+      const { container } = render(
+        <RootLayout>
+          <div>conteúdo</div>
+        </RootLayout>,
+      );
 
-    const unexpectedErrors = errorSpy.mock.calls.filter(
-      (args) => !String(args[0]).includes("cannot be a child of"),
-    );
-    expect(unexpectedErrors).toEqual([]);
-    errorSpy.mockRestore();
+      const unexpectedErrors = errorSpy.mock.calls.filter((args) => {
+        const [message, childTag, ancestorTag] = args;
+        const isExpectedHtmlInDivWarning =
+          typeof message === "string" &&
+          message.includes("cannot be a child of") &&
+          childTag === "<html>" &&
+          ancestorTag === "div";
+        return !isExpectedHtmlInDivWarning;
+      });
+      expect(unexpectedErrors).toEqual([]);
 
-    const html = container.closest("html") ?? document.documentElement;
-    const classAttr = html.className;
-    expect(classAttr).toMatch(/--font-ui/);
-    expect(classAttr).toMatch(/--font-display/);
-    expect(classAttr).toMatch(/--font-serif/);
-    expect(classAttr).toMatch(/--font-mono/);
+      const html = container.closest("html") ?? document.documentElement;
+      const classAttr = html.className;
+      expect(classAttr).toMatch(/--font-ui/);
+      expect(classAttr).toMatch(/--font-display/);
+      expect(classAttr).toMatch(/--font-serif/);
+      expect(classAttr).toMatch(/--font-mono/);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
