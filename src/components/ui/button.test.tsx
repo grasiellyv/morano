@@ -33,9 +33,24 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "x" })).toHaveClass("btn-sm");
   });
 
-  it("size icon usa .ibtn", () => {
+  it("size icon usa .ibtn, sem nenhuma classe do variant (default) junto", () => {
     render(<Button size="icon" aria-label="ícone">*</Button>);
-    expect(screen.getByRole("button", { name: "ícone" })).toHaveClass("ibtn");
+    const btn = screen.getByRole("button", { name: "ícone" });
+    expect(btn).toHaveClass("ibtn");
+    expect(btn).not.toHaveClass("btn");
+    expect(btn).not.toHaveClass("btn-dark");
+  });
+
+  it("variant ghost + size icon usa somente .ibtn (sem .btn nem .btn-ghost) — combinação real de shopping-item-row.tsx", () => {
+    render(
+      <Button variant="ghost" size="icon" aria-label="Mais opções">
+        *
+      </Button>
+    );
+    const btn = screen.getByRole("button", { name: "Mais opções" });
+    expect(btn).toHaveClass("ibtn");
+    expect(btn).not.toHaveClass("btn");
+    expect(btn).not.toHaveClass("btn-ghost");
   });
 
   it("secondary continua renderizando sem lançar (sem classe .btn-* dedicada, usa .btn base)", () => {
