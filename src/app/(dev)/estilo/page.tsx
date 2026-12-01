@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pill, type PillTone } from "@/components/ui/pill";
+import { Sheet, SheetClose, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tile, type TileTone } from "@/components/ui/tile";
 import { LoadingScreen, type LoadingArea } from "@/components/loading/loading-screen";
@@ -259,6 +260,25 @@ export default function EstiloPage() {
 
       <Section title="Confirmação e avisos">
         <DemoActions />
+      </Section>
+
+      <Section title="Sheet">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline">Abrir folha</Button>
+          </SheetTrigger>
+          <SheetContent>
+            <p className="font-heading text-base font-semibold">Conteúdo da folha</p>
+            <p className="text-muted-foreground text-sm">
+              Texto de exemplo para demonstrar o Sheet deslizando a partir da base da tela.
+            </p>
+            <SheetClose asChild>
+              <Button variant="secondary" className="mt-4">
+                Fechar
+              </Button>
+            </SheetClose>
+          </SheetContent>
+        </Sheet>
       </Section>
     </main>
   );
