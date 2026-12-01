@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Pill, type PillTone } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tile, type TileTone } from "@/components/ui/tile";
 import { LoadingScreen, type LoadingArea } from "@/components/loading/loading-screen";
 import { DemoActions } from "./demo-actions";
 
@@ -34,6 +36,10 @@ const VARIANTS = [
   "destructive",
   "link",
 ] as const;
+
+const PILL_TONES: PillTone[] = ["lilac", "rose", "peach", "butter", "mint", "sky"];
+
+const TILE_TONES: TileTone[] = ["lilac", "rose", "peach", "butter", "mint", "sky", "magenta"];
 
 const LOADING_SCREENS: { area: LoadingArea; message: string }[] = [
   { area: "inicio", message: "Preparando o seu dia…" },
@@ -144,6 +150,37 @@ export default function EstiloPage() {
             <p className="text-sm font-medium">inset</p>
             <p className="text-muted-foreground text-xs">Papel com borda suave, para áreas internas.</p>
           </Card>
+        </div>
+      </Section>
+
+      <Section title="Pill">
+        <div className="flex flex-wrap items-center gap-2">
+          {PILL_TONES.map((t) => (
+            <Pill key={t} tone={t}>
+              {t}
+            </Pill>
+          ))}
+          <Pill line>line</Pill>
+          {PILL_TONES.map((t) => (
+            <Pill key={`dot-${t}`} tone={t} dot>
+              {t}
+            </Pill>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Tile">
+        <div className="space-y-4">
+          {(["sm", "md", "lg"] as const).map((s) => (
+            <div key={s} className="flex flex-wrap items-center gap-3">
+              <span className="text-muted-foreground w-8 text-xs">{s}</span>
+              {TILE_TONES.map((t) => (
+                <Tile key={t} tone={t} size={s}>
+                  <span aria-hidden="true">*</span>
+                </Tile>
+              ))}
+            </div>
+          ))}
         </div>
       </Section>
 
