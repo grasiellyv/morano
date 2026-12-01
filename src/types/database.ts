@@ -1955,6 +1955,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      assistant_rate_limit_hit: {
+        Args: { p_limit?: number; p_window_seconds?: number };
+        Returns: boolean;
+      };
       accept_invite: {
         Args: { p_token: string };
         Returns: {
