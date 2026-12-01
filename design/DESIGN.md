@@ -18,7 +18,7 @@ Quatro fontes locais, carregadas via `next/font` em `src/app/layout.tsx` e expos
 - **Instrument Serif** (`--font-serif`) — serifa de apoio, carregada mas sem classe utilitária própria ainda em `design-system.css`.
 - **DM Mono** (`--font-mono`, via Google Fonts) — números tabulares (`.mono`, `.num`).
 
-Escala tipográfica (classes utilitárias de `src/styles/design-system.css`, todas com `font-family: var(--font-display)` exceto `.body`/`.small`/`.tiny`/`.eyebrow`, que herdam `--font-sans`):
+Escala tipográfica (classes utilitárias de `src/styles/design-system.css`, todas com `font-family: var(--font-display)` exceto `.t`/`.body`/`.small`/`.tiny`/`.eyebrow`, que não fixam `font-family` e herdam `--font-sans` do `body`):
 | Classe | Tamanho / peso | Detalhe |
 |---|---|---|
 | `.display` | peso 600, *sem* tamanho fixo na classe | line-height .96, letter-spacing -3.5%; quem usa define o tamanho por contexto (ainda não aplicada em nenhuma tela real) |
@@ -31,7 +31,7 @@ Escala tipográfica (classes utilitárias de `src/styles/design-system.css`, tod
 | `.tiny` | 11px / 500 | line-height 1.4, cor `--ink-3` |
 | `.eyebrow` | 11.5px / 650 | cor `--ink-3`, letter-spacing -0.8%; **só a primeira letra** fica maiúscula (`::first-letter`), não é all-caps |
 
-`h1`/`h2` do HTML nativo herdam `--font-title` (Bricolage Grotesque) globalmente (`src/app/globals.css:216-220`); o resto do texto herda `--font-sans` (Figtree) pelo `body` (`src/app/globals.css:221-222`).
+`h1`/`h2` do HTML nativo herdam `--font-title` (Bricolage Grotesque) globalmente (`src/app/globals.css:216-219`); o resto do texto herda `--font-sans` (Figtree) pelo `body` (`src/app/globals.css:221-222`).
 
 ## Cores
 Paleta bruta (névoa), definida em `:root` em `src/app/globals.css:61-90`:
@@ -74,7 +74,7 @@ Espaçamento e densidade, `src/app/globals.css:92-95`: `--dens: 1` (multiplicado
 
 Easings compartilhados: `--ease: cubic-bezier(.22,.9,.2,1)` (padrão) e `--ease-spring: cubic-bezier(.2,1.3,.3,1)` (entradas com leve overshoot — sheets, modais).
 
-Raios por componente, conforme usados em `src/styles/design-system.css`: cards/`.flat` `--r-l` (24px) · `.inset` `--r-m` (18px) · `.btn` 16px / `.btn-sm` 12px · `.ibtn` 12px / `.ibtn-plain` 11px · `.pill`/`.pill-*` `--r-pill` · avatares (`.av`) 11px, `.av-lg` 17px, `.av-sm` 9px, `.av-xs` 7px · `.input`/`.field-input` 15px · tiles (`.tile`) 12px, `.tile-sm` 10px, `.tile-lg` 15px · `.sheet` 30px no topo · `.modal` 26px · `.tabbar`/`.tab-ico` 13px.
+Raios por componente, conforme usados em `src/styles/design-system.css`: cards/`.flat` `--r-l` (24px) · `.inset` `--r-m` (18px) · `.btn` 16px / `.btn-sm` 12px · `.ibtn` 12px / `.ibtn-plain` 11px · `.pill`/`.pill-*` `--r-pill` · avatares (`.av`) 11px, `.av-lg` 17px, `.av-sm` 9px, `.av-xs` 7px · `.input`/`.field-input` 15px · tiles (`.tile`) 12px, `.tile-sm` 10px, `.tile-lg` 15px · `.sheet` 30px no topo · `.modal` 26px · `.tab-ico` 13px (`.tabbar` em si não define `border-radius`).
 
 ## Ícones
 Regra única, inalterada nesta frente: todo ícone é lucide-react (ou SVG próprio no mesmo grid 24px, cantos/terminais redondos), traço único via `--icon-stroke: 1.75` aplicado por CSS a todo `svg.lucide` (`src/app/globals.css:160,182-184`) — **isso vale em qualquer lugar do app**, inclusive dentro do novo componente `Tile`. Não houve troca global para um "sistema de ícones com massa": o traço continua sempre 1.75, sempre traço-só na própria forma do ícone.
