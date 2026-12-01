@@ -84,6 +84,7 @@ strong{font-weight:650}
 
 /* ═══ CHIPS ════════════════════════════════════════════════ */
 .pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:var(--r-pill);font-size:11px;font-weight:650;background:var(--wash);color:var(--ink-2);white-space:nowrap}
+.pill .dt{width:5px;height:5px;border-radius:3px;background:currentColor;opacity:.65}
 .pill-lilac{background:var(--fog-lilac);color:#4A3670}
 .pill-rose{background:var(--fog-rose);color:#8A3A2E}
 .pill-peach{background:var(--fog-peach);color:#8A4A18}
