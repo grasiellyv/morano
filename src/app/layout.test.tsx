@@ -32,7 +32,7 @@ describe("RootLayout fonts", () => {
 
     try {
       const { container } = render(
-        <RootLayout>
+        <RootLayout params={Promise.resolve({})}>
           <div>conteúdo</div>
         </RootLayout>,
       );
