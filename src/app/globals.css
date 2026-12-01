@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "../styles/design-system.css";
+@import "../styles/design-system.css" layer(components);
 
 /* O MVP não tem modo escuro (spec §5). A variante fica presa a uma classe que nunca é aplicada. */
 @custom-variant dark (&:is(.dark *));

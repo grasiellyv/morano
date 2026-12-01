@@ -117,7 +117,7 @@ strong{font-weight:650}
    <input> nativo, sem wrapper, preservando ref/register() do react-hook-form. */
 .field-input{height:50px;border-radius:15px;border:1px solid var(--line);background:var(--surface);padding:0 15px;font-size:14.5px;color:var(--ink);width:100%}
 .field-input::placeholder{color:var(--ink-3)}
-.field-input:focus-visible{outline:none;border-color:var(--ink-3)}
+.field-input:focus-visible{outline:none;border-color:var(--ink-2)}
 .field-input[aria-invalid="true"]{border-color:var(--orange)}
 /* Não existe no pacote de design — preserva a indicação visual de
    campo desabilitado que a classe Tailwind antiga do Input carregava
