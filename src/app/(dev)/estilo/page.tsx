@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Inbox } from "lucide-react";
+import { CalendarCheck, House, Inbox, ShoppingBasket, Sofa, UserRound } from "lucide-react";
 import { AppMark } from "@/components/brand/app-mark";
 import { Logo } from "@/components/brand/logo";
 import { EmptyState } from "@/components/feedback/empty-state";
@@ -14,6 +14,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tile, type TileTone } from "@/components/ui/tile";
 import { LoadingScreen, type LoadingArea } from "@/components/loading/loading-screen";
+import { TabBar } from "@/components/layout/tab-bar";
 import { DemoActions } from "./demo-actions";
 
 export const metadata: Metadata = { title: "Estilo" };
@@ -52,6 +53,15 @@ const AV_TONES: { tone: AvTone; initials: string }[] = [
 ];
 
 const AV_SIZES = ["lg", "md", "sm", "xs"] as const;
+
+// Array manual — este componente não é ligado a PRIMARY_NAV/BottomNav (ver Tarefa 9).
+const TABBAR_ITEMS = [
+  { id: "home", label: "Início", icon: <House aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "rotina", label: "Rotina", icon: <CalendarCheck aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "compras", label: "Compras", icon: <ShoppingBasket aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "casa", label: "Casa", icon: <Sofa aria-hidden size={18} strokeWidth={1.75} /> },
+  { id: "perfil", label: "Perfil", icon: <UserRound aria-hidden size={18} strokeWidth={1.75} /> },
+] as const;
 
 const LOADING_SCREENS:{ area: LoadingArea; message: string }[] = [
   { area: "inicio", message: "Preparando o seu dia…" },
@@ -128,6 +138,15 @@ export default function EstiloPage() {
           <Logo size="md" />
           <Logo size="lg" />
           <AppMark size={64} />
+        </div>
+      </Section>
+
+      <Section title="TabBar">
+        <p className="text-muted-foreground text-sm">
+          Ainda não ligado à navegação (ver nota da Tarefa 9) — demonstração isolada aqui.
+        </p>
+        <div className="border-border bg-card mx-auto max-w-sm overflow-hidden rounded-2xl border">
+          <TabBar active="rotina" items={TABBAR_ITEMS} />
         </div>
       </Section>
 
