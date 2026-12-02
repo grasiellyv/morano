@@ -11,8 +11,10 @@ import type { ShoppingCategory } from "@/features/shopping/queries-categories";
 import { ProductAutocomplete } from "@/features/shopping/components/product-autocomplete";
 import type { ProductSuggestion, ShoppingUnit, SuggestionSources } from "@/features/shopping/suggest";
 import { MISSIONS, MISSION_LABELS, type Mission } from "@/features/shopping/schemas";
+import { MISSION_TONE, MISSION_DOT, MISSION_HINT } from "@/features/shopping/mission-ui";
 import { CategoryIcon } from "@/features/shopping/category-icon";
 import { findDuplicate } from "@/features/shopping/dedupe";
+import { Pill } from "@/components/ui/pill";
 import { toast } from "sonner";
 
 const selectClass =
@@ -57,7 +59,7 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
   const [nameValue, setNameValue] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [roomId, setRoomId] = useState("");
-  const [mission, setMission] = useState<Mission | "">("");
+  const [mission, setMission] = useState<Mission>("abastecimento");
   const [priority, setPriority] = useState<"normal" | "urgente">("normal");
   const [unit, setUnit] = useState<ShoppingUnit>("un");
 
@@ -68,7 +70,7 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
       setNameValue("");
       setCategoryId("");
       setRoomId("");
-      setMission("");
+      setMission("abastecimento");
       setPriority("normal");
       setUnit("un");
       setExpanded(false);
@@ -108,8 +110,8 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
   const duplicate = findDuplicate(pendingItems, nameValue);
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const summaryParts = [
+    MISSION_LABELS[mission],
     selectedCategory?.name,
-    mission ? MISSION_LABELS[mission] : null,
     priority === "urgente" ? "Urgente" : null,
   ].filter(Boolean);
   const summary = summaryParts.length > 0 ? summaryParts.join(" · ") : "Categoria, missão, prioridade e mais";
@@ -208,6 +210,41 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
         >
           <div className="min-h-0 overflow-hidden">
             <div id={detailsId} inert={!expanded} className="space-y-4 border-t border-border px-3.5 pb-4 pt-3.5">
+              {/* Missão — decisão primária, por isso vem antes de Categoria */}
+              <div role="radiogroup" aria-labelledby={`${detailsId}-mis`}>
+                <p
+                  id={`${detailsId}-mis`}
+                  className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.02em] text-[var(--ink-3)]"
+                >
+                  Missão · por que estou comprando
+                </p>
+                <input type="hidden" name="mission" value={mission} />
+                <div className="flex flex-wrap gap-1.5">
+                  {MISSIONS.map((m) => {
+                    const active = mission === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setMission(m)}
+                        disabled={pending}
+                        className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      >
+                        <Pill tone={active ? MISSION_TONE[m] : undefined} line={!active} style={{ height: 30 }}>
+                          {active ? (
+                            <i className="dt" style={{ background: MISSION_DOT[m], opacity: 1 }} aria-hidden />
+                          ) : null}
+                          {MISSION_LABELS[m]}
+                        </Pill>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="tiny mt-1.5">{MISSION_HINT[mission]}</p>
+              </div>
+
               {/* Categoria */}
               <div role="radiogroup" aria-labelledby={`${detailsId}-cat`}>
                 <FieldLabel id={`${detailsId}-cat`}>Categoria</FieldLabel>
@@ -235,27 +272,6 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
                     >
                       <CategoryIcon icon={cat.icon} size={15} />
                       {cat.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Missão */}
-              <div role="radiogroup" aria-labelledby={`${detailsId}-mis`}>
-                <FieldLabel id={`${detailsId}-mis`}>Missão</FieldLabel>
-                <input type="hidden" name="mission" value={mission} />
-                <div className="flex flex-wrap gap-1.5">
-                  {(["", ...MISSIONS] as const).map((m) => (
-                    <button
-                      key={m || "none"}
-                      type="button"
-                      role="radio"
-                      aria-checked={mission === m}
-                      onClick={() => setMission(m)}
-                      disabled={pending}
-                      className={chipClass(mission === m)}
-                    >
-                      {m ? MISSION_LABELS[m] : "Nenhuma"}
                     </button>
                   ))}
                 </div>

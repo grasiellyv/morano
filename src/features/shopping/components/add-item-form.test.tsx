@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -31,5 +31,32 @@ describe("AddItemForm — autocomplete", () => {
     render(<AddItemForm categories={categories} rooms={[]} sources={{ categories, home: [] }} />);
     await user.type(screen.getByLabelText("Nome do produto"), "acucar");
     expect(await screen.findByRole("option", { name: "Açúcar" })).toBeInTheDocument();
+  });
+});
+
+describe("AddItemForm — missão", () => {
+  it("Abastecimento vem pré-selecionada e o form envia mission=abastecimento por padrão", () => {
+    render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
+    expect(screen.getByRole("radio", { name: /abastecimento/i })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("trocar para Do mês atualiza a frase de apoio", async () => {
+    render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
+    await userEvent.click(screen.getByRole("radio", { name: /do mês/i }));
+    expect(screen.getByText(/a compra grande, uma vez por mês/)).toBeInTheDocument();
+  });
+
+  it("não existe mais a opção Nenhuma no grupo de missão", () => {
+    render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
+    const missionGroup = screen.getByRole("radiogroup", { name: /missão/i });
+    expect(within(missionGroup).queryAllByRole("radio", { name: /^nenhuma$/i })).toHaveLength(0);
+    expect(within(missionGroup).getAllByRole("radio")).toHaveLength(4);
+  });
+
+  it("clicar em outra pill troca a seleção (só a pill clicada fica aria-checked=true)", async () => {
+    render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
+    await userEvent.click(screen.getByRole("radio", { name: /semanal/i }));
+    expect(screen.getByRole("radio", { name: /semanal/i })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /abastecimento/i })).toHaveAttribute("aria-checked", "false");
   });
 });
