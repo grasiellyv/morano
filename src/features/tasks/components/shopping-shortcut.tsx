@@ -85,7 +85,7 @@ export function ShoppingShortcut({
         <form ref={formRef} action={dispatch} className="mt-3 flex items-start gap-2">
           <input type="hidden" name="notes" value={`Para: ${taskTitle}`.slice(0, 200)} />
           {roomId ? <input type="hidden" name="room_id" value={roomId} /> : null}
-          <input type="hidden" name="mission" value="reposicao" />
+          <input type="hidden" name="mission" value="abastecimento" />
           {picked?.categoryId ? <input type="hidden" name="category_id" value={picked.categoryId} /> : null}
           {picked?.unit ? <input type="hidden" name="unit" value={picked.unit} /> : null}
           <div className="min-w-0 flex-1">

@@ -19,7 +19,7 @@ describe("addEventItems", () => {
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(rpc).toHaveBeenNthCalledWith(1, "add_shopping_item", expect.objectContaining({
       p_home_id: "h1", p_name: "Leite", p_quantity: 2, p_unit: "l", p_event_id: "e1",
-      p_mission: "ocasioes", p_notes: "Para: Visita Teste", p_category_id: items[0]!.category_id,
+      p_mission: "ocasiao", p_notes: "Para: Visita Teste", p_category_id: items[0]!.category_id,
     }));
     expect(results.map((r) => r.result.result)).toEqual(["inserted", "inserted"]);
   });

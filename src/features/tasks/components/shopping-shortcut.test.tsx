@@ -33,7 +33,7 @@ describe("ShoppingShortcut", () => {
     expect(fd.get("category_id")).toBe("cat-ali");
     expect(fd.get("unit")).toBe("l");
     expect(fd.get("notes")).toBe("Para: Organizar cozinha");
-    expect(fd.get("mission")).toBe("reposicao");
+    expect(fd.get("mission")).toBe("abastecimento");
   });
 
   it("digitar de novo depois de escolher descarta categoria e unidade", async () => {

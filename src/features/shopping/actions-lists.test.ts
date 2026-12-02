@@ -58,13 +58,13 @@ describe("createList — lista inteligente", () => {
   it("cria numa chamada só (atômica), com missão, categoria e itens", async () => {
     rpc.mockResolvedValue({ data: LIST, error: null });
     const items = [{ name: "Carvão", quantity: 2, unit: "kg", category_id: null }];
-    const res = await createList(idle, fd({ name: "Churrasco", mission: "ocasioes", category_id: CAT, items: JSON.stringify(items) }));
+    const res = await createList(idle, fd({ name: "Churrasco", mission: "ocasiao", category_id: CAT, items: JSON.stringify(items) }));
     expect(res).toMatchObject({ status: "success" });
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("create_shopping_list", {
       p_home_id: "h1",
       p_name: "Churrasco",
-      p_mission: "ocasioes",
+      p_mission: "ocasiao",
       p_category_id: CAT,
       p_items: items,
     });
@@ -129,8 +129,8 @@ describe("updateList — renomear e vincular", () => {
   });
 
   it("grava missão e categoria escolhidas (categoria precisa ser da casa)", async () => {
-    await updateList(idle, fd({ id: LIST, name: "X", mission: "reposicao", category_id: CAT }));
-    expect(updates).toEqual([{ name: "X", mission: "reposicao", category_id: CAT }]);
+    await updateList(idle, fd({ id: LIST, name: "X", mission: "semana", category_id: CAT }));
+    expect(updates).toEqual([{ name: "X", mission: "semana", category_id: CAT }]);
   });
 
   it("categoria que não é da casa é recusada", async () => {

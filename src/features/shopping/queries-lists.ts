@@ -3,6 +3,7 @@ import { parseISO, format } from "date-fns";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { addDaysStr } from "@/lib/dates";
+import type { Mission } from "@/features/shopping/schemas";
 
 export type ShoppingListItem = {
   id: string;
@@ -23,7 +24,7 @@ export type ShoppingList = {
   name: string;
   created_at: string;
   /** Missão/ocasião padrão: os itens entram na lista ativa com ela. */
-  mission: "abastecimento" | "reposicao" | "ocasioes" | null;
+  mission: Mission | null;
   /** Categoria padrão para os itens que não têm a sua. */
   category_id: string | null;
   category: { id: string; name: string; icon: string } | null;

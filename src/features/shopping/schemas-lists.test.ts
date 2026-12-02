@@ -23,8 +23,8 @@ describe("addListItemSchema", () => {
 describe("lista inteligente: missão e categoria", () => {
   const id = "00000000-0000-1000-8000-000000000001";
   it("createListSchema aceita missão válida e categoria uuid", () => {
-    const r = createListSchema.safeParse({ name: "Churrasco", mission: "ocasioes", category_id: id });
-    expect(r.success && r.data.mission).toBe("ocasioes");
+    const r = createListSchema.safeParse({ name: "Churrasco", mission: "ocasiao", category_id: id });
+    expect(r.success && r.data.mission).toBe("ocasiao");
   });
   it("rejeita missão inventada e categoria que não é uuid", () => {
     expect(createListSchema.safeParse({ name: "X", mission: "festa" }).success).toBe(false);
@@ -34,6 +34,6 @@ describe("lista inteligente: missão e categoria", () => {
     expect(createListSchema.safeParse({ name: "X" }).success).toBe(true);
   });
   it("updateListSchema também aceita missão e categoria", () => {
-    expect(updateListSchema.safeParse({ id, name: "Renomeada", mission: "reposicao", category_id: id }).success).toBe(true);
+    expect(updateListSchema.safeParse({ id, name: "Renomeada", mission: "semana", category_id: id }).success).toBe(true);
   });
 });

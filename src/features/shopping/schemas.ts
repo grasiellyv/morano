@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-export const MISSIONS = ["abastecimento", "reposicao", "ocasioes"] as const;
+export const MISSIONS = ["abastecimento", "mes", "semana", "ocasiao"] as const;
 export type Mission = typeof MISSIONS[number];
 export const MISSION_LABELS: Record<Mission, string> = {
   abastecimento: "Abastecimento",
-  reposicao: "Reposição",
-  ocasioes: "Ocasiões",
+  mes: "Do mês",
+  semana: "Semanal",
+  ocasiao: "Ocasião",
 };
 
 export const addItemSchema = z.object({
@@ -15,7 +16,7 @@ export const addItemSchema = z.object({
   unit: z.enum(["un", "kg", "g", "l", "ml", "pacote", "caixa"]).default("un"),
   notes: z.string().trim().max(200, { error: "Máximo 200 caracteres" }).optional(),
   room_id: z.string().uuid().optional(),
-  mission: z.enum(MISSIONS).optional(),
+  mission: z.enum(MISSIONS).default("abastecimento"),
   priority: z.enum(["normal", "urgente"]).default("normal"),
 });
 

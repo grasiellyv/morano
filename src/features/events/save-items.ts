@@ -27,7 +27,7 @@ export async function addEventItems(
       quantity: item.quantity,
       unit: item.unit,
       notes,
-      mission: "ocasioes",
+      mission: "ocasiao",
       eventId: args.eventId,
     });
     results.push({ name: item.name, result });
