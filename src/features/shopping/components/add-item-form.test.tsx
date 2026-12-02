@@ -36,8 +36,9 @@ describe("AddItemForm — autocomplete", () => {
 
 describe("AddItemForm — missão", () => {
   it("Abastecimento vem pré-selecionada e o form envia mission=abastecimento por padrão", () => {
-    render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
+    const { container } = render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
     expect(screen.getByRole("radio", { name: /abastecimento/i })).toHaveAttribute("aria-checked", "true");
+    expect(container.querySelector('input[name="mission"]')).toHaveValue("abastecimento");
   });
 
   it("trocar para Do mês atualiza a frase de apoio", async () => {
@@ -53,10 +54,11 @@ describe("AddItemForm — missão", () => {
     expect(within(missionGroup).getAllByRole("radio")).toHaveLength(4);
   });
 
-  it("clicar em outra pill troca a seleção (só a pill clicada fica aria-checked=true)", async () => {
-    render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
+  it("clicar em outra pill troca a seleção (só a pill clicada fica aria-checked=true) e o campo mission enviado reflete a seleção", async () => {
+    const { container } = render(<AddItemForm categories={[]} rooms={[]} sources={{ categories: [], home: [] }} />);
     await userEvent.click(screen.getByRole("radio", { name: /semanal/i }));
     expect(screen.getByRole("radio", { name: /semanal/i })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: /abastecimento/i })).toHaveAttribute("aria-checked", "false");
+    expect(container.querySelector('input[name="mission"]')).toHaveValue("semana");
   });
 });

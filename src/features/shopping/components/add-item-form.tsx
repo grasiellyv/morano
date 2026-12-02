@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ChevronDown, DoorOpen, Plus, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { addItem } from "@/features/shopping/actions";
@@ -30,6 +30,10 @@ function chipClass(selected: boolean) {
       : "border-border bg-card text-foreground hover:bg-secondary",
   ].join(" ");
 }
+
+// Cor da missão vai por custom property: o CSS (.pill .dt) lê --dot, com fallback
+// para currentColor nos outros usos de Pill que não setam --dot.
+const dotVar = (m: Mission) => ({ "--dot": MISSION_DOT[m] }) as CSSProperties;
 
 function FieldLabel({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
@@ -232,10 +236,12 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
                         disabled={pending}
                         className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       >
-                        <Pill tone={active ? MISSION_TONE[m] : undefined} line={!active} style={{ height: 30 }}>
-                          {active ? (
-                            <i className="dt" style={{ background: MISSION_DOT[m], opacity: 1 }} aria-hidden />
-                          ) : null}
+                        <Pill
+                          tone={active ? MISSION_TONE[m] : undefined}
+                          line={!active}
+                          style={{ height: 30, ...(active ? dotVar(m) : {}) }}
+                        >
+                          {active ? <i className="dt" aria-hidden /> : null}
                           {MISSION_LABELS[m]}
                         </Pill>
                       </button>
