@@ -168,3 +168,8 @@ strong{font-weight:650}
 .tab-item[data-on="1"] .tab-ico{background:var(--wash)}
 .tab-item[data-on="1"] .tab-ico svg{transform:scale(1.06)}
 .tab-ico svg{transition:transform .28s var(--ease-spring)}
+
+/* ═══ CHIPS DE MISSÃO (filtro) ═════════════════════════════ */
+.mchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;font-weight:650;white-space:nowrap;flex-shrink:0}
+.mchip .dt{width:6px;height:6px;border-radius:3px;flex-shrink:0}
+.mchip[data-on="1"]{background:var(--ink);border-color:var(--ink);color:#fff}
