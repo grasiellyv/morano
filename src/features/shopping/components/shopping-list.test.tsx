@@ -81,20 +81,21 @@ describe("ShoppingList (shell)", () => {
     expect(within(dialog).getByPlaceholderText("Nome do produto…")).toBeInTheDocument();
   });
 
-  it("trocar de Mercado para Listas e de volta desmonta o segmento anterior", async () => {
+  it("trocar de Mercado para Listas e de volta desmonta o segmento anterior (filtro de missão não persiste)", async () => {
     const user = userEvent.setup();
     renderList();
 
     await user.click(screen.getByRole("button", { name: "Mercado" }));
     const mercado = screen.getByTestId("compras-mercado");
-    await user.click(within(mercado).getByRole("button", { name: "stub-click" }));
-    expect(within(mercado).getByTestId("stub-clicks")).toHaveTextContent("1");
+    const abastecimentoChip = within(mercado).getByRole("button", { name: /Abastecimento/ });
+    await user.click(abastecimentoChip);
+    expect(abastecimentoChip).toHaveAttribute("aria-pressed", "true");
 
     await user.click(screen.getByRole("button", { name: "Listas" }));
     expect(screen.queryByTestId("compras-mercado")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Mercado" }));
     const mercadoAgain = screen.getByTestId("compras-mercado");
-    expect(within(mercadoAgain).getByTestId("stub-clicks")).toHaveTextContent("0");
+    expect(within(mercadoAgain).getByRole("button", { name: /Abastecimento/ })).toHaveAttribute("aria-pressed", "false");
   });
 });
