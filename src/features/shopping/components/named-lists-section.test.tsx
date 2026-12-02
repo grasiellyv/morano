@@ -29,7 +29,7 @@ const churrasco: ShoppingList = {
   home_id: "h",
   name: "Churrasco",
   created_at: "2026-11-20T00:00:00Z",
-  mission: "ocasioes",
+  mission: "ocasiao",
   category_id: "c-ali",
   category: { id: "c-ali", name: "Alimentação", icon: "apple" },
   items: [
@@ -50,7 +50,7 @@ describe("NamedListsSection — listas inteligentes", () => {
     expect(screen.getByRole("heading", { name: "Listas inteligentes" })).toBeInTheDocument();
     const card = screen.getByText("Churrasco").closest("details")!;
     expect(within(card).getByText("2 itens")).toBeInTheDocument();
-    expect(within(card).getByText("Ocasiões")).toBeInTheDocument();
+    expect(within(card).getByText("Ocasião")).toBeInTheDocument();
     expect(within(card).getAllByText("Alimentação").length).toBeGreaterThan(0);
   });
 
@@ -75,7 +75,7 @@ describe("NamedListsSection — listas inteligentes", () => {
     render(<NamedListsSection lists={[]} categories={categories} />);
     await user.click(screen.getByRole("button", { name: "Nova lista" }));
     await user.type(screen.getByLabelText("Nome da nova lista"), "Compras do mês");
-    await user.selectOptions(screen.getByLabelText("Missão ou ocasião"), "abastecimento");
+    await user.click(screen.getByRole("radio", { name: "Abastecimento" }));
     await user.selectOptions(screen.getByLabelText("Categoria padrão"), "c-lim");
     await user.click(screen.getByRole("button", { name: "Criar lista" }));
     await vi.waitFor(() => expect(createList).toHaveBeenCalledTimes(1));
@@ -91,12 +91,12 @@ describe("NamedListsSection — listas inteligentes", () => {
     const card = screen.getByText("Churrasco").closest("details")!;
     await user.click(within(card).getByRole("button", { name: "Editar lista" }));
     expect(within(card).getByLabelText("Nome da lista")).toHaveValue("Churrasco");
-    expect(within(card).getByLabelText("Missão ou ocasião")).toHaveValue("ocasioes");
+    expect(within(card).getByRole("radio", { name: "Ocasião" })).toHaveAttribute("aria-checked", "true");
     expect(within(card).getByLabelText("Categoria padrão")).toHaveValue("c-ali");
 
     await user.clear(within(card).getByLabelText("Nome da lista"));
     await user.type(within(card).getByLabelText("Nome da lista"), "Churrasco de domingo");
-    await user.selectOptions(within(card).getByLabelText("Missão ou ocasião"), "");
+    await user.click(within(card).getByRole("radio", { name: "Nenhuma" }));
     await user.click(within(card).getByRole("button", { name: "Salvar" }));
     await vi.waitFor(() => expect(updateList).toHaveBeenCalledTimes(1));
     const fd = updateList.mock.calls[0]![1] as FormData;

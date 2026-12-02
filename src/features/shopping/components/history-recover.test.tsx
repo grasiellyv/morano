@@ -67,7 +67,7 @@ describe("HistoryRecover — Mais pedidos", () => {
     await user.click(screen.getByRole("button", { name: "Criar lista inteligente com 2 itens" }));
 
     await user.type(screen.getByLabelText("Nome da lista inteligente"), "Compras do mês");
-    await user.selectOptions(screen.getByLabelText("Missão ou ocasião"), "abastecimento");
+    await user.click(screen.getByRole("radio", { name: "Abastecimento" }));
     await user.selectOptions(screen.getByLabelText("Categoria padrão"), "c-ali");
     await user.click(screen.getByRole("button", { name: "Criar lista" }));
 
