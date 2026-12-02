@@ -525,16 +525,33 @@ git commit -m "feat(shopping): ListLinkFields usa pills de missão"
   de "Mercado" para "Listas" e de volta para "Mercado" **desmonta** o
   segmento anterior (renderização condicional, não `display:none`) — para
   que nenhum estado de filtro interno de um segmento sobreviva à troca
-  (Review Focus item 2). Testar isso com o próprio stub de `ComprasMercado`
-  guardando um `useState` interno incrementado por um clique e confirmando
-  que ele volta a zero ao reentrar no segmento.
+  (Review Focus item 2). Testar clicando em "stub-click" no stub de
+  `ComprasMercado` (Step 3), confirmando `stub-clicks` vira "1", trocando
+  para "Listas" e voltando para "Mercado", e confirmando que `stub-clicks`
+  voltou a "0".
 
 - [ ] **Step 2: Rodar e confirmar falha.**
 
 - [ ] **Step 3: Criar os stubs** `compras-listas.tsx` e
-  `compras-mercado.tsx` com as props acima e um corpo mínimo (ex.:
-  `<div data-testid="compras-listas">Listas: {lists.length}</div>`) —
-  conteúdo real vem nas Tasks 8 e 9.
+  `compras-mercado.tsx` com as props acima. `ComprasListas` pode ser um
+  corpo mínimo (ex.: `<div data-testid="compras-listas">Listas:
+  {lists.length}</div>`). `ComprasMercado` precisa de um `useState` interno
+  visível para o teste do Step 1(e) provar que a troca de segmento desmonta
+  (não só esconde) o componente anterior — ex.:
+  ```tsx
+  export function ComprasMercado({ pending }: ComprasMercadoProps) {
+    const [clicks, setClicks] = useState(0);
+    return (
+      <div data-testid="compras-mercado">
+        Mercado: {pending.length}
+        <button type="button" onClick={() => setClicks((c) => c + 1)}>stub-click</button>
+        <span data-testid="stub-clicks">{clicks}</span>
+      </div>
+    );
+  }
+  ```
+  Conteúdo real de ambos vem nas Tasks 8 e 9 — este `useState` de teste some
+  quando a Task 8 substituir o corpo por implementação real.
 
 - [ ] **Step 4: Reescrever `shopping-list.tsx`**
 
