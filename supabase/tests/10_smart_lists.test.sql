@@ -31,7 +31,7 @@ select tests.authenticate_as(current_setting('t.a')::uuid);
 
 -- criar com itens
 select lives_ok(
-  format($f$select public.create_shopping_list(%L::uuid, '  Churrasco ', 'ocasioes', %L::uuid,
+  format($f$select public.create_shopping_list(%L::uuid, '  Churrasco ', 'ocasiao', %L::uuid,
      '[{"name":" Carvão ","quantity":2,"unit":"kg","category_id":null},{"name":"Cerveja","quantity":12,"unit":"un","category_id":"%s"}]'::jsonb)$f$,
      current_setting('t.home'), current_setting('t.cat'), current_setting('t.cat_other')),
   'cria a lista com itens'
@@ -39,7 +39,7 @@ select lives_ok(
 select is(
   (select name || '|' || mission || '|' || (category_id = current_setting('t.cat')::uuid)::text
    from public.shopping_lists where home_id = current_setting('t.home')::uuid),
-  'Churrasco|ocasioes|true',
+  'Churrasco|ocasiao|true',
   'nome sem espaços, missão e categoria gravados'
 );
 select is(
@@ -68,7 +68,7 @@ select is(
   'aplicar joga os 2 itens para a lista ativa'
 );
 select is(
-  (select count(*)::int from public.shopping_items where home_id = current_setting('t.home')::uuid and mission = 'ocasioes'),
+  (select count(*)::int from public.shopping_items where home_id = current_setting('t.home')::uuid and mission = 'ocasiao'),
   2,
   'os itens entram com a missão da lista'
 );

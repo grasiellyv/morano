@@ -48,7 +48,7 @@ select ok(
 select tests.authenticate_as(current_setting('t.a')::uuid);
 
 select is(
-  (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Leite A6', null, 1, 'un', null, null, 'ocasioes', 'normal', current_setting('t.ev1')::uuid)->>'result'),
+  (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Leite A6', null, 1, 'un', null, null, 'ocasiao', 'normal', current_setting('t.ev1')::uuid)->>'result'),
   'inserted',
   'item de evento é inserido'
 );
@@ -61,7 +61,7 @@ select is(
 -- Item que já existia (sem evento) é somado e NÃO é vinculado (D1)
 select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Pão A6', null, 1, 'un', null, null, null, 'normal', null);
 select is(
-  (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Pão A6', null, 2, 'un', null, null, 'ocasioes', 'normal', current_setting('t.ev1')::uuid)->>'result'),
+  (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Pão A6', null, 2, 'un', null, null, 'ocasiao', 'normal', current_setting('t.ev1')::uuid)->>'result'),
   'merged',
   'item já existente é somado'
 );
@@ -95,7 +95,7 @@ select is(
 );
 
 -- Soma em item JÁ vinculado desvincula: a quantidade deixa de ser só do evento
-select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Ovos A6', null, 1, 'un', null, null, 'ocasioes', 'normal', current_setting('t.ev1')::uuid);
+select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Ovos A6', null, 1, 'un', null, null, 'ocasiao', 'normal', current_setting('t.ev1')::uuid);
 select is(
   (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Ovos A6', null, 1, 'un', null, null, null, 'normal', null)->>'result'),
   'merged',
@@ -107,10 +107,10 @@ select is(
   'soma de outra origem desvincula o item do evento'
 );
 -- O mesmo evento pedindo de novo mantém o vínculo
-select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Sal A6', null, 1, 'un', null, null, 'ocasioes', 'normal', current_setting('t.ev1')::uuid);
+select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Sal A6', null, 1, 'un', null, null, 'ocasiao', 'normal', current_setting('t.ev1')::uuid);
 -- Salvar de novo (duplo clique, reenvio) é idempotente: o mesmo evento pedindo o mesmo item não soma
 select is(
-  (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Sal A6', null, 1, 'un', null, null, 'ocasioes', 'normal', current_setting('t.ev1')::uuid)->>'result'),
+  (select public.add_shopping_item(current_setting('t.home_a')::uuid, 'Sal A6', null, 1, 'un', null, null, 'ocasiao', 'normal', current_setting('t.ev1')::uuid)->>'result'),
   'unchanged',
   'o mesmo evento pedindo o mesmo item de novo não faz nada (idempotente)'
 );
