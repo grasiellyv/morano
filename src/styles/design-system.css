@@ -184,3 +184,10 @@ strong{font-weight:650}
 .msum-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--dot)}
 .msum-hint{flex:1;min-width:0;font-size:10.2px;font-weight:750;color:var(--ink-2)}
 .msum-count{font-family:var(--font-mono);font-size:9.8px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ═══ CABEÇALHO DE GRUPO DE MISSÃO (MissionHead) ═════════ */
+.mhead{display:flex;align-items:center;gap:6px;padding:13px 2px 6px}
+.mhead-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--dot)}
+.mhead-label{font-size:9.6px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.mhead-line{flex:1;height:1px;background:var(--line-soft)}
+.mhead-count{font-family:var(--font-mono);font-size:10px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
