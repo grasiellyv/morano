@@ -22,6 +22,8 @@ export const addItemSchema = z.object({
 
 export const editItemSchema = addItemSchema.extend({
   id: z.string().uuid(),
+  // Sem default: editar precisa poder limpar a missão (vira null em editItem).
+  mission: z.enum(MISSIONS).optional(),
 });
 
 export const togglePurchasedSchema = z.object({

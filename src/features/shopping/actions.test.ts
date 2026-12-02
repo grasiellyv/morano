@@ -57,6 +57,21 @@ describe("editItemSchema", () => {
   it("requires name", () => {
     expect(editItemSchema.safeParse({ id: "00000000-0000-1000-8000-000000000001", name: "", quantity: 1, unit: "un" }).success).toBe(false);
   });
+  it("não aplica default de missão: mission ausente fica undefined (editItem grava null)", () => {
+    const r = editItemSchema.safeParse({ id: "00000000-0000-1000-8000-000000000001", name: "Arroz", quantity: 1, unit: "un" });
+    expect(r.success && r.data.mission).toBeUndefined();
+  });
+  it("mission vazia (Sem missão) fica undefined, não vira abastecimento", () => {
+    const r = editItemSchema.safeParse({ id: "00000000-0000-1000-8000-000000000001", name: "Arroz", quantity: 1, unit: "un", mission: undefined });
+    expect(r.success && r.data.mission).toBeUndefined();
+  });
+});
+
+describe("addItemSchema — missão padrão", () => {
+  it("sem mission aplica abastecimento", () => {
+    const r = addItemSchema.safeParse({ name: "Arroz", quantity: 1, unit: "un" });
+    expect(r.success && r.data.mission).toBe("abastecimento");
+  });
 });
 
 describe("togglePurchasedSchema", () => {
