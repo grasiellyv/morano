@@ -241,7 +241,7 @@ export function AddItemForm({ categories, rooms, sources, pendingItems = [], onS
                           line={!active}
                           style={{ height: 30, ...(active ? dotVar(m) : {}) }}
                         >
-                          {active ? <i className="dt" aria-hidden /> : null}
+                          {active ? <i className="dt" style={{ opacity: 1 }} aria-hidden /> : null}
                           {MISSION_LABELS[m]}
                         </Pill>
                       </button>
