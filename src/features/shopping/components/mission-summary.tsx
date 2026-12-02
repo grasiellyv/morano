@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Mission } from "@/features/shopping/schemas";
 import { MISSION_DOT, MISSION_HINT } from "@/features/shopping/mission-ui";
 
@@ -9,13 +10,13 @@ export type MissionSummaryProps = {
 
 export function MissionSummary({ value, allLabel, countForValue }: MissionSummaryProps) {
   if (value === null) {
-    return <p className="mission-summary">{allLabel}</p>;
+    return <p className="msum-all">{allLabel}</p>;
   }
   return (
-    <div className="mission-summary" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <i className="dt" style={{ width: 6, height: 6, borderRadius: 3, background: MISSION_DOT[value] }} />
-      <span style={{ flex: 1, minWidth: 0 }}>{MISSION_HINT[value]}</span>
-      <span>{countForValue} pend.</span>
+    <div className="msum">
+      <i className="msum-dot" style={{ "--dot": MISSION_DOT[value] } as CSSProperties} />
+      <b className="msum-hint">{MISSION_HINT[value]}</b>
+      <span className="msum-count">{countForValue} pend.</span>
     </div>
   );
 }

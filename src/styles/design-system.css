@@ -170,6 +170,17 @@ strong{font-weight:650}
 .tab-ico svg{transition:transform .28s var(--ease-spring)}
 
 /* ═══ CHIPS DE MISSÃO (filtro) ═════════════════════════════ */
-.mchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;font-weight:650;white-space:nowrap;flex-shrink:0}
-.mchip .dt{width:6px;height:6px;border-radius:3px;flex-shrink:0}
+.mfilter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 9px;padding:0}
+.mchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);font-size:12.2px;font-weight:700;letter-spacing:-.016em;white-space:nowrap;flex-shrink:0;transition:background .22s,color .22s,border-color .22s}
+.mchip:active{transform:scale(.96)}
+.mchip .dt{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--dot)}
+.mchip .mcnt{font-family:var(--font-mono);font-size:10px;font-weight:500;line-height:1;color:var(--ink-3);background:var(--wash);border-radius:999px;padding:2px 5px;font-variant-numeric:tabular-nums}
 .mchip[data-on="1"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.mchip[data-on="1"] .dt{background:#fff}
+.mchip[data-on="1"] .mcnt{background:rgba(255,255,255,.18);color:#fff}
+
+.msum{display:flex;align-items:center;gap:8px;min-width:0}
+.msum-all{margin:0;font-size:10.2px;font-weight:600;color:var(--ink-3)}
+.msum-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--dot)}
+.msum-hint{flex:1;min-width:0;font-size:10.2px;font-weight:750;color:var(--ink-2)}
+.msum-count{font-family:var(--font-mono);font-size:9.8px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}

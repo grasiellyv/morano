@@ -42,6 +42,15 @@ describe("MissionFilter", () => {
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
+  it("renderiza o contador como badge (.mcnt) em cada chip e a cor da missão via --dot", () => {
+    const { container } = render(<MissionFilter counts={{ abastecimento: 4, mes: 0, semana: 0, ocasiao: 0 }} totalCount={4} value={null} onChange={vi.fn()} />);
+    const badges = container.querySelectorAll(".mchip .mcnt");
+    expect(badges).toHaveLength(5);
+    expect(badges[1]).toHaveTextContent("4");
+    const dot = container.querySelector(".mchip .dt");
+    expect(dot?.parentElement?.style.getPropertyValue("--dot")).toBe("#D9A81C");
+  });
+
   it("marca Tudo como ativo quando value é null", () => {
     render(<MissionFilter counts={{ abastecimento: 0, mes: 0, semana: 0, ocasiao: 0 }} totalCount={0} value={null} onChange={vi.fn()} />);
     expect(screen.getByRole("button", { name: /tudo/i })).toHaveAttribute("data-on", "1");
