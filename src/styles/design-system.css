@@ -196,3 +196,35 @@ strong{font-weight:650}
 .seg{display:flex;padding:3px;background:var(--wash);border-radius:999px;gap:2px}
 .seg button{flex:1;height:34px;border-radius:999px;font-size:12px;font-weight:650;color:var(--ink-3);transition:background .22s,color .22s}
 .seg button[data-on="1"]{background:var(--surface);color:var(--ink)}
+
+/* ═══ MODO MERCADO (tela cheia escura, /compras/modo) ═════
+   Tratamento visual próprio e independente das classes claras acima
+   (.mchip, .mhead, .msum…) — fundo #111017, por isso os próprios
+   tons de branco translúcido em vez de tokens --ink/--line. */
+.mm-top{padding:56px 22px 14px;display:flex;align-items:center;gap:12px}
+.mm-close{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.6);background:transparent;border:0;flex-shrink:0;cursor:pointer}
+.mm-eyebrow{font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);margin:0}
+.mm-title{font-family:var(--font-display);font-size:19px;font-weight:600;letter-spacing:-.035em;color:#fff;margin:0}
+.mm-count{font-family:var(--font-mono);font-size:12px;color:rgba(255,255,255,.55);white-space:nowrap;font-variant-numeric:tabular-nums;flex-shrink:0}
+
+.mm-miss{display:flex;flex-wrap:wrap;gap:5px;padding:0 22px 14px}
+.mm-mchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.62);font-size:10.4px;font-weight:700;white-space:nowrap;border:0}
+.mm-mchip .dt{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--dot, currentColor)}
+.mm-mchip .mcnt{font-family:var(--font-mono);font-size:9.5px;opacity:.72}
+.mm-mchip[data-on="1"]{background:rgba(255,255,255,.94);color:#0E0C12}
+
+.mm-item{display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;border:0;border-bottom:1px solid rgba(255,255,255,.09);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mm-item:last-child{border-bottom:none}
+.mm-item[disabled]{opacity:.5;pointer-events:none}
+.mm-item .mm-check{width:30px;height:30px;border-radius:10px;border:1.5px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mm-item .mm-name{font-family:var(--font-display);font-size:21px;font-weight:600;letter-spacing:-.03em;line-height:1.1;display:block}
+.mm-item .mm-sub{font-size:11px;font-weight:550;color:rgba(255,255,255,.45);display:block;margin-top:2px}
+.mm-item[data-done="1"]{opacity:.32}
+.mm-item[data-done="1"] .mm-name{text-decoration:line-through}
+.mm-item[data-done="1"] .mm-check{background:#C9F5CE;border-color:transparent}
+
+/* Etiqueta de missão no item — rgba(255,255,255,.52): piso mínimo do
+   design doc para contraste AA (ruling "Pontos a decidir" nº5), nunca .4.
+   Ver src/features/shopping/mm-tag-contrast.test.ts. */
+.mm-tag{display:inline-flex;align-items:center;gap:4px;font-size:8.8px;font-weight:700;color:rgba(255,255,255,.52);flex-shrink:0;white-space:nowrap}
+.mm-tag .dt{width:5px;height:5px;border-radius:50%;background:var(--dot, currentColor)}
