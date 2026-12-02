@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/shopping/actions", () => ({
@@ -42,25 +43,58 @@ function renderList() {
       members={[]}
       lastUpdatedAt={null}
       shareToken={null}
-      canShare={false}
+      canShare={true}
       history={[]}
     />,
   );
 }
 
-describe("ShoppingList", () => {
-  it("busca explica que filtra a lista", () => {
+describe("ShoppingList (shell)", () => {
+  it("renderiza o cabeçalho com o nome da casa e os botões de compartilhar/adicionar", () => {
     renderList();
-    expect(screen.getByPlaceholderText("Buscar na lista…")).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Buscar na lista" })).toBeInTheDocument();
+    expect(screen.getByText("Lista da casa")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Compartilhar lista" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /adicionar/i })).toBeInTheDocument();
   });
 
-  it("botão de adicionar vem logo depois da busca e antes das categorias", () => {
+  it(".seg mostra Listas e Mercado, começa em Listas", () => {
     renderList();
-    const search = screen.getByRole("searchbox");
-    const add = screen.getByRole("button", { name: /Adicionar produto/ });
-    const category = screen.getAllByText("Alimentação")[0]!;
-    expect(search.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(add.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Listas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mercado" })).toBeInTheDocument();
+    expect(screen.getByTestId("compras-listas")).toBeInTheDocument();
+    expect(screen.queryByTestId("compras-mercado")).not.toBeInTheDocument();
+  });
+
+  it("clicar em Mercado troca o conteúdo renderizado", async () => {
+    const user = userEvent.setup();
+    renderList();
+    await user.click(screen.getByRole("button", { name: "Mercado" }));
+    expect(screen.getByTestId("compras-mercado")).toBeInTheDocument();
+    expect(screen.queryByTestId("compras-listas")).not.toBeInTheDocument();
+  });
+
+  it("clicar no botão + do cabeçalho abre o sheet com AddItemForm dentro", async () => {
+    const user = userEvent.setup();
+    renderList();
+    await user.click(screen.getByRole("button", { name: "Adicionar item" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByPlaceholderText("Nome do produto…")).toBeInTheDocument();
+  });
+
+  it("trocar de Mercado para Listas e de volta desmonta o segmento anterior", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(screen.getByRole("button", { name: "Mercado" }));
+    const mercado = screen.getByTestId("compras-mercado");
+    await user.click(within(mercado).getByRole("button", { name: "stub-click" }));
+    expect(within(mercado).getByTestId("stub-clicks")).toHaveTextContent("1");
+
+    await user.click(screen.getByRole("button", { name: "Listas" }));
+    expect(screen.queryByTestId("compras-mercado")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Mercado" }));
+    const mercadoAgain = screen.getByTestId("compras-mercado");
+    expect(within(mercadoAgain).getByTestId("stub-clicks")).toHaveTextContent("0");
   });
 });

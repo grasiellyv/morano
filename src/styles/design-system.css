@@ -191,3 +191,8 @@ strong{font-weight:650}
 .mhead-label{font-size:9.6px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
 .mhead-line{flex:1;height:1px;background:var(--line-soft)}
 .mhead-count{font-family:var(--font-mono);font-size:10px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ═══ SEGMENTED CONTROL (abas Listas/Mercado/…) ══════════ */
+.seg{display:flex;padding:3px;background:var(--wash);border-radius:999px;gap:2px}
+.seg button{flex:1;height:34px;border-radius:999px;font-size:12px;font-weight:650;color:var(--ink-3);transition:background .22s,color .22s}
+.seg button[data-on="1"]{background:var(--surface);color:var(--ink)}
