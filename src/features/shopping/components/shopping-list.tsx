@@ -128,7 +128,7 @@ export function ShoppingList({ pending, purchased, categories, rooms, lists, mem
       {segment === "listas" ? (
         <ComprasListas lists={lists} categories={categories} />
       ) : (
-        <ComprasMercado pending={pending} purchased={purchased} categories={categories} history={history} />
+        <ComprasMercado pending={pending} purchased={purchased} categories={categories} history={history} members={members} />
       )}
     </div>
   );

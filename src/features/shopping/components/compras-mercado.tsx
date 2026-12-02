@@ -25,6 +25,8 @@ type ComprasMercadoProps = {
   purchased: ShoppingItem[];
   categories: ShoppingCategory[];
   history: HistoryProduct[];
+  /** Moradores da casa — para a pill "compartilhada com N" (contagem real, não proxy). */
+  members?: { name: string | null }[];
 };
 
 /** `MISSIONS` + grupo explícito para itens sem missão (nunca os esconde). */
@@ -58,7 +60,7 @@ function groupByMission(items: ShoppingItem[]): { key: MissionGroupKey; items: S
  * categoria como filtro secundário. Também abriga `HistoryRecover` e a
  * seção de comprados, movidos da antiga `shopping-list.tsx`.
  */
-export function ComprasMercado({ pending, purchased, categories, history }: ComprasMercadoProps) {
+export function ComprasMercado({ pending, purchased, categories, history, members = [] }: ComprasMercadoProps) {
   const [filterMission, setFilterMission] = useState<Mission | null>(null);
   const [filterCategoryId, setFilterCategoryId] = useState<string | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -93,11 +95,6 @@ export function ComprasMercado({ pending, purchased, categories, history }: Comp
   // MissionHead só aparece quando o filtro é "Tudo" e há mais de um grupo visível.
   const showGroupHeads = filterMission === null && pendingGroups.length > 1;
 
-  // "compartilhada com N": pessoas distintas que já adicionaram itens a esta lista.
-  const contributors = new Set(
-    allItems.map((i) => i.created_by ?? i.added_by_name).filter((v): v is string => Boolean(v)),
-  );
-
   const isEmpty = filteredPending.length === 0 && filteredPurchased.length === 0;
 
   return (
@@ -111,7 +108,7 @@ export function ComprasMercado({ pending, purchased, categories, history }: Comp
             <ShoppingBasket size={13} strokeWidth={1.75} aria-hidden />
             {pending.length} {pending.length === 1 ? "pendente" : "pendentes"}
           </Pill>
-          {contributors.size > 1 ? <Pill line>{`compartilhada com ${contributors.size}`}</Pill> : null}
+          {members.length > 1 ? <Pill line>{`compartilhada com ${members.length}`}</Pill> : null}
         </div>
       ) : null}
 
@@ -157,7 +154,7 @@ export function ComprasMercado({ pending, purchased, categories, history }: Comp
               {showGroupHeads ? (
                 group.key === "sem_missao" ? (
                   <div className="mhead">
-                    <i className="mhead-dot" style={{ background: "var(--ink-3)" } as CSSProperties} />
+                    <i className="mhead-dot" style={{ "--dot": "var(--ink-3)" } as CSSProperties} />
                     <span className="mhead-label">Sem missão</span>
                     <i className="mhead-line" />
                     <span className="mhead-count">{group.items.length}</span>
