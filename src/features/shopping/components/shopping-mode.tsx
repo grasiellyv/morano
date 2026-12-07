@@ -197,7 +197,10 @@ export function ShoppingMode({ pending, purchased }: Props) {
         </div>
       </div>
 
-      <div style={{ flex: 1, padding: "0 22px 30px", overflowY: "auto" }}>
+      {/* 210px de padding inferior: espaço para o rodapé fixo (.mm-foot, ~100px de
+          altura, levantado 92px do fundo para não ficar atrás do BottomNav) não
+          cobrir o último item ao rolar até o final. */}
+      <div style={{ flex: 1, padding: "0 22px 210px", overflowY: "auto" }}>
         {scopedItems.length === 0 ? (
           <p style={{ textAlign: "center", color: "rgba(255,255,255,.4)", marginTop: 48, fontSize: 15 }}>
             Lista vazia
@@ -217,8 +220,8 @@ export function ShoppingMode({ pending, purchased }: Props) {
         )}
       </div>
 
-      {/* Rodapé fixo */}
-      <div style={{ padding: "12px 22px 26px", borderTop: "1px solid rgba(255,255,255,.09)" }}>
+      {/* Rodapé fixo — classe `.mm-foot` (position:fixed, offset acima do BottomNav). */}
+      <div className="mm-foot">
         {purchasedCount > 0 ? (
           <ConfirmDialog
             trigger={

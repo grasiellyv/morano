@@ -105,4 +105,33 @@ describe("ComprasMercado", () => {
     expect(screen.queryByText("Arroz")).not.toBeInTheDocument();
     expect(screen.queryByText("Presente")).not.toBeInTheDocument();
   });
+
+  it("busca filtra a lista pendente por nome", async () => {
+    const user = userEvent.setup();
+    const pending: ShoppingItem[] = [
+      { ...baseItem, id: "1", name: "Arroz", mission: "abastecimento", category: null },
+      { ...baseItem, id: "2", name: "Feijão", mission: "abastecimento", category: null },
+    ];
+    render(<ComprasMercado pending={pending} purchased={[]} categories={[]} history={[]} />);
+    await user.type(screen.getByRole("searchbox", { name: /buscar na lista/i }), "arroz");
+    expect(screen.getByText("Arroz")).toBeInTheDocument();
+    expect(screen.queryByText("Feijão")).not.toBeInTheDocument();
+  });
+
+  it("'itens pendentes' no resumo usa a mesma contagem do chip Tudo (só pendentes)", () => {
+    const pending: ShoppingItem[] = [
+      { ...baseItem, id: "1", name: "Arroz", mission: "abastecimento", category: null },
+      { ...baseItem, id: "2", name: "Feijão", mission: "abastecimento", category: null },
+      { ...baseItem, id: "3", name: "Presente", mission: "ocasiao", category: null },
+    ];
+    const purchased: ShoppingItem[] = [
+      { ...baseItem, id: "4", name: "Leite", mission: "abastecimento", category: null, is_purchased: true },
+      { ...baseItem, id: "5", name: "Pão", mission: "abastecimento", category: null, is_purchased: true },
+    ];
+    render(<ComprasMercado pending={pending} purchased={purchased} categories={[]} history={[]} />);
+    const tudoChip = screen.getByRole("button", { name: /^Tudo/ });
+    expect(tudoChip).toHaveTextContent("3");
+    expect(screen.getByText(/3 itens pendentes/)).toBeInTheDocument();
+    expect(screen.queryByText(/5 itens pendentes/)).not.toBeInTheDocument();
+  });
 });

@@ -5,7 +5,7 @@ import { addShoppingItem, type AddItemResult } from "@/features/shopping/add-ite
 import type { EventItemInput } from "@/features/events/event-items";
 
 /**
- * Coloca os itens do evento na lista de compras (missão "Ocasiões", vinculados ao evento).
+ * Coloca os itens do evento na lista de compras (missão "Ocasião", vinculados ao evento).
  * Em sequência, pela RPC atômica: um item que falha não impede os outros. Sem permissão
  * de Compras nem tenta (a RPC recusaria) — todos voltam como "proibido".
  */

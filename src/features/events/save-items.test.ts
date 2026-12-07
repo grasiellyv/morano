@@ -13,7 +13,7 @@ function fakeSupabase(responses: unknown[]) {
 }
 
 describe("addEventItems", () => {
-  it("manda cada item com evento, missão Ocasiões e nota com o título", async () => {
+  it("manda cada item com evento, missão Ocasião e nota com o título", async () => {
     const { client, rpc } = fakeSupabase([{ result: "inserted" }, { result: "inserted" }]);
     const results = await addEventItems(client, { homeId: "h1", eventId: "e1", title: "Visita Teste", items, canManageShopping: true });
     expect(rpc).toHaveBeenCalledTimes(2);

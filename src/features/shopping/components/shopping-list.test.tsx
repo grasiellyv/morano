@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/shopping/actions", () => ({
   addItem: vi.fn(), clearPurchased: vi.fn(), togglePurchased: vi.fn(), editItem: vi.fn(), deleteItem: vi.fn(),
@@ -50,6 +50,10 @@ function renderList() {
 }
 
 describe("ShoppingList (shell)", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
   it("renderiza o cabeçalho com o nome da casa e os botões de compartilhar/adicionar", () => {
     renderList();
     expect(screen.getByText("Lista da casa")).toBeInTheDocument();
@@ -97,5 +101,30 @@ describe("ShoppingList (shell)", () => {
     await user.click(screen.getByRole("button", { name: "Mercado" }));
     const mercadoAgain = screen.getByTestId("compras-mercado");
     expect(within(mercadoAgain).getByRole("button", { name: /Abastecimento/ })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("lê o segmento inicial de sessionStorage (round-trip do modo mercado), com fallback para Listas", () => {
+    sessionStorage.setItem("compras:segment", "mercado");
+    renderList();
+    expect(screen.getByTestId("compras-mercado")).toBeInTheDocument();
+    expect(screen.queryByTestId("compras-listas")).not.toBeInTheDocument();
+  });
+
+  it("ignora valor inválido em sessionStorage e cai para Listas", () => {
+    sessionStorage.setItem("compras:segment", "evento");
+    renderList();
+    expect(screen.getByTestId("compras-listas")).toBeInTheDocument();
+  });
+
+  it("grava o segmento em sessionStorage ao trocar, para sobreviver a uma ida ao modo mercado", async () => {
+    const user = userEvent.setup();
+    renderList();
+    expect(sessionStorage.getItem("compras:segment")).toBe("listas");
+
+    await user.click(screen.getByRole("button", { name: "Mercado" }));
+    expect(sessionStorage.getItem("compras:segment")).toBe("mercado");
+
+    await user.click(screen.getByRole("button", { name: "Listas" }));
+    expect(sessionStorage.getItem("compras:segment")).toBe("listas");
   });
 });

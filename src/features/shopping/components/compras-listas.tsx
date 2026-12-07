@@ -74,6 +74,14 @@ export function ComprasListas({ lists, categories }: ComprasListasProps) {
 
   return (
     <div className="space-y-5" data-testid="compras-listas">
+      {/* Cabeçalho único de "Listas inteligentes" (h2 + descrição + "Nova lista") — as
+          instâncias abaixo (por grupo de missão, ou a única no estado filtrado) usam
+          `hideHeader`, senão o header/botão repetiria uma vez por grupo visível (e
+          duplicaria `id="listas-inteligentes"` no DOM). Esta instância não renderiza
+          cards próprios (`hideCards`): as listas de verdade aparecem nas instâncias
+          abaixo, agrupadas pela missão certa. */}
+      <NamedListsSection lists={[]} categories={categories} hideCards />
+
       <MissionFilter counts={missionCounts} totalCount={lists.length} value={filterMission} onChange={setFilterMission} />
       <MissionSummary value={filterMission} allLabel={allLabel} countForValue={countForValue} />
 
@@ -91,12 +99,12 @@ export function ComprasListas({ lists, categories }: ComprasListasProps) {
               ) : (
                 <MissionHead mission={group.key} count={group.lists.length} />
               )}
-              <NamedListsSection lists={group.lists} categories={categories} />
+              <NamedListsSection lists={group.lists} categories={categories} hideHeader />
             </div>
           ))}
         </div>
       ) : (
-        <NamedListsSection lists={filteredLists} categories={categories} />
+        <NamedListsSection lists={filteredLists} categories={categories} hideHeader />
       )}
 
       {/* Rodapé: "Evento com lista" não tem rota própria hoje (EventForm só existe

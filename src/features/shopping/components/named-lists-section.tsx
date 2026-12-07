@@ -28,6 +28,20 @@ const selectClass =
 type Props = {
   lists: ShoppingList[];
   categories: ShoppingCategory[];
+  /**
+   * Suprime o `<h2 id="listas-inteligentes">`, a descrição e o botão/form de
+   * "Nova lista" — usado pelas instâncias por grupo de missão em
+   * `compras-listas.tsx`, que devem renderizar só os cards (o cabeçalho único
+   * da tela vive numa instância "dona" separada, ver `hideCards`).
+   */
+  hideHeader?: boolean;
+  /**
+   * Suprime os cards e o estado vazio ("Nenhuma lista inteligente ainda") —
+   * usado pela instância "dona" do cabeçalho em `compras-listas.tsx`, que não
+   * deve mostrar esse texto só porque ela mesma recebeu `lists: []` (listas
+   * reais existem, só não são dela — ficam nas instâncias por grupo).
+   */
+  hideCards?: boolean;
 };
 
 // ---- Create List Form ----
@@ -606,30 +620,32 @@ function NamedListCard({
 }
 
 // ---- Main Section ----
-export function NamedListsSection({ lists, categories }: Props) {
+export function NamedListsSection({ lists, categories, hideHeader = false, hideCards = false }: Props) {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const closeCreate = useCallback(() => setShowCreateForm(false), []);
 
   return (
     <section className="space-y-3" aria-labelledby="listas-inteligentes">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 id="listas-inteligentes" className="text-base font-semibold">Listas inteligentes</h2>
-          <p className="text-xs text-muted-foreground">
-            Salve combinações (Churrasco, Compras do mês…) e jogue tudo na lista de compras com um toque.
-          </p>
+      {!hideHeader ? (
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 id="listas-inteligentes" className="text-base font-semibold">Listas inteligentes</h2>
+            <p className="text-xs text-muted-foreground">
+              Salve combinações (Churrasco, Compras do mês…) e jogue tudo na lista de compras com um toque.
+            </p>
+          </div>
+          {!showCreateForm ? (
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-add px-3 py-2 text-sm font-semibold text-add-foreground hover:bg-add-hover"
+            >
+              <Plus size={16} strokeWidth={1.75} aria-hidden />
+              Nova lista
+            </button>
+          ) : null}
         </div>
-        {!showCreateForm ? (
-          <button
-            type="button"
-            onClick={() => setShowCreateForm(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-add px-3 py-2 text-sm font-semibold text-add-foreground hover:bg-add-hover"
-          >
-            <Plus size={16} strokeWidth={1.75} aria-hidden />
-            Nova lista
-          </button>
-        ) : null}
-      </div>
+      ) : null}
 
       {showCreateForm ? (
         <div className="rounded-xl border border-border bg-card px-4 py-3">
@@ -644,17 +660,21 @@ export function NamedListsSection({ lists, categories }: Props) {
         </div>
       ) : null}
 
-      {lists.length === 0 && !showCreateForm ? (
-        <p className="text-sm text-muted-foreground">
-          Nenhuma lista inteligente ainda. Crie uma aqui ou a partir dos itens mais pedidos.
-        </p>
-      ) : null}
+      {!hideCards ? (
+        <>
+          {lists.length === 0 && !showCreateForm ? (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma lista inteligente ainda. Crie uma aqui ou a partir dos itens mais pedidos.
+            </p>
+          ) : null}
 
-      <div className="space-y-2">
-        {lists.map((list) => (
-          <NamedListCard key={list.id} list={list} categories={categories} />
-        ))}
-      </div>
+          <div className="space-y-2">
+            {lists.map((list) => (
+              <NamedListCard key={list.id} list={list} categories={categories} />
+            ))}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

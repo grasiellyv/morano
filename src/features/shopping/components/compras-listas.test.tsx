@@ -106,4 +106,17 @@ describe("ComprasListas", () => {
     const marketLink = screen.getByRole("link", { name: /Modo mercado/i });
     expect(marketLink).toHaveAttribute("href", "/compras/modo");
   });
+
+  it("mostra só um botão 'Nova lista' e um cabeçalho, mesmo com várias missões visíveis em Tudo", () => {
+    const lists: ShoppingList[] = [
+      { ...baseList, id: "1", name: "Churrasco", mission: "ocasiao" },
+      { ...baseList, id: "2", name: "Mercado do mês", mission: "mes" },
+    ];
+    render(<ComprasListas lists={lists} categories={[]} />);
+    expect(screen.getAllByRole("button", { name: /Nova lista/i })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "Listas inteligentes" })).toHaveLength(1);
+    // As listas de cada grupo continuam todas visíveis.
+    expect(screen.getByText("Churrasco")).toBeInTheDocument();
+    expect(screen.getByText("Mercado do mês")).toBeInTheDocument();
+  });
 });

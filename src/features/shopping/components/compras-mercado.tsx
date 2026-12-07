@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useDeferredValue, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Settings, ShoppingBasket, ShoppingCart } from "lucide-react";
+import { Search, Settings, ShoppingBasket, ShoppingCart, X } from "lucide-react";
 import type { ShoppingItem } from "@/features/shopping/queries";
 import type { ShoppingCategory } from "@/features/shopping/queries-categories";
 import type { HistoryProduct } from "@/features/shopping/dedupe";
@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { CategoryIcon } from "@/features/shopping/category-icon";
 import { Pill } from "@/components/ui/pill";
+import { Input } from "@/components/ui/input";
 import { clearPurchased } from "@/features/shopping/actions";
 import { initialFormState } from "@/features/auth/form-state";
 
@@ -64,12 +65,15 @@ export function ComprasMercado({ pending, purchased, categories, history, member
   const [filterMission, setFilterMission] = useState<Mission | null>(null);
   const [filterCategoryId, setFilterCategoryId] = useState<string | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const deferredQuery = useDeferredValue(searchQuery);
 
   const allItems = [...pending, ...purchased];
 
   function matchesFilters(item: ShoppingItem) {
     if (filterMission && item.mission !== filterMission) return false;
     if (filterCategoryId && item.category_id !== filterCategoryId) return false;
+    if (deferredQuery && !item.name.toLowerCase().includes(deferredQuery.toLowerCase())) return false;
     return true;
   }
 
@@ -83,7 +87,8 @@ export function ComprasMercado({ pending, purchased, categories, history, member
   }, { abastecimento: 0, mes: 0, semana: 0, ocasiao: 0 });
   const missionsComItem = MISSIONS.filter((m) => missionCounts[m] > 0).length;
 
-  const totalPendentes = pending.length + purchased.length;
+  // Consistente com o chip "Tudo" do MissionFilter (que também conta só pendentes).
+  const totalPendentes = pending.length;
   const allLabel = `${missionsComItem} ${missionsComItem === 1 ? "missão" : "missões"} · ${totalPendentes} ${totalPendentes === 1 ? "item pendente" : "itens pendentes"}`;
   const countForValue = filterMission ? missionCounts[filterMission] : 0;
 
@@ -101,6 +106,30 @@ export function ComprasMercado({ pending, purchased, categories, history, member
     <div className="space-y-5" data-testid="compras-mercado">
       <MissionFilter counts={missionCounts} totalCount={pending.length} value={filterMission} onChange={setFilterMission} />
       <MissionSummary value={filterMission} allLabel={allLabel} countForValue={countForValue} />
+
+      {pending.length > 0 || purchased.length > 0 ? (
+        <div className="relative">
+          <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            className="pl-9"
+            placeholder="Buscar na lista…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Buscar na lista"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-1/2 inline-flex -translate-y-1/2 text-muted-foreground"
+              aria-label="Limpar busca"
+            >
+              <X size={16} aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {pending.length > 0 || purchased.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">

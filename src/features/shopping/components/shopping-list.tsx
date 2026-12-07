@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ShoppingItem } from "@/features/shopping/queries";
 import type { ShoppingCategory } from "@/features/shopping/queries-categories";
 import type { ShoppingList as ShoppingListType } from "@/features/shopping/queries-lists";
@@ -32,6 +33,20 @@ type Props = {
 
 type Segment = "listas" | "mercado";
 
+/** Chave de `sessionStorage` para lembrar o segmento ativo entre um ida e volta ao modo mercado. */
+const SEGMENT_STORAGE_KEY = "compras:segment";
+
+function isSegment(value: string | null): value is Segment {
+  return value === "listas" || value === "mercado";
+}
+
+/** Lê o segmento salvo nesta aba (não vira parâmetro de rota — ver design doc). */
+function readStoredSegment(): Segment {
+  if (typeof window === "undefined") return "listas";
+  const stored = window.sessionStorage.getItem(SEGMENT_STORAGE_KEY);
+  return isSegment(stored) ? stored : "listas";
+}
+
 /**
  * Shell de `/compras`: cabeçalho + sheet de novo item + segmented control
  * (`.seg`) roteando entre `ComprasListas` (Task 9) e `ComprasMercado` (Task
@@ -39,8 +54,14 @@ type Segment = "listas" | "mercado";
  * histórico/comprados antigos vivem agora dentro de cada segmento.
  */
 export function ShoppingList({ pending, purchased, categories, rooms, lists, members, lastUpdatedAt, shareToken, canShare, history }: Props) {
-  const [segment, setSegment] = useState<Segment>("listas");
+  const [segment, setSegment] = useState<Segment>(readStoredSegment);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  // Lembra o segmento ativo em sessionStorage (não em query param): sair para o modo mercado
+  // e voltar para /compras deve restaurar o segmento onde o usuário estava, não sempre "Listas".
+  useEffect(() => {
+    window.sessionStorage.setItem(SEGMENT_STORAGE_KEY, segment);
+  }, [segment]);
 
   // Autocomplete: tudo que a casa já usou — listas nomeadas, lista atual e histórico de compras.
   const sources: SuggestionSources = {
@@ -71,6 +92,10 @@ export function ShoppingList({ pending, purchased, categories, rooms, lists, mem
                 <Plus size={18} strokeWidth={2.2} aria-hidden />
               </SheetTrigger>
               <SheetContent aria-describedby={undefined}>
+                {/* Título acessível para leitor de tela — Dialog.Content do Radix precisa de
+                    um Dialog.Title para anunciar o que o sheet é; visualmente oculto porque o
+                    campo de nome do AddItemForm já comunica isso para quem vê a tela. */}
+                <DialogPrimitive.Title className="sr-only">Novo item</DialogPrimitive.Title>
                 <AddItemForm
                   categories={categories}
                   rooms={rooms}

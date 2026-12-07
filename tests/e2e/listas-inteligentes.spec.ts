@@ -76,6 +76,8 @@ test("criar lista inteligente dos mais pedidos, renomear, editar e aplicar na li
   await seedHistory(email);
 
   await page.goto("/compras");
+  // "Mais pedidos" (HistoryRecover) vive no segmento Mercado desde o segmented control.
+  await page.getByRole("button", { name: "Mercado" }).click();
   await page.getByRole("button", { name: /Mais pedidos/ }).click();
 
   // os mais pedidos vêm primeiro: Carvao (3x) e Cerveja (2x)
@@ -84,14 +86,16 @@ test("criar lista inteligente dos mais pedidos, renomear, editar e aplicar na li
   await page.getByRole("checkbox", { name: "Selecionar Cerveja" }).check();
   await page.getByRole("button", { name: "Criar lista inteligente com 2 itens" }).click();
   await page.getByLabel("Nome da lista inteligente").fill("Churrasco");
-  await page.getByLabel("Missão ou ocasião").selectOption("ocasioes");
+  // Missão agora é um grupo de pills (role="radio"), não um <select>.
+  await page.getByRole("radio", { name: "Ocasião" }).click();
   await page.getByRole("button", { name: "Criar lista", exact: true }).click();
 
-  // a lista aparece em "Listas inteligentes", com a missão
+  // a lista criada aparece em "Listas inteligentes", que vive no segmento Listas.
+  await page.getByRole("button", { name: "Listas" }).click();
   const card = page.locator("details", { hasText: "Churrasco" }).first();
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card.getByText("2 itens")).toBeVisible();
-  await expect(card.getByText("Ocasiões")).toBeVisible();
+  await expect(card.getByText("Ocasião")).toBeVisible();
   await card.locator("summary").click();
 
   // renomear
@@ -106,6 +110,8 @@ test("criar lista inteligente dos mais pedidos, renomear, editar e aplicar na li
   await renamed.getByRole("button", { name: "Adicionar à lista de compras" }).click();
   await expect(renamed.getByRole("status")).toContainText("2 itens adicionados", { timeout: 15_000 });
   await page.reload();
+  // Os itens aplicados entram na lista pendente, no segmento Mercado.
+  await page.getByRole("button", { name: "Mercado" }).click();
   await expect(page.getByText("Carvao").first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Ocasiões").first()).toBeVisible();
+  await expect(page.getByText("Ocasião").first()).toBeVisible();
 });
