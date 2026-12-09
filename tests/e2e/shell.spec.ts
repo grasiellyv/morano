@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const LABELS = ["Início", "Rotina", "Casa", "Manutenção", "Compras"];
+const LABELS = ["Início", "Rotina", "Compras", "Casa", "Perfil"];
 const ROUTES = ["/inicio", "/rotina", "/casa", "/manutencao", "/compras", "/perfil"];
 
 test("root redirects to /inicio when logged in", async ({ page }) => {
@@ -12,13 +12,13 @@ test("mobile: bottom nav shows 5 items and marks the active one", async ({ page 
   test.skip(testInfo.project.name !== "mobile");
   await page.goto("/inicio");
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
-  const links = nav.getByRole("link");
-  await expect(links).toHaveCount(5);
-  await expect(links).toHaveText(LABELS);
-  await nav.getByRole("link", { name: "Rotina" }).click();
+  const buttons = nav.getByRole("button");
+  await expect(buttons).toHaveCount(5);
+  await expect(buttons).toHaveText(LABELS);
+  await nav.getByRole("button", { name: "Rotina" }).click();
   await expect(page).toHaveURL(/\/rotina$/);
   await expect(page.getByRole("heading", { level: 1, name: "Rotina" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Rotina" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("button", { name: "Rotina" })).toHaveAttribute("aria-current", "page");
 });
 
 test("mobile: avatar abre Minha conta (único ponto de entrada)", async ({ page }, testInfo) => {
@@ -52,7 +52,7 @@ test("no horizontal scroll at 320px", async ({ page }) => {
   await page.goto("/inicio");
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   for (const label of LABELS) {
-    const link = nav.getByRole("link", { name: label });
+    const link = nav.getByRole("button", { name: label });
     const text = link.getByText(label, { exact: true });
     const linkBox = await link.boundingBox();
     const textBox = await text.boundingBox();
@@ -88,8 +88,9 @@ test("focus ring visible on nav link", async ({ page }) => {
     );
     if (inNav) break;
   }
-  await expect(nav.getByRole("link").and(page.locator(":focus"))).toHaveCount(1);
-  const focused = nav.locator("a:focus");
+  // No mobile (TabBar) o item é um <button>; no desktop (Sidebar) é um <a> — aceita ambos.
+  await expect(nav.locator("a:focus, button:focus")).toHaveCount(1);
+  const focused = nav.locator("a:focus, button:focus");
   const style = await focused.evaluate((el) => {
     const s = getComputedStyle(el);
     return { boxShadow: s.boxShadow, outlineStyle: s.outlineStyle };

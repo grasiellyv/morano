@@ -168,6 +168,7 @@ strong{font-weight:650}
 .tab-item[data-on="1"] .tab-ico{background:var(--wash)}
 .tab-item[data-on="1"] .tab-ico svg{transform:scale(1.06)}
 .tab-ico svg{transition:transform .28s var(--ease-spring)}
+.tabbar-fixed{position:fixed;left:0;right:0;bottom:0;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
 
 /* ═══ CHIPS DE MISSÃO (filtro) ═════════════════════════════ */
 .mfilter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 9px;padding:0}
