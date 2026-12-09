@@ -26,6 +26,11 @@ describe("hasAnyTask", () => {
     expect(await hasAnyTask(supabase, "h1")).toBe(false);
   });
 
+  it("com um erro na consulta, assume que há tarefas (não mostra casa vazia)", async () => {
+    const { supabase } = makeSupabase(null, { message: "boom" });
+    expect(await hasAnyTask(supabase, "h1")).toBe(true);
+  });
+
   it("consulta tasks da casa, só ativas e pausadas, com limit(1)", async () => {
     const { supabase, calls, from } = makeSupabase([]);
     await hasAnyTask(supabase, "h1");
