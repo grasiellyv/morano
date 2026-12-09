@@ -144,9 +144,9 @@ strong{font-weight:650}
 .ov-center{display:flex;align-items:center;justify-content:center;padding:22px}
 .sheet{position:fixed;z-index:72;left:0;right:0;bottom:0;background:var(--surface);border-radius:30px 30px 0 0;padding:8px 20px 22px;animation:sheetUp .42s var(--ease);max-height:92%;overflow-y:auto;scrollbar-width:none}
 .sheet::-webkit-scrollbar{width:0}
+@media (min-width:768px){.sheet{max-width:480px;margin-inline:auto}}
 .grab{width:36px;height:4px;border-radius:3px;background:rgba(23,19,28,.13);margin:0 auto 14px}
 .modal{width:100%;background:var(--surface);border-radius:26px;padding:22px;animation:popIn .3s var(--ease-spring)}
-.toast{position:absolute;left:16px;right:16px;bottom:88px;z-index:80;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:550;animation:fadeUp .3s var(--ease)}
 
 /* ═══ TAB LOADER ═══════════════════════════════════════════ */
 .tabload{position:absolute;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column;padding:0 20px;animation:fadeIn .16s}

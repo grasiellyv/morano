@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ShoppingItem } from "@/features/shopping/queries";
 import type { ShoppingCategory } from "@/features/shopping/queries-categories";
 import type { ShoppingList as ShoppingListType } from "@/features/shopping/queries-lists";
@@ -14,7 +13,7 @@ import { UpdatedAgo } from "@/features/shopping/components/live-updates";
 import { AVATAR_PALETTE, getInitial } from "@/features/members/avatar-palette";
 import { ComprasListas } from "@/features/shopping/components/compras-listas";
 import { ComprasMercado } from "@/features/shopping/components/compras-mercado";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type Props = {
   pending: ShoppingItem[];
@@ -102,7 +101,7 @@ export function ShoppingList({ pending, purchased, categories, rooms, lists, mem
                 {/* Título acessível para leitor de tela — Dialog.Content do Radix precisa de
                     um Dialog.Title para anunciar o que o sheet é; visualmente oculto porque o
                     campo de nome do AddItemForm já comunica isso para quem vê a tela. */}
-                <DialogPrimitive.Title className="sr-only">Novo item</DialogPrimitive.Title>
+                <SheetTitle className="sr-only">Novo item</SheetTitle>
                 <AddItemForm
                   categories={categories}
                   rooms={rooms}
