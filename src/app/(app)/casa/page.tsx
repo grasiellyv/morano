@@ -8,6 +8,7 @@ import {
   PawPrint,
   Plus,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth/require-user";
@@ -54,11 +55,12 @@ const card: React.CSSProperties = {
   boxShadow: "var(--shadow)",
 };
 
-const ORGANIZATION: Array<{ href: string; title: string; hint: string; Icon: LucideIcon }> = [
+export const ORGANIZATION: Array<{ href: string; title: string; hint: string; Icon: LucideIcon }> = [
   { href: "/casa/membros", title: "Moradores", hint: "Contas e permissões", Icon: Users },
   { href: "/casa/animais", title: "Animais", hint: "Cuidados e necessidades", Icon: PawPrint },
   { href: "/casa/produtos", title: "Produtos", hint: "Itens recorrentes", Icon: Package },
   { href: "/casa/historico", title: "Histórico", hint: "Atividades da casa", Icon: ChartNoAxesColumn },
+  { href: "/manutencao", title: "Manutenção", hint: "Reparos e cuidados", Icon: Wrench },
 ];
 
 function isAbsentToday(m: HomeMember, today: string): boolean {
