@@ -26,6 +26,7 @@ import { extendWindow } from "@/features/tasks/extend-window";
 import { runHomeMaintenance } from "@/features/tasks/maintenance";
 import { CompleteCircleButton } from "@/features/tasks/components/complete-circle-button";
 import { TaskSheet } from "@/features/tasks/components/task-sheet";
+import { buildRotationInfoMap, getAbsentMemberIds, getRotations } from "@/features/tasks/queries-rotations";
 import {
   markMissedOccurrences,
   getTodayOccurrences,
@@ -181,7 +182,7 @@ export default async function Page() {
   // o sininho antigo, calculado no cliente, que sempre refletia atrasos.
   await backfillDueTodayNotifications(supabase, home.id, today);
 
-  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms] =
+  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds] =
     await Promise.all([
       getTodayOccurrences(supabase, home.id, today),
       getOverdueOccurrences(supabase, home.id, today),
@@ -192,6 +193,8 @@ export default async function Page() {
       supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
       getUnreadCount(supabase, home.id, userId),
       getMemberPermissions(supabase, userId, home.id),
+      getRotations(supabase, home.id),
+      getAbsentMemberIds(supabase, home.id, today),
     ]);
 
   const fullName = profileResult.data?.full_name ?? null;
@@ -211,6 +214,11 @@ export default async function Page() {
   const roomMap = new Map(home.rooms.map((r) => [r.id, r.name]));
   // Props da TaskSheet (client component): só dados serializáveis.
   const canManageTasks = perms.bypass || perms.can_manage_tasks;
+  const rotationInfoMap = buildRotationInfoMap(
+    rotations,
+    absentIds,
+    new Map(homeMembers.map((m) => [m.user_id, m.full_name])),
+  );
   const sheetMembers = homeMembers.map((m) => ({ id: m.user_id, name: m.full_name }));
   const sheetRooms = home.rooms.map((r) => ({ id: r.id, name: r.name }));
   const memberMap = new Map(homeMembers.map((m, i) => [m.user_id, { name: m.full_name, index: i }]));
@@ -474,6 +482,7 @@ export default async function Page() {
                     canManage={canManageTasks}
                     homeMembers={sheetMembers}
                     rooms={sheetRooms}
+                    rotationInfo={rotationInfoMap[o.task.rotation_id ?? ""]}
                     trigger={
                       <button
                         type="button"
