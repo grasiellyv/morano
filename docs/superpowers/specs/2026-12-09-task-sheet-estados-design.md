@@ -187,10 +187,14 @@ ou se a query do Início precisa selecionar mais colunas.
   `deleteTask` (já existe), com confirmação. A tela de edição de tarefa
   (`ArchiveTaskButton`) continua chamando `archiveTask`; o texto dela deve
   refletir que arquivar não apaga mais.
-- **Desfazer Pular:** já há suporte (`undo_task_occurrence` /
-  `undo-skip-occurrence.test.ts`). O builder confirma que a RPC de desfazer
-  cobre ocorrências `skipped` e, se `undoComplete` só trata `completed`, expõe
-  uma action fina que chame a RPC certa.
+- **Desfazer Pular:** *correção pós-spec* — **não** existe suporte hoje:
+  `undo_task_occurrence` só aceita ocorrência `completed` (e
+  `undo-skip-occurrence.test.ts` só testa `undoComplete`). Sem migration, entra
+  uma action nova `undoSkipOccurrence`: autoriza via a RPC
+  `task_occurrence_access` (mesmas regras de `skipOccurrence`) e faz
+  `update status='pending' where status='skipped'` (permitido pelo grant de
+  coluna e pela RLS de `task_occurrences`); se a ocorrência mudou nesse meio
+  tempo, falha com mensagem em vez de sobrescrever.
 - **Vazamentos de arquivadas (já existem hoje para arquivadas com histórico):**
   1. `src/features/notifications/queries.ts` (~linha 83): as ocorrências
      pendentes de tarefa arquivada geram notificação de "atrasada". Filtrar por
