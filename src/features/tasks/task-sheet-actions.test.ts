@@ -14,7 +14,7 @@ vi.mock("@/features/members/permissions", () => ({
 }));
 
 import { PLAN_LIMIT_ERRORS } from "@/constants/plans";
-import { archiveTask, unarchiveTask, undoSkipOccurrence } from "./actions";
+import { archiveTask, deleteTask, unarchiveTask, undoSkipOccurrence } from "./actions";
 
 const idle = { status: "idle" as const };
 const fd = (extra: Record<string, string>) => {
@@ -77,6 +77,40 @@ describe("archiveTask — sempre arquiva", () => {
   it("erro do banco não vira sucesso", async () => {
     routeFrom({ profiles: [profile()], tasks: [chain({ error: { code: "x" } })] });
     expect((await archiveTask(idle, fd({ id: "t1" }))).status).toBe("error");
+  });
+});
+
+describe("escopo da casa e 0 linhas", () => {
+  it("archiveTask filtra por home_id e erra com 0 linhas", async () => {
+    const tasks = chain({ data: [], error: null });
+    routeFrom({ profiles: [profile()], tasks: [tasks] });
+    const res = await archiveTask(idle, fd({ id: "t1" }));
+    expect(res.status).toBe("error");
+    expect(tasks.eq).toHaveBeenCalledWith("home_id", "h1");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("deleteTask filtra por home_id e erra com 0 linhas", async () => {
+    const tasks = chain({ data: [], error: null });
+    routeFrom({ profiles: [profile()], tasks: [tasks] });
+    const res = await deleteTask(idle, fd({ id: "t1" }));
+    expect(res.status).toBe("error");
+    expect(tasks.eq).toHaveBeenCalledWith("home_id", "h1");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("deleteTask com 1 linha: sucesso", async () => {
+    const tasks = chain({ data: [{ id: "t1" }], error: null });
+    routeFrom({ profiles: [profile()], tasks: [tasks] });
+    expect(await deleteTask(idle, fd({ id: "t1" }))).toEqual({ status: "success", message: "Tarefa excluída." });
+    expect(tasks.eq).toHaveBeenCalledWith("home_id", "h1");
+  });
+
+  it("unarchiveTask filtra por home_id", async () => {
+    const tasks = chain({ data: [{ id: "t1" }], error: null });
+    routeFrom({ profiles: [profile()], tasks: [tasks] });
+    await unarchiveTask(idle, fd({ id: "t1" }));
+    expect(tasks.eq).toHaveBeenCalledWith("home_id", "h1");
   });
 });
 

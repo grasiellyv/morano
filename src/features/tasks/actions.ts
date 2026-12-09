@@ -625,13 +625,18 @@ export async function archiveTask(_: FormState, fd: FormData): Promise<FormState
   }
 
   // Sempre arquiva (nunca apaga): o histórico fica guardado e dá para reativar. Excluir é `deleteTask`.
-  const { error } = await supabase
+  const { data: archived, error } = await supabase
     .from("tasks")
     .update({ status: "archived" })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("home_id", archiveProfile.current_home_id)
+    .select("id");
 
   if (error) {
     return { status: "error", message: "Erro ao descontinuar tarefa. Tente novamente." };
+  }
+  if (!archived || archived.length !== 1) {
+    return { status: "error", message: "Não foi possível descontinuar. A tarefa mudou." };
   }
 
   revalidatePath("/rotina");
@@ -667,6 +672,7 @@ export async function unarchiveTask(_: FormState, fd: FormData): Promise<FormSta
     .from("tasks")
     .update({ status: "active" })
     .eq("id", id)
+    .eq("home_id", profile.current_home_id)
     .eq("status", "archived")
     .select("id");
 
@@ -709,10 +715,18 @@ export async function deleteTask(_: FormState, fd: FormData): Promise<FormState>
     return { status: "error", message: "Sem permissão para gerenciar tarefas." };
   }
 
-  const { error } = await supabase.from("tasks").delete().eq("id", id);
+  const { data: deleted, error } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("id", id)
+    .eq("home_id", deleteProfile.current_home_id)
+    .select("id");
 
   if (error) {
     return { status: "error", message: "Erro ao excluir tarefa. Tente novamente." };
+  }
+  if (!deleted || deleted.length !== 1) {
+    return { status: "error", message: "Não foi possível excluir. A tarefa mudou." };
   }
 
   await trackEvent(userId, deleteProfile.current_home_id, "task_deleted");
