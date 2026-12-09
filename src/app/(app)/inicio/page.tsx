@@ -450,6 +450,16 @@ export default async function Page() {
               const roomName = o.task.room_id ? roomMap.get(o.task.room_id) ?? null : null;
               const check = checklistCount(o);
               const meta = [who, time, roomName].filter(Boolean).join(" · ");
+              const isHigh = o.task.priority === "alta";
+              // O aria-label do gatilho cobre só o título: o resto vai na descrição (como na Rotina).
+              const description = [
+                isHigh ? "Prioridade alta" : null,
+                [who, time, roomName].filter(Boolean).join(", ") || null,
+                check ? `Checklist: ${check.done} de ${check.total} feitos` : null,
+              ]
+                .filter(Boolean)
+                .join(". ");
+              const descriptionId = `inicio-desc-${o.id}`;
               return (
                 <div
                   key={o.id}
@@ -468,24 +478,21 @@ export default async function Page() {
                       <button
                         type="button"
                         aria-label={`Abrir tarefa: ${o.task.title}`}
+                        aria-describedby={description ? descriptionId : undefined}
                         className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch border-0 bg-transparent py-2.5 pr-3 text-left"
                         style={{ color: "var(--foreground)" }}
                       >
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
                             <span className="truncate text-[14px] font-medium">{o.task.title}</span>
-                            {o.task.priority === "alta" ? (
+                            {isHigh ? (
                               <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-semibold" style={TONE_STYLE.warn}>
                                 Alta
                               </span>
                             ) : null}
                           </span>
                           {meta || check ? (
-                            <span
-                              id={`inicio-meta-${o.id}`}
-                              className="mt-[1px] flex items-center gap-2 text-[12px]"
-                              style={{ color: "var(--muted-foreground)" }}
-                            >
+                            <span className="mt-[1px] flex items-center gap-2 text-[12px]" style={{ color: "var(--muted-foreground)" }}>
                               {meta ? <span className="truncate">{meta}</span> : null}
                               {check ? (
                                 <span className="inline-flex shrink-0 items-center gap-1">
@@ -498,6 +505,11 @@ export default async function Page() {
                           ) : null}
                         </span>
                         <ChevronRight aria-hidden size={16} className="shrink-0" style={{ color: "var(--muted-foreground)" }} />
+                        {description ? (
+                          <span id={descriptionId} className="sr-only">
+                            {description}
+                          </span>
+                        ) : null}
                       </button>
                     }
                   />

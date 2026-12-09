@@ -168,3 +168,20 @@ test("checklist: marcar item na tela da tarefa continua depois de recarregar", a
   await page.reload();
   await expect(page.getByText("1 de 2 feitos")).toBeVisible({ timeout: 15_000 });
 });
+
+test("Início: o gatilho da folha descreve prioridade, meta e checklist para leitores de tela", async ({ page }) => {
+  const email = uniqueEmail("acoes-4");
+  await ensureConfirmedUser(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await completeOnboarding(page);
+  const title = `Tarefa Descrita ${Date.now()}`;
+  await seedTask(email, title, true);
+  // Cedo e com prioridade alta: entra nas 6 primeiras do Início (ordenadas por horário).
+  const admin = createTestAdminClient();
+  await admin.from("tasks").update({ priority: "alta", due_time: "05:00" }).eq("title", title);
+
+  await page.goto("/inicio");
+  const trigger = page.getByRole("button", { name: `Abrir tarefa: ${title}` });
+  await expect(trigger).toBeVisible({ timeout: 15_000 });
+  await expect(trigger).toHaveAccessibleDescription("Prioridade alta. 5h. Checklist: 0 de 2 feitos");
+});
