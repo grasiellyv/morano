@@ -148,6 +148,17 @@ strong{font-weight:650}
 .grab{width:36px;height:4px;border-radius:3px;background:rgba(23,19,28,.13);margin:0 auto 14px}
 .modal{width:100%;background:var(--surface);border-radius:26px;padding:22px;animation:popIn .3s var(--ease-spring)}
 
+/* Folha da tarefa — barra de progresso e linha de ações rápidas
+   (design.versao final/src/styles/app.css:405-412). */
+.bar{height:4px;border-radius:3px;background:rgba(23,19,28,.085);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--ink);transition:width .45s var(--ease)}
+.acts{display:flex;gap:5px}
+.acts button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;height:31px;border-radius:999px;background:var(--wash);font-size:10px;font-weight:750;color:var(--ink-2);letter-spacing:-.005em;transition:background .18s}
+.acts button:hover{background:#EDE8E1}
+.acts button.danger{background:#FBE7DC;color:#8A4A18}
+.acts button.danger:hover{background:#F8DACB}
+.acts button[disabled]{opacity:.45;pointer-events:none}
+
 /* ═══ TAB LOADER ═══════════════════════════════════════════ */
 .tabload{position:absolute;inset:0;z-index:40;background:var(--paper);display:flex;flex-direction:column;padding:0 20px;animation:fadeIn .16s}
 .tl-bar{height:2px;border-radius:2px;background:var(--wash);overflow:hidden;margin-bottom:18px}
