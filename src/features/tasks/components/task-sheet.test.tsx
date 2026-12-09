@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -214,6 +214,22 @@ describe("TaskSheet — Pular", () => {
     expect(toastUndo).not.toHaveBeenCalled();
   });
 
+  it("dois cliques síncronos (antes de re-renderizar) chamam skipOccurrence uma vez só", async () => {
+    const d = deferred<{ status: "success" }>();
+    skipOccurrence.mockReturnValue(d.promise);
+    const { onStatusChange, dialog } = await openSheet();
+    const btn = within(dialog).getByRole("button", { name: "Pular" });
+    // Dentro de um único act o React não re-renderiza entre os cliques: o botão ainda está na tela.
+    act(() => {
+      btn.click();
+      btn.click();
+    });
+    d.resolve({ status: "success" });
+    await vi.waitFor(() => expect(toastUndo).toHaveBeenCalledTimes(1));
+    expect(skipOccurrence).toHaveBeenCalledTimes(1);
+    expect(onStatusChange.mock.calls.filter((c) => c[1] === "skipped")).toHaveLength(1);
+  });
+
   it("duplo clique não dispara duas vezes", async () => {
     const d = deferred<{ status: "success" }>();
     skipOccurrence.mockReturnValue(d.promise);
@@ -324,7 +340,49 @@ describe("TaskSheet — Excluir", () => {
   });
 });
 
+describe("TaskSheet — ocorrência pulada", () => {
+  it("sem Pular, pill neutra 'pulada' (nem 'hoje' nem 'atrasada'); Descontinuar/Excluir seguem a permissão", async () => {
+    const { dialog } = await openSheet({ occurrence: { ...pending, status: "skipped" }, today: "2026-11-25" });
+    const d = within(dialog);
+    expect(d.queryByRole("button", { name: "Pular" })).toBeNull();
+    expect(d.getByText("pulada")).toBeInTheDocument();
+    expect(d.queryByText("hoje")).toBeNull();
+    expect(d.queryByText(/atrasada/)).toBeNull();
+    expect(d.getByRole("button", { name: "Descontinuar" })).toBeInTheDocument();
+    expect(d.getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+  });
+
+  it("missed/atrasada mantém Pular", async () => {
+    const { dialog } = await openSheet({ occurrence: { ...pending, status: "missed" }, today: "2026-11-25" });
+    expect(within(dialog).getByRole("button", { name: "Pular" })).toBeInTheDocument();
+    expect(within(dialog).getByText(/^atrasada desde /)).toBeInTheDocument();
+  });
+});
+
+describe("TaskSheet — foco entre views", () => {
+  it.each([["Descontinuar"], ["Excluir"]])("%s: foco vai para 'voltar' e, ao voltar, retorna ao botão de origem", async (label) => {
+    const { user, dialog } = await openSheet();
+    await user.click(within(dialog).getByRole("button", { name: label }));
+    const confirm = within(screen.getByRole("dialog", { name: "Lavar roupas" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(confirm.getByRole("button", { name: "voltar" })));
+    await user.click(confirm.getByRole("button", { name: "voltar" }));
+    const back = within(screen.getByRole("dialog", { name: "Lavar roupas" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(back.getByRole("button", { name: label })));
+  });
+});
+
 describe("TaskSheetConfirm", () => {
+  it.each([
+    [0, "“X” sai da casa. Depois de confirmar, não dá para desfazer.", null],
+    [1, "“X” e sua subtarefa sai da casa. Depois de confirmar, não dá para desfazer.", "a subtarefa vai junto"],
+    [3, "“X” e suas 3 subtarefas saem da casa. Depois de confirmar, não dá para desfazer.", "as 3 subtarefas vão junto"],
+  ])("excluir com %i subtarefas: texto e bullet concordam", (n, paragraph, bullet) => {
+    render(<TaskSheetConfirm kind="delete" title="X" subtaskCount={n} pending={false} onBack={vi.fn()} onConfirm={vi.fn()} />);
+    expect(screen.getByText(paragraph)).toBeInTheDocument();
+    expect(screen.queryByText(/junto$/)?.textContent ?? null).toBe(bullet);
+  });
+
+
   it("botões desabilitados enquanto pendente", () => {
     render(<TaskSheetConfirm kind="delete" title="X" subtaskCount={0} pending onBack={vi.fn()} onConfirm={vi.fn()} />);
     expect(screen.getByRole("button", { name: "voltar" })).toBeDisabled();

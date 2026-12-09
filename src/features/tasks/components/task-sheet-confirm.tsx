@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { AlertTriangle, Check, Pause, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tile } from "@/components/ui/tile";
@@ -28,6 +29,12 @@ export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack
         "se era recorrente, para de repetir",
       ];
   const name = `“${title}”`;
+  const goesWith = n > 1 ? `e suas ${n} subtarefas saem da casa` : n === 1 ? "e sua subtarefa sai da casa" : "sai da casa";
+  // Ao abrir a confirmação, o foco vai para a opção segura ("voltar").
+  const backRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    backRef.current?.focus();
+  }, []);
 
   return (
     <div>
@@ -43,7 +50,7 @@ export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack
       <p className="small" style={{ marginBottom: 12, overflowWrap: "anywhere" }}>
         {dis
           ? `${name} sai do plano de hoje em diante. Nada vira atraso — ela simplesmente deixa de aparecer.`
-          : `${name} ${n ? `e suas ${n} subtarefas saem da casa` : "sai da casa"}. Depois de confirmar, não dá para desfazer.`}
+          : `${name} ${goesWith}. Depois de confirmar, não dá para desfazer.`}
       </p>
       <ul className="flat" style={{ padding: "12px 14px", marginBottom: 16 }}>
         {bullets.map((b) => (
@@ -58,7 +65,7 @@ export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack
         ))}
       </ul>
       <div className="row g8">
-        <Button type="button" variant="outline" className="grow" disabled={pending} onClick={onBack}>
+        <Button ref={backRef} type="button" variant="outline" className="grow" disabled={pending} onClick={onBack}>
           voltar
         </Button>
         <Button

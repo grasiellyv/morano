@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Archive, ClipboardList, Pause, X } from "lucide-react";
@@ -70,12 +70,23 @@ export function TaskSheet({
   const [isPending, startTransition] = useTransition();
   // Trava síncrona contra clique duplo: `isPending` só chega na próxima renderização.
   const busy = useRef(false);
+  // Foco: ao voltar da confirmação, devolve ao botão que a abriu.
+  const discontinueRef = useRef<HTMLButtonElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<"discontinue" | "delete" | null>(null);
+  useEffect(() => {
+    if (view !== "task" || !returnFocus.current) return;
+    (returnFocus.current === "discontinue" ? discontinueRef : deleteRef).current?.focus();
+    returnFocus.current = null;
+  }, [view]);
 
   const task = occurrence.task;
   const title = task.title;
   const occId = occurrence.id;
   const isCompleted = occurrence.status === "completed";
-  const isOverdue = !isCompleted && occurrence.scheduled_for < today;
+  const isSkipped = occurrence.status === "skipped";
+  const canSkip = !isCompleted && !isSkipped;
+  const isOverdue = canSkip && occurrence.scheduled_for < today;
   const roomName = rooms?.find((r) => r.id === task.room_id)?.name ?? null;
   const freq = task.routine?.frequency_type;
   const time = formatTime(task.due_time);
@@ -188,6 +199,8 @@ export function TaskSheet({
 
   const statusPill = isCompleted ? (
     <Pill tone="mint" dot>feita</Pill>
+  ) : isSkipped ? (
+    <Pill>pulada</Pill>
   ) : isOverdue ? (
     <Pill tone="peach" dot>atrasada desde {formatShortDate(occurrence.scheduled_for)}</Pill>
   ) : occurrence.scheduled_for === today ? (
@@ -210,7 +223,10 @@ export function TaskSheet({
               title={title}
               subtaskCount={checklist.length}
               pending={isPending}
-              onBack={() => setView("task")}
+              onBack={() => {
+                returnFocus.current = view;
+                setView("task");
+              }}
               onConfirm={() => handleConfirm(view)}
             />
           </>
@@ -280,19 +296,19 @@ export function TaskSheet({
               </section>
             ) : null}
 
-            {!isCompleted || canManage ? (
+            {canSkip || canManage ? (
               <div className="acts">
-                {!isCompleted ? (
+                {canSkip ? (
                   <button type="button" onClick={handleSkip} disabled={isPending}>
                     <Pause size={11} strokeWidth={2.2} aria-hidden /> Pular
                   </button>
                 ) : null}
                 {canManage ? (
                   <>
-                    <button type="button" onClick={() => setView("discontinue")} disabled={isPending}>
+                    <button ref={discontinueRef} type="button" onClick={() => setView("discontinue")} disabled={isPending}>
                       <Archive size={11} strokeWidth={2.2} aria-hidden /> Descontinuar
                     </button>
-                    <button type="button" className="danger" onClick={() => setView("delete")} disabled={isPending}>
+                    <button ref={deleteRef} type="button" className="danger" onClick={() => setView("delete")} disabled={isPending}>
                       <X size={11} strokeWidth={2.4} aria-hidden /> Excluir
                     </button>
                   </>
