@@ -13,6 +13,7 @@ vi.mock("@/features/members/permissions", () => ({
   getMemberPermissions: (...a: unknown[]) => getMemberPermissions(...a),
 }));
 
+import { PLAN_LIMIT_ERRORS } from "@/constants/plans";
 import { archiveTask, unarchiveTask, undoSkipOccurrence } from "./actions";
 
 const idle = { status: "idle" as const };
@@ -59,9 +60,9 @@ describe("archiveTask — sempre arquiva", () => {
     ["com histórico", [{ id: "occ1" }]],
     ["sem histórico", []],
   ])("%s: update status=archived e nunca delete", async (_label, history) => {
-    const tasks = chain({ error: null });
-    const occ = chain({ data: history, error: null });
-    const calls = routeFrom({ profiles: [profile()], task_occurrences: [occ], tasks: [tasks] });
+    const tasks = chain({ data: [{ id: "t1" }], error: null });
+    void history;
+    const calls = routeFrom({ profiles: [profile()], tasks: [tasks] });
 
     const res = await archiveTask(idle, fd({ id: "t1" }));
 
@@ -69,11 +70,12 @@ describe("archiveTask — sempre arquiva", () => {
     expect(tasks.update).toHaveBeenCalledWith({ status: "archived" });
     expect(tasks.delete).not.toHaveBeenCalled();
     expect(calls.tasks).toHaveLength(1);
+    expect(from).not.toHaveBeenCalledWith("task_occurrences");
     expect(revalidatePath).toHaveBeenCalledWith("/rotina");
   });
 
   it("erro do banco não vira sucesso", async () => {
-    routeFrom({ profiles: [profile()], task_occurrences: [chain({ data: [], error: null })], tasks: [chain({ error: { code: "x" } })] });
+    routeFrom({ profiles: [profile()], tasks: [chain({ error: { code: "x" } })] });
     expect((await archiveTask(idle, fd({ id: "t1" }))).status).toBe("error");
   });
 });
@@ -88,7 +90,7 @@ describe("unarchiveTask", () => {
   });
 
   it("com permissão: update status=active filtrando status=archived", async () => {
-    const tasks = chain({ error: null });
+    const tasks = chain({ data: [{ id: "t1" }], error: null });
     routeFrom({ profiles: [profile()], tasks: [tasks] });
     const res = await unarchiveTask(idle, fd({ id: "t1" }));
     expect(res).toEqual({ status: "success", message: "Tarefa reativada." });
@@ -96,6 +98,23 @@ describe("unarchiveTask", () => {
     expect(tasks.eq).toHaveBeenCalledWith("id", "t1");
     expect(tasks.eq).toHaveBeenCalledWith("status", "archived");
     expect(revalidatePath).toHaveBeenCalledWith("/rotina");
+  });
+
+  it("0 linhas afetadas: erro, nunca sucesso", async () => {
+    routeFrom({ profiles: [profile()], tasks: [chain({ data: [], error: null })] });
+    expect(await unarchiveTask(idle, fd({ id: "t1" }))).toEqual({
+      status: "error",
+      message: "Não foi possível reativar. A tarefa mudou.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("limite do plano vira a mensagem do plano", async () => {
+    routeFrom({ profiles: [profile()], tasks: [chain({ data: null, error: { code: "P0001", message: "plan_limit_tasks" } })] });
+    expect(await unarchiveTask(idle, fd({ id: "t1" }))).toEqual({
+      status: "error",
+      message: PLAN_LIMIT_ERRORS.plan_limit_tasks,
+    });
   });
 
   it("id vazio", async () => {
@@ -112,7 +131,7 @@ describe("undoSkipOccurrence", () => {
 
     expect(await undoSkipOccurrence(idle, fd({ occurrence_id: "o1" }))).toEqual({ status: "success" });
     expect(rpc).toHaveBeenCalledWith("task_occurrence_access", { p_occurrence_id: "o1" });
-    expect(occ.update).toHaveBeenCalledWith({ status: "pending" });
+    expect(occ.update).toHaveBeenCalledWith({ status: "pending", completed_at: null, completed_by: null });
     expect(occ.eq).toHaveBeenCalledWith("id", "o1");
     expect(occ.eq).toHaveBeenCalledWith("status", "skipped");
     expect(revalidatePath).toHaveBeenCalledWith("/rotina");

@@ -22,6 +22,7 @@ import {
   updateTaskMetaSchema,
   editTaskRuleSchema,
 } from "@/features/tasks/schemas";
+import { PLAN_LIMIT_ERRORS } from "@/constants/plans";
 import { getMemberPermissions } from "@/features/members/permissions";
 
 /**
@@ -364,7 +365,7 @@ export async function undoSkipOccurrence(
   // também. 0 linhas afetadas (mudou no meio) nunca é sucesso.
   const { data: updated, error: updateError } = await supabase
     .from("task_occurrences")
-    .update({ status: "pending" })
+    .update({ status: "pending", completed_at: null, completed_by: null })
     .eq("id", occurrenceId)
     .eq("status", "skipped")
     .select("id");
@@ -662,14 +663,22 @@ export async function unarchiveTask(_: FormState, fd: FormData): Promise<FormSta
     return { status: "error", message: "Sem permissão para gerenciar tarefas." };
   }
 
-  const { error } = await supabase
+  const { data: reactivated, error } = await supabase
     .from("tasks")
     .update({ status: "active" })
     .eq("id", id)
-    .eq("status", "archived");
+    .eq("status", "archived")
+    .select("id");
 
   if (error) {
+    // Reativar pode estourar o limite de tarefas ativas do plano gratuito (trigger P0001).
+    if (error.message === "plan_limit_tasks") {
+      return { status: "error", message: PLAN_LIMIT_ERRORS.plan_limit_tasks };
+    }
     return { status: "error", message: "Erro ao reativar tarefa. Tente novamente." };
+  }
+  if (!reactivated || reactivated.length !== 1) {
+    return { status: "error", message: "Não foi possível reativar. A tarefa mudou." };
   }
 
   revalidatePath("/rotina");
