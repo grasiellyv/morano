@@ -13,19 +13,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon className="size-4" />
+          <span className="mtoast-ico"><CircleCheckIcon className="size-3.5" /></span>
         ),
         info: (
-          <InfoIcon className="size-4" />
+          <span className="mtoast-ico"><InfoIcon className="size-3.5" /></span>
         ),
         warning: (
-          <TriangleAlertIcon className="size-4" />
+          <span className="mtoast-ico"><TriangleAlertIcon className="size-3.5" /></span>
         ),
         error: (
-          <OctagonXIcon className="size-4" />
+          <span className="mtoast-ico"><OctagonXIcon className="size-3.5" /></span>
         ),
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <span className="mtoast-ico"><Loader2Icon className="size-3.5 animate-spin" /></span>
         ),
       }}
       style={
@@ -37,8 +37,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        unstyled: true,
         classNames: {
-          toast: "cn-toast",
+          toast: "mtoast",
+          icon: "mtoast-icon",
+          actionButton: "mtoast-undo",
+          title: "mtoast-title",
+          error: "mtoast-error",
         },
       }}
       {...props}

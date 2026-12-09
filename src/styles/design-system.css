@@ -240,3 +240,13 @@ strong{font-weight:650}
    src/components/layout/bottom-nav.tsx), sem precisar escondê-lo: 16+60=76px
    de altura ocupada pelo nav, +16px de respiro = 92px. */
 .mm-foot{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:45;padding:12px 22px 16px;border-top:1px solid rgba(255,255,255,.09);background:#111017}
+
+/* Toast (Sonner, unstyled) — fundo --ink, ícone em quadradinho, ação "desfazer".
+   Posição: offset bottom 92 no <Toaster> (acima da TabBar). */
+.mtoast{display:flex;align-items:center;gap:10px;width:var(--width,356px);max-width:calc(100vw - 32px);padding:12px 14px;border-radius:16px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:550;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.mtoast-icon{display:flex;flex-shrink:0}
+.mtoast-ico{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.17);color:#fff;flex-shrink:0}
+.mtoast-title{flex:1;min-width:0}
+.mtoast-undo{margin-left:auto;flex-shrink:0;height:26px;padding:0 11px;border-radius:999px;border:0;background:rgba(255,255,255,.13);color:#C9F5CE;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.mtoast-undo:active{transform:scale(.96)}
+.mtoast-error .mtoast-ico{background:rgba(255,120,120,.28)}

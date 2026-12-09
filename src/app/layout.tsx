@@ -66,7 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="text-foreground font-sans antialiased">
         {children}
-        <Toaster position="top-center" theme="light" />
+        <Toaster position="bottom-center" offset={{ bottom: 92 }} mobileOffset={{ bottom: 92 }} theme="light" />
       </body>
     </html>
   );
