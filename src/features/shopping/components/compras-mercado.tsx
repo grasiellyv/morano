@@ -235,7 +235,7 @@ export function ComprasMercado({ pending, purchased, categories, history, member
         </section>
       ) : null}
 
-      {isEmpty ? <EmptyState title="Lista vazia" description="Adicione itens para começar." /> : null}
+      {isEmpty ? <EmptyState art="mercado" title="Lista vazia" description="Adicione itens para começar." /> : null}
 
       <ManageCategoriesDialog categories={categories} open={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
     </div>

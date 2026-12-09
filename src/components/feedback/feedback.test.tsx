@@ -39,6 +39,37 @@ describe("EmptyState", () => {
     expect(screen.getByText("Comece criando o primeiro item.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Criar" })).toBeInTheDocument();
   });
+
+  it("com art renderiza título, descrição, ação e img decorativa sem nome acessível", () => {
+    const { container } = render(
+      <EmptyState
+        art="compras"
+        title="Lista vazia"
+        description="Adicione itens."
+        action={<button>Adicionar</button>}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Lista vazia" })).toBeInTheDocument();
+    expect(screen.getByText("Adicione itens.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Adicionar" })).toBeInTheDocument();
+    const img = container.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute("alt", "");
+    expect(img).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("sem art nem icon não renderiza imagem", () => {
+    const { container } = render(<EmptyState title="T" description="D" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("compact não renderiza imagem mesmo com art", () => {
+    const { container } = render(<EmptyState compact art="compras" title="T" description="D" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("T")).toBeInTheDocument();
+  });
 });
 
 describe("ConfirmDialog", () => {

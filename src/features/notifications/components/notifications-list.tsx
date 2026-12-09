@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BellOff, CalendarClock, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
+import { CalendarClock, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { markAllNotificationsRead } from "@/features/notifications/actions";
 import { hrefForType, type NotificationType } from "@/features/notifications/display";
@@ -49,7 +49,7 @@ export function NotificationsList({ groups, lastReadAt }: Props) {
       {!hasNotifications ? (
         <div className="mt-4">
           <EmptyState
-            icon={BellOff}
+            art="notificacoes"
             title="Nenhuma notificação"
             description="Avisos sobre compras, manutenção e tarefas da casa aparecem aqui."
           />
