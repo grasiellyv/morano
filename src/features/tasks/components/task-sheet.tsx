@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { Archive, ClipboardList, Pause, X } from "lucide-react";
 import {
@@ -22,6 +21,7 @@ import type { RotationInfo } from "@/features/tasks/queries-rotations";
 import { FREQUENCY_SHORT, firstName, formatShortDate, formatTime } from "@/features/tasks/rotina-format";
 import { ChecklistList, checklistProgress } from "@/features/tasks/components/checklist-list";
 import { TaskSheetConfirm } from "@/features/tasks/components/task-sheet-confirm";
+import { TaskSheetMore } from "@/features/tasks/components/task-sheet-more";
 
 export { TaskSheetConfirm };
 
@@ -316,18 +316,13 @@ export function TaskSheet({
               </div>
             ) : null}
 
-            {/* Task 9: <TaskSheetMore /> (Eu pego/Liberar, Adiar, Como fazer, Nota) entra aqui, abaixo de `.acts`. */}
-
-            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 2 }}>
-              {canManage ? (
-                <Button asChild variant="outline" className="btn-block" style={{ height: 44 }}>
-                  <Link href={`/rotina/tarefas/${task.id}/editar`}>Editar tarefa</Link>
-                </Button>
-              ) : null}
-              <Button asChild variant="ghost" className="btn-block" style={{ height: 42, fontSize: 12 }}>
-                <Link href={`/rotina/ocorrencia/${occId}`}>Abrir tarefa completa</Link>
-              </Button>
-            </div>
+            <TaskSheetMore
+              occurrence={occurrence}
+              today={today}
+              userId={userId}
+              isCompleted={isCompleted}
+              canManage={canManage}
+            />
           </>
         )}
       </SheetContent>

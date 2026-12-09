@@ -13,6 +13,10 @@ vi.mock("@/features/tasks/actions", () => ({
   archiveTask: (...a: unknown[]) => archiveTask(...a),
   unarchiveTask: (...a: unknown[]) => unarchiveTask(...a),
   deleteTask: (...a: unknown[]) => deleteTask(...a),
+  claimOccurrence: vi.fn(),
+  unclaimOccurrence: vi.fn(),
+  postponeOccurrence: vi.fn(),
+  updateOccurrenceNotes: vi.fn(),
 }));
 vi.mock("@/features/tasks/actions-checklist", () => ({
   addChecklistItem: vi.fn(),
