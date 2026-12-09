@@ -77,6 +77,14 @@ async function row(page: Page, title: string) {
   return page.locator("li", { has: page.getByRole("button", { name: `Concluir: ${title}` }) }).first();
 }
 
+/** Abre a folha da tarefa pelo título da linha. Com a folha aberta, o resto da página fica aria-hidden. */
+async function openSheet(page: Page, title: string) {
+  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  const dialog = page.getByRole("dialog", { name: title });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 test("assumir, liberar, anotar e adiar uma tarefa (banco real)", async ({ page }) => {
   const email = uniqueEmail("acoes-1");
   await ensureConfirmedUser(email, PASSWORD);
@@ -89,31 +97,39 @@ test("assumir, liberar, anotar e adiar uma tarefa (banco real)", async ({ page }
   const r = await row(page, title);
   await expect(r).toContainText("Compartilhada", { timeout: 15_000 });
 
-  // Eu pego → "Você"
-  await page.getByRole("button", { name: `Mais opções: ${title}` }).click();
-  await page.getByRole("menuitem", { name: "Eu pego" }).click();
+  // Eu pego → "Você" (a folha continua aberta e troca para "Liberar para a casa")
+  let sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Eu pego" }).click();
+  await expect(sheet.getByRole("button", { name: "Liberar para a casa" })).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   await expect(await row(page, title)).toContainText("Você", { timeout: 15_000 });
 
   // Liberar para a casa → "Compartilhada"
-  await page.getByRole("button", { name: `Mais opções: ${title}` }).click();
-  await page.getByRole("menuitem", { name: "Liberar para a casa" }).click();
+  sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Liberar para a casa" }).click();
+  await expect(sheet.getByRole("button", { name: "Eu pego" })).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Escape");
   await expect(await row(page, title)).toContainText("Compartilhada", { timeout: 15_000 });
 
-  // Nota: salva e continua depois de recarregar
-  await page.getByRole("button", { name: `Mais opções: ${title}` }).click();
-  await page.getByRole("menuitem", { name: "Adicionar nota" }).click();
-  await page.getByLabel("Nota da ocorrência").fill("Faltou sabão");
-  await page.getByRole("button", { name: "Salvar nota" }).click();
-  await expect(page.getByText("Faltou sabão")).toBeVisible({ timeout: 15_000 });
+  // Nota: salva, aparece na linha e continua depois de recarregar
+  sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Adicionar nota" }).click();
+  await sheet.getByLabel("Nota da ocorrência").fill("Faltou sabão");
+  await sheet.getByRole("button", { name: "Salvar nota" }).click();
+  await expect(sheet.getByText("Faltou sabão")).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(await row(page, title)).toContainText("Faltou sabão");
   await page.reload();
   await expect(page.getByText("Faltou sabão")).toBeVisible({ timeout: 15_000 });
 
-  // Adiar para daqui a 3 dias: some de hoje
+  // Adiar para daqui a 3 dias: some de hoje (a linha e a folha saem juntas)
   const in3 = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + 3 * 86_400_000));
-  await page.getByRole("button", { name: `Mais opções: ${title}` }).click();
-  await page.getByRole("menuitem", { name: "Adiar" }).click();
-  await page.getByLabel("Nova data").fill(in3);
-  await page.getByRole("button", { name: "Adiar", exact: true }).click();
+  sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Adiar", exact: true }).click();
+  await sheet.getByLabel("Nova data").fill(in3);
+  await sheet.getByRole("button", { name: "Adiar", exact: true }).click();
+  await expect(sheet).toBeHidden({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 15_000 });
 });
 
@@ -127,13 +143,13 @@ test("adiar para hoje ou data inválida mostra o erro de data (regras no banco)"
 
   await page.goto("/rotina");
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: `Mais opções: ${title}` }).click();
-  await page.getByRole("menuitem", { name: "Adiar" }).click();
+  const sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Adiar", exact: true }).click();
   // o campo tem min=hoje; o banco recusa hoje mesmo assim ("deve ser no futuro")
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  await page.getByLabel("Nova data").fill(today);
-  await page.getByRole("button", { name: "Adiar", exact: true }).click();
-  await expect(page.getByText("A nova data deve ser no futuro.")).toBeVisible({ timeout: 15_000 });
+  await sheet.getByLabel("Nova data").fill(today);
+  await sheet.getByRole("button", { name: "Adiar", exact: true }).click();
+  await expect(sheet.getByText("A nova data deve ser no futuro.")).toBeVisible({ timeout: 15_000 });
 });
 
 test("checklist: marcar item na tela da tarefa continua depois de recarregar", async ({ page }) => {
@@ -151,4 +167,21 @@ test("checklist: marcar item na tela da tarefa continua depois de recarregar", a
   await expect(page.getByText("1 de 2 feitos")).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect(page.getByText("1 de 2 feitos")).toBeVisible({ timeout: 15_000 });
+});
+
+test("Início: o gatilho da folha descreve prioridade, meta e checklist para leitores de tela", async ({ page }) => {
+  const email = uniqueEmail("acoes-4");
+  await ensureConfirmedUser(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await completeOnboarding(page);
+  const title = `Tarefa Descrita ${Date.now()}`;
+  await seedTask(email, title, true);
+  // Cedo e com prioridade alta: entra nas 6 primeiras do Início (ordenadas por horário).
+  const admin = createTestAdminClient();
+  await admin.from("tasks").update({ priority: "alta", due_time: "05:00" }).eq("title", title);
+
+  await page.goto("/inicio");
+  const trigger = page.getByRole("button", { name: `Abrir tarefa: ${title}` });
+  await expect(trigger).toBeVisible({ timeout: 15_000 });
+  await expect(trigger).toHaveAccessibleDescription("Prioridade alta. 5h. Checklist: 0 de 2 feitos");
 });

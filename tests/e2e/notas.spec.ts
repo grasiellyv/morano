@@ -55,28 +55,29 @@ test("1. adicionar nota em ocorrência aparece na linha da tarefa", async ({ pag
 
   await page.goto("/rotina");
 
-  // Aguarda ao menos uma tarefa pendente
-  const moreBtn = page.getByRole("button", { name: "Mais opções" }).first();
-  await expect(moreBtn).toBeVisible({ timeout: 10_000 });
-
-  // Abrir menu ⋯
-  await moreBtn.click();
+  // Aguarda ao menos uma tarefa e abre a folha pelo título
+  const opener = page.getByRole("button", { name: /^Abrir tarefa: / }).first();
+  await expect(opener).toBeVisible({ timeout: 10_000 });
+  await opener.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible({ timeout: 5_000 });
 
   // Clicar em "Adicionar nota"
-  const addNoteItem = page.getByRole("menuitem", { name: /nota/i });
-  await expect(addNoteItem).toBeVisible({ timeout: 5_000 });
-  await addNoteItem.click();
+  await sheet.getByRole("button", { name: "Adicionar nota" }).click();
 
   // Preencher a nota
   const noteText = `Nota de teste ${Date.now()}`;
-  const textarea = page.getByRole("textbox", { name: /nota/i }).or(page.locator("textarea")).first();
+  const textarea = sheet.getByRole("textbox", { name: "Nota da ocorrência" });
   await expect(textarea).toBeVisible({ timeout: 5_000 });
   await textarea.fill(noteText);
 
   // Salvar
-  await page.getByRole("button", { name: /salvar/i }).click();
+  await sheet.getByRole("button", { name: "Salvar nota" }).click();
+  await expect(sheet.getByText(noteText)).toBeVisible({ timeout: 10_000 });
 
-  // A nota deve aparecer em itálico na linha da tarefa
+  // Fechada a folha, a nota aparece em itálico na linha da tarefa
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   await expect(page.getByText(noteText)).toBeVisible({ timeout: 10_000 });
 });
 
@@ -91,34 +92,33 @@ test("2. nota aparece no histórico após concluir a ocorrência", async ({ page
 
   await page.goto("/rotina");
 
-  const moreBtn = page.getByRole("button", { name: "Mais opções" }).first();
-  await expect(moreBtn).toBeVisible({ timeout: 10_000 });
+  const opener = page.getByRole("button", { name: /^Abrir tarefa: / }).first();
+  await expect(opener).toBeVisible({ timeout: 10_000 });
+  // Título da tarefa (o nome acessível do gatilho é "Abrir tarefa: {título}")
+  const taskTitle = ((await opener.getAttribute("aria-label")) ?? "").replace(/^Abrir tarefa: /, "");
 
-  // Capturar o nome da tarefa antes de editar
-  const taskCard = moreBtn.locator("../../..");
-  const taskTitle = await page
-    .locator(".bg-card")
-    .filter({ has: moreBtn })
-    .locator("span.font-medium, p.text-sm")
-    .first()
-    .textContent();
-
-  // Adicionar nota
-  await moreBtn.click();
-  const addNoteItem = page.getByRole("menuitem", { name: /nota/i });
-  await expect(addNoteItem).toBeVisible({ timeout: 5_000 });
-  await addNoteItem.click();
+  // Adicionar nota pela folha
+  await opener.click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Adicionar nota" }).click();
 
   const noteText = `Nota histórico ${Date.now()}`;
-  const textarea = page.getByRole("textbox", { name: /nota/i }).or(page.locator("textarea")).first();
-  await textarea.fill(noteText);
-  await page.getByRole("button", { name: /salvar/i }).click();
+  await sheet.getByRole("textbox", { name: "Nota da ocorrência" }).fill(noteText);
+  await sheet.getByRole("button", { name: "Salvar nota" }).click();
+  await expect(sheet.getByText(noteText)).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   await expect(page.getByText(noteText)).toBeVisible({ timeout: 10_000 });
 
   // Concluir a ocorrência
-  const completeBtn = page.getByRole("button", { name: "Marcar como concluída" }).first();
-  await completeBtn.click();
-  await expect(page.getByLabel("Concluída").first()).toBeVisible({ timeout: 10_000 });
+  // (o onboarding pode gerar duas tarefas com o mesmo título, em cômodos diferentes)
+  const concluir = page.getByRole("button", { name: `Concluir: ${taskTitle}` });
+  const before = await concluir.count();
+  await concluir.first().click();
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(concluir).toHaveCount(before - 1, { timeout: 10_000 });
+  // dá tempo do servidor gravar antes de sair da página
+  await expect(page.getByRole("button", { name: "Desfazer", exact: true })).toBeVisible({ timeout: 10_000 });
 
   // A nota deve aparecer no histórico
   await page.goto("/rotina/historico");

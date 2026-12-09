@@ -22,6 +22,7 @@ import {
   updateTaskMetaSchema,
   editTaskRuleSchema,
 } from "@/features/tasks/schemas";
+import { PLAN_LIMIT_ERRORS } from "@/constants/plans";
 import { getMemberPermissions } from "@/features/members/permissions";
 
 /**
@@ -329,6 +330,52 @@ export async function skipOccurrence(
   return { status: "success" };
 }
 
+export async function undoSkipOccurrence(
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  await requireUser();
+  const supabase = await createClient();
+
+  const occurrenceId = textField(fd, "occurrence_id");
+  if (!occurrenceId) return { status: "error", message: "ID inválido." };
+
+  // Mesma regra de acesso de pular/concluir; devolve também o status atual.
+  const { data, error } = await supabase.rpc("task_occurrence_access", { p_occurrence_id: occurrenceId });
+  if (error || !data) return { status: "error", message: "Erro ao desfazer. Tente novamente." };
+
+  const access = data as { result?: string; status?: string };
+  switch (access.result) {
+    case "ok":
+      break;
+    case "forbidden":
+      return { status: "error", message: "Sem permissão para pular tarefas." };
+    case "forbidden_room":
+      return { status: "error", message: "Sem acesso a este cômodo." };
+    case "not_found":
+      return { status: "error", message: "Ocorrência não encontrada." };
+    default:
+      return { status: "error", message: "Erro ao desfazer. Tente novamente." };
+  }
+
+  const changed = { status: "error", message: "Não foi possível desfazer. A tarefa mudou." } as const;
+  if (access.status !== "skipped") return changed;
+
+  // Atualização guardada: só volta se ainda estiver pulada. Pular só muda `status`, então o inverso
+  // também. 0 linhas afetadas (mudou no meio) nunca é sucesso.
+  const { data: updated, error: updateError } = await supabase
+    .from("task_occurrences")
+    .update({ status: "pending", completed_at: null, completed_by: null })
+    .eq("id", occurrenceId)
+    .eq("status", "skipped")
+    .select("id");
+  if (updateError) return { status: "error", message: "Erro ao desfazer. Tente novamente." };
+  if (!updated || updated.length !== 1) return changed;
+
+  if (textField(fd, "no_refresh") !== "1") revalidateOccurrencePaths();
+  return { status: "success" };
+}
+
 export async function postponeOccurrence(
   _: FormState,
   fd: FormData,
@@ -577,37 +624,19 @@ export async function archiveTask(_: FormState, fd: FormData): Promise<FormState
     return { status: "error", message: "Sem permissão para gerenciar tarefas." };
   }
 
-  // Check if any occurrence has been completed for this task
-  const { data: completedOccurrences, error: checkError } = await supabase
-    .from("task_occurrences")
-    .select("id")
-    .eq("task_id", id)
-    .eq("status", "completed")
-    .limit(1);
+  // Sempre arquiva (nunca apaga): o histórico fica guardado e dá para reativar. Excluir é `deleteTask`.
+  const { data: archived, error } = await supabase
+    .from("tasks")
+    .update({ status: "archived" })
+    .eq("id", id)
+    .eq("home_id", archiveProfile.current_home_id)
+    .select("id");
 
-  if (checkError) {
-    return { status: "error", message: "Erro ao verificar histórico. Tente novamente." };
+  if (error) {
+    return { status: "error", message: "Erro ao descontinuar tarefa. Tente novamente." };
   }
-
-  const hasHistory = (completedOccurrences?.length ?? 0) > 0;
-
-  if (hasHistory) {
-    // Preserve history — just archive the task
-    const { error } = await supabase
-      .from("tasks")
-      .update({ status: "archived" })
-      .eq("id", id);
-
-    if (error) {
-      return { status: "error", message: "Erro ao arquivar tarefa. Tente novamente." };
-    }
-  } else {
-    // No history — delete entirely (cascade deletes routines and task_occurrences)
-    const { error } = await supabase.from("tasks").delete().eq("id", id);
-
-    if (error) {
-      return { status: "error", message: "Erro ao excluir tarefa. Tente novamente." };
-    }
+  if (!archived || archived.length !== 1) {
+    return { status: "error", message: "Não foi possível descontinuar. A tarefa mudou." };
   }
 
   revalidatePath("/rotina");
@@ -617,7 +646,54 @@ export async function archiveTask(_: FormState, fd: FormData): Promise<FormState
   revalidatePath("/rotina/historico");
   revalidatePath("/inicio");
   revalidatePath("/casa");
-  return { status: "success", message: "Tarefa arquivada." };
+  return { status: "success", message: "Tarefa descontinuada." };
+}
+
+export async function unarchiveTask(_: FormState, fd: FormData): Promise<FormState> {
+  const { id: userId } = await requireUser();
+  const supabase = await createClient();
+
+  const id = textField(fd, "id");
+  if (!id) return { status: "error", message: "ID inválido." };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("current_home_id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile?.current_home_id) return { status: "error", message: "Casa não encontrada. Tente novamente." };
+
+  const perms = await getMemberPermissions(supabase, userId, profile.current_home_id);
+  if (!perms.bypass && !perms.can_manage_tasks) {
+    return { status: "error", message: "Sem permissão para gerenciar tarefas." };
+  }
+
+  const { data: reactivated, error } = await supabase
+    .from("tasks")
+    .update({ status: "active" })
+    .eq("id", id)
+    .eq("home_id", profile.current_home_id)
+    .eq("status", "archived")
+    .select("id");
+
+  if (error) {
+    // Reativar pode estourar o limite de tarefas ativas do plano gratuito (trigger P0001).
+    if (error.message === "plan_limit_tasks") {
+      return { status: "error", message: PLAN_LIMIT_ERRORS.plan_limit_tasks };
+    }
+    return { status: "error", message: "Erro ao reativar tarefa. Tente novamente." };
+  }
+  if (!reactivated || reactivated.length !== 1) {
+    return { status: "error", message: "Não foi possível reativar. A tarefa mudou." };
+  }
+
+  revalidatePath("/rotina");
+  revalidatePath("/rotina/ocorrencia/[id]", "page");
+  revalidatePath("/rotina/calendario");
+  revalidatePath("/rotina/historico");
+  revalidatePath("/inicio");
+  revalidatePath("/casa");
+  return { status: "success", message: "Tarefa reativada." };
 }
 
 export async function deleteTask(_: FormState, fd: FormData): Promise<FormState> {
@@ -639,10 +715,18 @@ export async function deleteTask(_: FormState, fd: FormData): Promise<FormState>
     return { status: "error", message: "Sem permissão para gerenciar tarefas." };
   }
 
-  const { error } = await supabase.from("tasks").delete().eq("id", id);
+  const { data: deleted, error } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("id", id)
+    .eq("home_id", deleteProfile.current_home_id)
+    .select("id");
 
   if (error) {
     return { status: "error", message: "Erro ao excluir tarefa. Tente novamente." };
+  }
+  if (!deleted || deleted.length !== 1) {
+    return { status: "error", message: "Não foi possível excluir. A tarefa mudou." };
   }
 
   await trackEvent(userId, deleteProfile.current_home_id, "task_deleted");

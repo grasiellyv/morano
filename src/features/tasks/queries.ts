@@ -117,6 +117,21 @@ export async function getTodayOccurrences(
 }
 
 /**
+ * A casa tem alguma tarefa (ativa ou pausada)? Decide entre "casa vazia" e "semana vazia".
+ * Em caso de erro devolve true: uma falha passageira não deve mostrar "casa vazia" a quem tem tarefas.
+ */
+export async function hasAnyTask(supabase: SupabaseClient, homeId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("tasks")
+    .select("id")
+    .eq("home_id", homeId)
+    .in("status", ["active", "paused"])
+    .limit(1);
+  if (error) return true;
+  return (data?.length ?? 0) > 0;
+}
+
+/**
  * Returns pending overdue occurrences (scheduled_for < today).
  * After markMissedOccurrences, at most 1 per task.
  */
@@ -212,9 +227,10 @@ export async function getOccurrencesForMonth(
 
   const { data, error } = await supabase
     .from("task_occurrences")
-    .select("scheduled_for, status")
+    .select("scheduled_for, status, task:tasks!inner(status)")
     .eq("home_id", homeId)
     .in("status", ["pending", "completed", "skipped"])
+    .in("task.status", ["active", "paused"])
     .gte("scheduled_for", firstDay)
     .lte("scheduled_for", lastDay);
 
@@ -254,7 +270,9 @@ export async function getOccurrencesForWeek(
 
   if (error || !data) return [];
 
-  return data as unknown as OccurrenceWithTask[];
+  return (data as unknown as OccurrenceWithTask[]).filter(
+    (r) => r.task.status === "active" || r.task.status === "paused",
+  );
 }
 
 /**

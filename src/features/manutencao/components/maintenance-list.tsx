@@ -75,6 +75,7 @@ export function MaintenanceList({ items, rooms }: Props) {
 
         {open.length === 0 ? (
           <EmptyState
+            art="manutencao"
             title="Nenhum item em aberto"
             description="Adicione um problema ou serviço acima."
           />

@@ -20,7 +20,7 @@ import { ManageRotationsDialog } from "@/features/tasks/components/manage-rotati
 import { EventForm } from "@/features/events/components/event-form";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import type { LinkedEventItem } from "@/features/events/event-items";
-import { TaskEditPanel } from "@/features/tasks/components/task-edit-panel";
+import { EmptyState } from "@/components/feedback/empty-state";
 import {
   RotinaHeader,
   RotinaTabs,
@@ -95,7 +95,10 @@ type Props = {
   rotationInfoMap?: Record<string, RotationInfo>;
   rotations?: TaskRotation[];
   homeMembers?: Member[];
-  updateTaskAction?: (_: FormState, fd: FormData) => Promise<FormState>;
+  /** `bypass || can_manage_tasks`: a folha da tarefa mostra Descontinuar, Excluir e Editar. */
+  canManageTasks: boolean;
+  /** A casa tem alguma tarefa ativa/pausada? false = casa vazia (estado de tela cheia). */
+  hasTasks: boolean;
 };
 
 const NO_FILTERS: RotinaFilters = { member: null, room: null, essential: false };
@@ -127,7 +130,8 @@ export function TaskList({
   rotationInfoMap,
   rotations,
   homeMembers = [],
-  updateTaskAction,
+  canManageTasks,
+  hasTasks,
 }: Props) {
   // Concluir/desfazer é otimista: o que a pessoa fez aparece na hora, sem esperar o servidor nem
   // reler a página. Os overrides valem até chegarem dados novos do servidor (outra ação que
@@ -163,7 +167,6 @@ export function TaskList({
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<RotinaFilters>(initialFilters);
-  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [showManageRotations, setShowManageRotations] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
@@ -262,24 +265,12 @@ export function TaskList({
           today={currentDate}
           userId={userId}
           rotationInfo={rotationInfoMap?.[o.task.rotation_id ?? ""]}
-          onEdit={updateTaskAction ? () => setEditingTaskId(o.task.id) : undefined}
+          canManage={canManageTasks}
           onCompleted={(done) => setJustDone({ id: done.id, title: done.task.title })}
           onStatusChange={setStatusOverride}
           rooms={rooms}
           homeMembers={homeMembers}
         />
-        {editingTaskId === o.task.id && updateTaskAction ? (
-          <div className="mt-2 rounded-2xl border border-border bg-card p-5">
-            <h3 className="mb-4 text-sm font-semibold">Editar tarefa</h3>
-            <TaskEditPanel
-              task={o.task}
-              rooms={rooms}
-              updateTaskAction={updateTaskAction}
-              onSuccess={() => setEditingTaskId(null)}
-              onCancel={() => setEditingTaskId(null)}
-            />
-          </div>
-        ) : null}
       </li>
     );
   }
@@ -442,6 +433,34 @@ export function TaskList({
     </>
   );
 
+  // ══ Casa sem nenhuma tarefa (e sem filtros): estado de tela cheia ═════════
+  if (!hasTasks && activeFilterCount === 0 && events.length === 0) {
+    return (
+      <>
+        {chrome}
+        {creating === null ? (
+          <EmptyState
+            art="rotina"
+            title="A casa está em silêncio."
+            description="Nada programado para os próximos dias. Comece criando a primeira tarefa."
+            action={
+              <button
+                type="button"
+                onClick={() => { setCreating("tarefa"); setFiltersOpen(false); }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-add px-4 font-semibold text-add-foreground hover:bg-add-hover"
+              >
+                <Plus size={16} aria-hidden />
+                Criar tarefa
+              </button>
+            }
+          />
+        ) : null}
+        {footer}
+        {dialogs}
+      </>
+    );
+  }
+
   // ══ Visão SEMANA ══════════════════════════════════════════════════════════
   // Uma linha por tarefa, agrupada por categoria (cômodo). Dias viram pontinhos.
   if (view === "semana") {
@@ -504,9 +523,11 @@ export function TaskList({
 
         {categories.length === 0 && eventDays.length === 0 ? (
           <div className="mt-4">
-            <EmptyCard>
-              {activeFilterCount > 0 ? "Nenhuma tarefa com esses filtros nesta semana." : "Nada planejado para esta semana."}
-            </EmptyCard>
+            <EmptyState
+              compact
+              title={activeFilterCount > 0 ? "Nenhuma tarefa com esses filtros nesta semana." : "Nada planejado para esta semana."}
+              description={activeFilterCount > 0 ? "Limpe os filtros para ver o restante." : "Crie uma tarefa ou compromisso para preencher a semana."}
+            />
           </div>
         ) : categories.length === 0 ? null : (
           <div className="mt-4 space-y-2">
@@ -614,29 +635,32 @@ export function TaskList({
         ) : null}
 
         {taskCount === 0 && dayEvents.length === 0 ? (
-          <EmptyCard>
-            {activeFilterCount > 0 ? (
-              <>
-                <p>Nenhuma tarefa com esses filtros neste dia.</p>
-                <button type="button" onClick={() => setFilters(NO_FILTERS)} className="mt-3 font-medium text-foreground underline underline-offset-4">
+          activeFilterCount > 0 ? (
+            <EmptyState
+              compact
+              title="Nenhuma tarefa com esses filtros neste dia."
+              description="Limpe os filtros para ver o restante."
+              action={
+                <button type="button" onClick={() => setFilters(NO_FILTERS)} className="font-medium text-foreground underline underline-offset-4">
                   Limpar filtros
                 </button>
-              </>
-            ) : (
-              <>
-                <p>Nada planejado para este dia.</p>
-                <button type="button" onClick={() => setCreating("tarefa")} className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-add px-4 font-semibold text-add-foreground hover:bg-add-hover">
+              }
+            />
+          ) : (
+            <EmptyState
+              compact
+              title="Nada planejado para este dia."
+              description="Crie uma tarefa para organizar o dia."
+              action={
+                <button type="button" onClick={() => setCreating("tarefa")} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-add px-4 font-semibold text-add-foreground hover:bg-add-hover">
                   <Plus size={16} aria-hidden />
                   Criar uma tarefa
                 </button>
-              </>
-            )}
-          </EmptyCard>
+              }
+            />
+          )
         ) : pendingToday.length === 0 && dayEvents.length === 0 ? (
-          <EmptyCard>
-            <p style={{ color: "var(--foreground)", fontWeight: 500 }}>Tudo feito por hoje.</p>
-            <p className="mt-1">O que foi concluído está logo abaixo.</p>
-          </EmptyCard>
+          <EmptyState compact title="Tudo feito por hoje." description="O que foi concluído está logo abaixo." />
         ) : (
           PERIOD_ORDER.filter((p) => groups.has(p)).map((p) => (
             <section key={p} aria-labelledby={`sec-${p}`}>
@@ -881,17 +905,6 @@ function WeekOverview({
         </Link>
       ) : null}
     </section>
-  );
-}
-
-function EmptyCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className="rounded-2xl border border-dashed border-border px-5 py-6 text-center"
-      style={{ fontSize: 13.5, color: "var(--muted-foreground)" }}
-    >
-      {children}
-    </div>
   );
 }
 

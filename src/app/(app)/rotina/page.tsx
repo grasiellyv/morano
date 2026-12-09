@@ -6,14 +6,12 @@ import { getHomeWithRooms } from "@/features/homes/queries";
 import { createClient } from "@/lib/supabase/server";
 import { parseISO, format, startOfISOWeek, addDays } from "date-fns";
 import { getLocalDateString } from "@/lib/dates";
-import {
-  createTask,
-  updateTask,
-} from "@/features/tasks/actions";
+import { createTask } from "@/features/tasks/actions";
 import {
   markMissedOccurrences,
   getOverdueOccurrences,
   getOccurrencesForWeek,
+  hasAnyTask,
 } from "@/features/tasks/queries";
 import { extendWindow } from "@/features/tasks/extend-window";
 import { runHomeMaintenance } from "@/features/tasks/maintenance";
@@ -108,7 +106,7 @@ export default async function Page({
   // Os itens de compras dos eventos dependem dos ids dos eventos: encadeados num só ramo,
   // em paralelo com as demais leituras.
   const weekEventsPromise = getEventsForRange(supabase, home.id, weekStart, weekEnd).catch(() => []);
-  const [weekOcc, overdueOcc, weekEvents, eventItems, absence, rotations, homeMembers, perms, absentIds] =
+  const [weekOcc, overdueOcc, weekEvents, eventItems, absence, rotations, homeMembers, perms, absentIds, hasTasks] =
     await Promise.all([
       getOccurrencesForWeek(supabase, home.id, weekStart),
       view === "dia" && selectedDate === currentDate
@@ -121,6 +119,7 @@ export default async function Page({
       getHomeMembers(supabase),
       getMemberPermissions(supabase, userId, home.id),
       getAbsentMemberIds(supabase, home.id, currentDate),
+      hasAnyTask(supabase, home.id),
     ]);
 
   const memberNamesMap = new Map(homeMembers.map((m) => [m.user_id, m.full_name]));
@@ -173,7 +172,8 @@ export default async function Page({
       rotationInfoMap={rotationInfoMap}
       rotations={rotations}
       homeMembers={homeMembers.map((m) => ({ id: m.user_id, name: m.full_name }))}
-      updateTaskAction={updateTask}
+      canManageTasks={perms.bypass || perms.can_manage_tasks}
+      hasTasks={hasTasks}
     />
   );
 }

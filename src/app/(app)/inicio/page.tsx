@@ -25,6 +25,8 @@ import { formatHourShort, getHeroPeriod, greetingFor, GREETING_LABEL, type HeroP
 import { extendWindow } from "@/features/tasks/extend-window";
 import { runHomeMaintenance } from "@/features/tasks/maintenance";
 import { CompleteCircleButton } from "@/features/tasks/components/complete-circle-button";
+import { TaskSheet } from "@/features/tasks/components/task-sheet";
+import { buildRotationInfoMap, getAbsentMemberIds, getRotations } from "@/features/tasks/queries-rotations";
 import {
   markMissedOccurrences,
   getTodayOccurrences,
@@ -38,6 +40,7 @@ import { MISSION_LABELS } from "@/features/shopping/schemas";
 import { getMaintenanceItems } from "@/features/manutencao/queries";
 import { backfillDueTodayNotifications, getUnreadCount } from "@/features/notifications/queries";
 import { getHomeMembers } from "@/features/members/queries";
+import { getMemberPermissions } from "@/features/members/permissions";
 import { AVATAR_PALETTE, getInitial } from "@/features/members/avatar-palette";
 
 export const metadata: Metadata = { title: "Início" };
@@ -179,7 +182,7 @@ export default async function Page() {
   // o sininho antigo, calculado no cliente, que sempre refletia atrasos.
   await backfillDueTodayNotifications(supabase, home.id, today);
 
-  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount] =
+  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds] =
     await Promise.all([
       getTodayOccurrences(supabase, home.id, today),
       getOverdueOccurrences(supabase, home.id, today),
@@ -189,6 +192,9 @@ export default async function Page() {
       getHomeMembers(supabase),
       supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
       getUnreadCount(supabase, home.id, userId),
+      getMemberPermissions(supabase, userId, home.id),
+      getRotations(supabase, home.id),
+      getAbsentMemberIds(supabase, home.id, today),
     ]);
 
   const fullName = profileResult.data?.full_name ?? null;
@@ -206,6 +212,15 @@ export default async function Page() {
   const reorderCount = reorderSuggestions.length;
 
   const roomMap = new Map(home.rooms.map((r) => [r.id, r.name]));
+  // Props da TaskSheet (client component): só dados serializáveis.
+  const canManageTasks = perms.bypass || perms.can_manage_tasks;
+  const rotationInfoMap = buildRotationInfoMap(
+    rotations,
+    absentIds,
+    new Map(homeMembers.map((m) => [m.user_id, m.full_name])),
+  );
+  const sheetMembers = homeMembers.map((m) => ({ id: m.user_id, name: m.full_name }));
+  const sheetRooms = home.rooms.map((r) => ({ id: r.id, name: r.name }));
   const memberMap = new Map(homeMembers.map((m, i) => [m.user_id, { name: m.full_name, index: i }]));
   const assigneeName = (id: string | null) => {
     const name = id ? memberMap.get(id)?.name : null;
@@ -443,6 +458,16 @@ export default async function Page() {
               const roomName = o.task.room_id ? roomMap.get(o.task.room_id) ?? null : null;
               const check = checklistCount(o);
               const meta = [who, time, roomName].filter(Boolean).join(" · ");
+              const isHigh = o.task.priority === "alta";
+              // O aria-label do gatilho cobre só o título: o resto vai na descrição (como na Rotina).
+              const description = [
+                isHigh ? "Prioridade alta" : null,
+                [who, time, roomName].filter(Boolean).join(", ") || null,
+                check ? `Checklist: ${check.done} de ${check.total} feitos` : null,
+              ]
+                .filter(Boolean)
+                .join(". ");
+              const descriptionId = `inicio-desc-${o.id}`;
               return (
                 <div
                   key={o.id}
@@ -450,35 +475,53 @@ export default async function Page() {
                   style={{ minHeight: 60, borderBottom: idx < topTasks.length - 1 ? "1px solid var(--border)" : undefined }}
                 >
                   <CompleteCircleButton occurrenceId={o.id} title={o.task.title} />
-                  <Link
-                    href={`/rotina/ocorrencia/${o.id}`}
-                    className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-2.5 pr-3 no-underline"
-                    style={{ color: "var(--foreground)" }}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[14px] font-medium">{o.task.title}</span>
-                        {o.task.priority === "alta" ? (
-                          <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-semibold" style={TONE_STYLE.warn}>
-                            Alta
+                  <TaskSheet
+                    occurrence={o}
+                    today={today}
+                    userId={userId}
+                    canManage={canManageTasks}
+                    homeMembers={sheetMembers}
+                    rooms={sheetRooms}
+                    rotationInfo={rotationInfoMap[o.task.rotation_id ?? ""]}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={`Abrir tarefa: ${o.task.title}`}
+                        aria-describedby={description ? descriptionId : undefined}
+                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch border-0 bg-transparent py-2.5 pr-3 text-left"
+                        style={{ color: "var(--foreground)" }}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate text-[14px] font-medium">{o.task.title}</span>
+                            {isHigh ? (
+                              <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-semibold" style={TONE_STYLE.warn}>
+                                Alta
+                              </span>
+                            ) : null}
                           </span>
-                        ) : null}
-                      </span>
-                      {meta || check ? (
-                        <span className="mt-[1px] flex items-center gap-2 text-[12px]" style={{ color: "var(--muted-foreground)" }}>
-                          {meta ? <span className="truncate">{meta}</span> : null}
-                          {check ? (
-                            <span className="inline-flex shrink-0 items-center gap-1">
-                              <ListChecks aria-hidden size={13} />
-                              <span className="sr-only">Checklist:</span>
-                              {check.done}/{check.total}
+                          {meta || check ? (
+                            <span className="mt-[1px] flex items-center gap-2 text-[12px]" style={{ color: "var(--muted-foreground)" }}>
+                              {meta ? <span className="truncate">{meta}</span> : null}
+                              {check ? (
+                                <span className="inline-flex shrink-0 items-center gap-1">
+                                  <ListChecks aria-hidden size={13} />
+                                  <span className="sr-only">Checklist:</span>
+                                  {check.done}/{check.total}
+                                </span>
+                              ) : null}
                             </span>
                           ) : null}
                         </span>
-                      ) : null}
-                    </span>
-                    <ChevronRight aria-hidden size={16} className="shrink-0" style={{ color: "var(--muted-foreground)" }} />
-                  </Link>
+                        <ChevronRight aria-hidden size={16} className="shrink-0" style={{ color: "var(--muted-foreground)" }} />
+                        {description ? (
+                          <span id={descriptionId} className="sr-only">
+                            {description}
+                          </span>
+                        ) : null}
+                      </button>
+                    }
+                  />
                 </div>
               );
             })}

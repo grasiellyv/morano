@@ -47,26 +47,29 @@ async function completeOnboarding(page: Page) {
 
 async function createTaskViaUI(page: Page, title: string) {
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({ timeout: 10_000 });
 }
 
 async function openEditPageForTask(page: Page, title: string) {
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Editar" }).click();
-  // Painel inline abre — clicar no link "Editar agendamento →"
-  await page.getByRole("link", { name: /Editar agendamento/i }).click();
+  // Folha da tarefa (o título da linha abre) → link "Editar tarefa"
+  await expect(page.getByRole("button", { name: /^Abrir tarefa: / }).first()).toBeVisible({ timeout: 10_000 });
+  const opener = page.getByRole("button", { name: `Abrir tarefa: ${title}` });
+  // concluída fica em "Concluídas" (recolhida)
+  if (!(await opener.isVisible())) await page.getByText("Concluídas", { exact: true }).click();
+  await opener.click();
+  await page.getByRole("dialog", { name: title }).getByRole("link", { name: "Editar tarefa" }).click();
   await expect(page).toHaveURL(/\/rotina\/tarefas\/.+\/editar$/, { timeout: 10_000 });
 }
 
 // ---------------------------------------------------------------------------
-// 1. Navegar à página de edição via link no painel inline
+// 1. Navegar à página de edição via "Editar tarefa" na folha da tarefa
 // ---------------------------------------------------------------------------
-test("1. link 'Editar agendamento' abre a página de edição completa", async ({ page }) => {
+test("1. 'Editar tarefa' na folha abre a página de edição completa", async ({ page }) => {
   const email = uniqueEmail("tep-1-nav");
   await ensureConfirmedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD);
@@ -95,11 +98,12 @@ test("2. editar frequência para semanal na página de edição", async ({ page 
   const title = `Tarefa Freq ${Date.now()}`;
   // Criar tarefa diária
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
   await page.getByLabel("Frequência").selectOption("daily");
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({ timeout: 10_000 });
 
   await openEditPageForTask(page, title);
 
@@ -128,15 +132,15 @@ test("3. arquivar tarefa com histórico a remove da rotina", async ({ page }) =>
 
   // Concluir para criar histórico
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
   // Navegar à página de edição
   await openEditPageForTask(page, title);
 
-  // Clicar em "Arquivar tarefa"
-  await page.getByRole("button", { name: "Arquivar tarefa" }).click();
+  // Clicar em "Descontinuar tarefa"
+  await page.getByRole("button", { name: "Descontinuar tarefa" }).click();
 
   // Confirmação aparece — clicar em "Confirmar"
   await expect(page.getByRole("button", { name: "Confirmar" })).toBeVisible({ timeout: 5_000 });
@@ -144,11 +148,8 @@ test("3. arquivar tarefa com histórico a remove da rotina", async ({ page }) =>
 
   // Após arquivar, a tarefa não deve aparecer como pendente na rotina
   await page.goto("/rotina");
-  const completeBtns = page
-    .locator("div")
-    .filter({ hasText: title })
-    .getByRole("button", { name: "Marcar como concluída" });
-  await expect(completeBtns).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Abrir tarefa: ${title}` })).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------
@@ -165,8 +166,8 @@ test("4. cancelar confirmação de arquivamento mantém a tarefa ativa", async (
 
   await openEditPageForTask(page, title);
 
-  // Clicar em "Arquivar tarefa"
-  await page.getByRole("button", { name: "Arquivar tarefa" }).click();
+  // Clicar em "Descontinuar tarefa"
+  await page.getByRole("button", { name: "Descontinuar tarefa" }).click();
   await expect(page.getByRole("button", { name: "Confirmar" })).toBeVisible({ timeout: 5_000 });
 
   // Cancelar
@@ -174,5 +175,5 @@ test("4. cancelar confirmação de arquivamento mantém a tarefa ativa", async (
 
   // O botão de confirmação some; o "Arquivar tarefa" volta
   await expect(page.getByRole("button", { name: "Confirmar" })).not.toBeVisible({ timeout: 3_000 });
-  await expect(page.getByRole("button", { name: "Arquivar tarefa" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Descontinuar tarefa" })).toBeVisible();
 });
