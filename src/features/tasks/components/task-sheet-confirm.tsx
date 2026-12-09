@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ElementType } from "react";
 import { AlertTriangle, Check, Pause, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tile } from "@/components/ui/tile";
@@ -12,6 +12,8 @@ type Props = {
   pending: boolean;
   onBack: () => void;
   onConfirm: () => void;
+  /** Elemento da pergunta; na folha vira o SheetTitle, para ser o nome acessível do diálogo. */
+  headingAs?: ElementType;
 };
 
 /**
@@ -19,7 +21,7 @@ type Props = {
  * Descontinuar = tile lilás, botão escuro (tem desfazer no aviso).
  * Excluir = tile pêssego, botão laranja (sem desfazer).
  */
-export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack, onConfirm }: Props) {
+export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack, onConfirm, headingAs: Heading = "p" }: Props) {
   const dis = kind === "discontinue";
   const bullets = dis
     ? ["sai da rotina de todos os moradores", "o que já foi feito continua no histórico", "dá para reativar quando quiser"]
@@ -44,7 +46,7 @@ export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack
         </Tile>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p className="eyebrow" style={{ marginBottom: 4 }}>{dis ? "tirar do plano" : "apagar de vez"}</p>
-          <p className="h2" style={{ fontSize: 21 }}>{dis ? "Descontinuar esta tarefa?" : "Excluir esta tarefa?"}</p>
+          <Heading className="h2" style={{ fontSize: 21 }}>{dis ? "Descontinuar esta tarefa?" : "Excluir esta tarefa?"}</Heading>
         </div>
       </div>
       <p className="small" style={{ marginBottom: 12, overflowWrap: "anywhere" }}>
@@ -65,14 +67,14 @@ export function TaskSheetConfirm({ kind, title, subtaskCount: n, pending, onBack
         ))}
       </ul>
       <div className="row g8">
-        <Button ref={backRef} type="button" variant="outline" className="grow" disabled={pending} onClick={onBack}>
+        <Button ref={backRef} type="button" variant="outline" className="grow" aria-disabled={pending || undefined} onClick={() => !pending && onBack()}>
           voltar
         </Button>
         <Button
           type="button"
           className="grow"
-          disabled={pending}
-          onClick={onConfirm}
+          aria-disabled={pending || undefined}
+          onClick={() => !pending && onConfirm()}
           style={dis ? undefined : { background: "var(--orange)", color: "#fff" }}
         >
           {dis ? "Descontinuar" : "Excluir"}

@@ -263,7 +263,7 @@ describe("TaskSheet — Descontinuar", () => {
   it("abre a confirmação, 'voltar' retorna à tarefa", async () => {
     const { user, dialog } = await openSheet();
     await user.click(within(dialog).getByRole("button", { name: "Descontinuar" }));
-    const d = within(screen.getByRole("dialog", { name: "Lavar roupas" }));
+    const d = within(screen.getByRole("dialog", { name: "Descontinuar esta tarefa?" }));
     expect(d.getByText("Descontinuar esta tarefa?")).toBeInTheDocument();
     expect(d.getByText("sai da rotina de todos os moradores")).toBeInTheDocument();
     expect(d.getByText("o que já foi feito continua no histórico")).toBeInTheDocument();
@@ -277,7 +277,7 @@ describe("TaskSheet — Descontinuar", () => {
     archiveTask.mockResolvedValue({ status: "success", message: "Tarefa descontinuada." });
     const { user, dialog } = await openSheet();
     await user.click(within(dialog).getByRole("button", { name: "Descontinuar" }));
-    const confirm = within(screen.getByRole("dialog", { name: "Lavar roupas" }));
+    const confirm = within(screen.getByRole("dialog", { name: "Descontinuar esta tarefa?" }));
     await user.click(confirm.getByRole("button", { name: "Descontinuar" }));
 
     await vi.waitFor(() => expect(toastUndo).toHaveBeenCalledTimes(1));
@@ -309,7 +309,7 @@ describe("TaskSheet — Descontinuar", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Descontinuar" }));
     await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith("Sem permissão para gerenciar tarefas."));
     expect(toastUndo).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog", { name: "Lavar roupas" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Descontinuar esta tarefa?" })).toBeInTheDocument();
   });
 
   it("duplo clique no confirmar arquiva uma vez só", async () => {
@@ -329,7 +329,7 @@ describe("TaskSheet — Excluir", () => {
     deleteTask.mockResolvedValue({ status: "success", message: "Tarefa excluída." });
     const { user, dialog } = await openSheet();
     await user.click(within(dialog).getByRole("button", { name: "Excluir" }));
-    const confirmDialog = screen.getByRole("dialog", { name: "Lavar roupas" });
+    const confirmDialog = screen.getByRole("dialog", { name: "Excluir esta tarefa?" });
     const confirm = within(confirmDialog);
     expect(confirm.getByText("Excluir esta tarefa?")).toBeInTheDocument();
     expect(confirm.getByText("as 2 subtarefas vão junto")).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe("TaskSheet — Excluir", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Excluir" }));
     await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith("Erro ao excluir tarefa. Tente novamente."));
     expect(toastSuccess).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog", { name: "Lavar roupas" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Excluir esta tarefa?" })).toBeInTheDocument();
   });
 });
 
@@ -379,7 +379,7 @@ describe("TaskSheet — foco entre views", () => {
   it.each([["Descontinuar"], ["Excluir"]])("%s: foco vai para 'voltar' e, ao voltar, retorna ao botão de origem", async (label) => {
     const { user, dialog } = await openSheet();
     await user.click(within(dialog).getByRole("button", { name: label }));
-    const confirm = within(screen.getByRole("dialog", { name: "Lavar roupas" }));
+    const confirm = within(screen.getByRole("dialog", { name: label === "Excluir" ? "Excluir esta tarefa?" : "Descontinuar esta tarefa?" }));
     await vi.waitFor(() => expect(document.activeElement).toBe(confirm.getByRole("button", { name: "voltar" })));
     await user.click(confirm.getByRole("button", { name: "voltar" }));
     const back = within(screen.getByRole("dialog", { name: "Lavar roupas" }));
@@ -399,9 +399,19 @@ describe("TaskSheetConfirm", () => {
   });
 
 
-  it("botões desabilitados enquanto pendente", () => {
-    render(<TaskSheetConfirm kind="delete" title="X" subtaskCount={0} pending onBack={vi.fn()} onConfirm={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "voltar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
+  it("pendente: aria-disabled (foco preservado) e cliques ignorados", async () => {
+    const onBack = vi.fn();
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    render(<TaskSheetConfirm kind="delete" title="X" subtaskCount={0} pending onBack={onBack} onConfirm={onConfirm} />);
+    const back = screen.getByRole("button", { name: "voltar" });
+    const del = screen.getByRole("button", { name: "Excluir" });
+    expect(back).toHaveAttribute("aria-disabled", "true");
+    expect(del).toHaveAttribute("aria-disabled", "true");
+    expect(back).not.toBeDisabled();
+    await user.click(back);
+    await user.click(del);
+    expect(onBack).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

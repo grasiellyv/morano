@@ -221,8 +221,8 @@ export function TaskSheet({
       <SheetContent aria-describedby={undefined}>
         {view !== "task" ? (
           <>
-            <SheetTitle className="sr-only">{title}</SheetTitle>
             <TaskSheetConfirm
+              headingAs={SheetTitle}
               kind={view}
               title={title}
               subtaskCount={checklist.length}

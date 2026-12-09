@@ -136,7 +136,7 @@ test("pular some da lista na hora (servidor lento) e continua pulada depois", as
 
   // a resposta chega: aviso com "desfazer" e a tarefa continua fora (sem piscar de volta)
   await expect(page.getByText(`“${title}” foi pulada. Não vira atraso.`)).toBeVisible({ timeout: 8_000 });
-  await expect(page.getByRole("button", { name: "desfazer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "desfazer", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0);
 
   // o servidor guardou
@@ -162,7 +162,7 @@ test("pular pela folha e desfazer pelo aviso devolve a tarefa (e o servidor guar
   await expect(concluir).toHaveCount(0, { timeout: 1_500 });
 
   await expect(page.getByText(`“${title}” foi pulada. Não vira atraso.`)).toBeVisible({ timeout: 10_000 });
-  await page.getByRole("button", { name: "desfazer" }).click();
+  await page.getByRole("button", { name: "desfazer", exact: true }).click();
   await expect(concluir).toBeVisible({ timeout: 10_000 });
 
   await page.reload();
