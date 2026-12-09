@@ -112,20 +112,26 @@ test("3. filtros de status filtram corretamente o histórico", async ({ page }) 
   // Concluir uma tarefa e pular outra
   await page.goto("/rotina");
 
-  const completeBtns = page.getByRole("button", { name: "Marcar como concluída" });
+  const completeBtns = page.getByRole("button", { name: /^Concluir: / });
   await expect(completeBtns.first()).toBeVisible({ timeout: 10_000 });
 
   // Concluir a primeira
   await completeBtns.first().click();
-  await expect(page.getByLabel("Concluída").first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: /^Desfazer conclusão: / }).first()).toBeVisible({ timeout: 10_000 });
 
   // Pular a segunda (se existir)
-  const skipable = page.getByRole("button", { name: "Mais opções" }).first();
-  if (await skipable.isVisible()) {
-    await skipable.click();
-    const skipItem = page.getByRole("menuitem", { name: "Pular" });
-    if (await skipItem.isVisible()) {
-      await skipItem.click();
+  // (pela folha da tarefa: o título abre a folha; concluída não tem "Pular")
+  // (a concluída foi para o fim da lista: a primeira linha é uma pendente)
+  const opener = page.getByRole("button", { name: /^Abrir tarefa: / }).first();
+  if (await opener.isVisible()) {
+    await opener.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible({ timeout: 5_000 });
+    const skipBtn = sheet.getByRole("button", { name: "Pular", exact: true });
+    if (await skipBtn.isVisible()) {
+      await skipBtn.click();
+      await expect(sheet).toBeHidden({ timeout: 5_000 });
+      await expect(page.getByText(/foi pulada\. Não vira atraso\./)).toBeVisible({ timeout: 10_000 });
     } else {
       await page.keyboard.press("Escape");
     }

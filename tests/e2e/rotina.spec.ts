@@ -78,6 +78,14 @@ async function getHomeId(email: string): Promise<string> {
   throw new Error(`Usuário não encontrado: ${email}`);
 }
 
+/** Abre a folha da tarefa pelo título da linha. Com a folha aberta, o resto da página fica aria-hidden. */
+async function openSheet(page: Page, title: string) {
+  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  const sheet = page.getByRole("dialog", { name: title });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
 // ---------------------------------------------------------------------------
 // 1. Criar tarefa semanal → aparece em /rotina
 // ---------------------------------------------------------------------------
@@ -138,18 +146,15 @@ test("desfazer conclusão no mesmo dia volta para Hoje", async ({ page }) => {
   await createTaskViaUI(page, title, { frequency: "daily" });
 
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
 
   // Concluir
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  const undo = page.getByRole("button", { name: `Desfazer conclusão: ${title}` });
+  await expect(undo).toBeVisible({ timeout: 10_000 });
 
-  // Abrir menu "⋯" e clicar em "Desfazer"
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Desfazer" }).click();
-
-  // Após desfazer, o botão "Marcar como concluída" volta a aparecer
-  await expect(row.getByRole("button", { name: "Marcar como concluída" })).toBeVisible({
+  // Desfazer pela própria bolinha (não há mais menu ⋯)
+  await undo.click();
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toBeVisible({
     timeout: 10_000,
   });
 });
@@ -168,16 +173,15 @@ test("pular ocorrência aparece no histórico como pulada", async ({ page }) => 
   await createTaskViaUI(page, title, { frequency: "daily" });
 
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
 
-  // Abrir menu "⋯" e clicar em "Pular"
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Pular" }).click();
+  // Abrir a folha pelo título e clicar em "Pular"
+  const sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Pular", exact: true }).click();
 
-  // A ocorrência some da lista ativa — a seção "Hoje" não deve mais ter essa tarefa pendente
-  await expect(
-    row.getByRole("button", { name: "Marcar como concluída" }),
-  ).not.toBeVisible({ timeout: 10_000 });
+  // A folha fecha, a ocorrência some da lista de hoje e o aviso oferece desfazer
+  await expect(sheet).toBeHidden({ timeout: 5_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByText(`“${title}” foi pulada. Não vira atraso.`)).toBeVisible({ timeout: 10_000 });
 
   // No histórico, a ocorrência deve aparecer com indicador de pulada (→)
   await page.goto("/rotina/historico");
@@ -202,30 +206,25 @@ test("adiar ocorrência remove de Hoje e fica agendada para a data futura", asyn
   await createTaskViaUI(page, title, { frequency: "daily" });
 
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
 
-  // Abrir menu "⋯" e clicar em "Adiar"
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Adiar" }).click();
+  // Abrir a folha pelo título e clicar em "Adiar"
+  const sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Adiar", exact: true }).click();
 
-  // Preencher uma data 3 dias à frente
-  const futureDate = new Date();
-  futureDate.setDate(futureDate.getDate() + 3);
-  const futureDateStr = futureDate.toISOString().slice(0, 10);
-  await row.getByLabel("nova data").fill(futureDateStr);
-  await row.getByRole("button", { name: /^Adiar$/ }).click();
+  // Preencher uma data 3 dias à frente (fuso da casa)
+  const futureDateStr = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+    new Date(Date.now() + 3 * 86_400_000),
+  );
+  await sheet.getByLabel("Nova data").fill(futureDateStr);
+  await sheet.getByRole("button", { name: "Adiar", exact: true }).click();
 
-  // O botão "Marcar como concluída" não deve mais aparecer nesta linha hoje
-  await expect(
-    row.getByRole("button", { name: "Marcar como concluída" }),
-  ).not.toBeVisible({ timeout: 10_000 });
+  // A ocorrência sai de hoje: a linha (e a folha junto) somem
+  await expect(sheet).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
-  // A ocorrência deve aparecer na seção "Próximas 7 dias" com a nova data
-  await page.reload();
-  const upcoming = page.getByRole("heading", { name: /Próximas 7 dias/i });
-  await expect(upcoming).toBeVisible();
-  const upcomingSection = page.locator("section").filter({ has: upcoming });
-  await expect(upcomingSection.getByText(title)).toBeVisible({ timeout: 10_000 });
+  // E aparece no dia escolhido
+  await page.goto(`/rotina?date=${futureDateStr}`);
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` }).first()).toBeVisible({ timeout: 10_000 });
 });
 
 // ---------------------------------------------------------------------------
@@ -276,24 +275,21 @@ test("tarefa arquivada some de /rotina e aparece em /historico como arquivada", 
 
   // Concluir 1 ocorrência para que o archiveTask preserve histórico em vez de deletar
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  await expect(page.getByRole("button", { name: `Desfazer conclusão: ${title}` })).toBeVisible({ timeout: 10_000 });
 
-  // Arquivar via UI: ⋯ → Editar → "Editar agendamento →" → Arquivar → Confirmar
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Editar" }).click();
-  await page.getByRole("link", { name: /Editar agendamento/i }).click();
-  await expect(page).toHaveURL(/\/rotina\/tarefas\/.+\/editar$/, { timeout: 10_000 });
-  await page.getByRole("button", { name: "Arquivar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Confirmar" })).toBeVisible({ timeout: 5_000 });
-  await page.getByRole("button", { name: "Confirmar" }).click();
+  // Descontinuar pela folha: Descontinuar → confirmação → Descontinuar
+  const sheet = await openSheet(page, title);
+  await sheet.getByRole("button", { name: "Descontinuar" }).click();
+  await expect(sheet.getByText("Descontinuar esta tarefa?")).toBeVisible();
+  await sheet.getByRole("button", { name: "Descontinuar" }).click();
+  await expect(sheet).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByText(`“${title}” descontinuada. O histórico fica guardado.`)).toBeVisible({ timeout: 10_000 });
 
-  // Recarregar /rotina — tarefa arquivada não deve aparecer como pendente
+  // Recarregar /rotina — tarefa descontinuada não aparece mais
   await page.goto("/rotina");
-  const pendingRows = page.locator("div").filter({ hasText: title });
-  const completeBtns = pendingRows.getByRole("button", { name: "Marcar como concluída" });
-  await expect(completeBtns).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Desfazer conclusão: ${title}` })).toHaveCount(0);
 
   // No histórico, a tarefa deve aparecer com rótulo "(arquivada)"
   await page.goto("/rotina/historico");

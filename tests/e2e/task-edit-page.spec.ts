@@ -55,18 +55,16 @@ async function createTaskViaUI(page: Page, title: string) {
 
 async function openEditPageForTask(page: Page, title: string) {
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Editar" }).click();
-  // Painel inline abre — clicar no link "Editar agendamento →"
-  await page.getByRole("link", { name: /Editar agendamento/i }).click();
+  // Folha da tarefa (o título da linha abre) → link "Editar tarefa"
+  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  await page.getByRole("dialog", { name: title }).getByRole("link", { name: "Editar tarefa" }).click();
   await expect(page).toHaveURL(/\/rotina\/tarefas\/.+\/editar$/, { timeout: 10_000 });
 }
 
 // ---------------------------------------------------------------------------
-// 1. Navegar à página de edição via link no painel inline
+// 1. Navegar à página de edição via "Editar tarefa" na folha da tarefa
 // ---------------------------------------------------------------------------
-test("1. link 'Editar agendamento' abre a página de edição completa", async ({ page }) => {
+test("1. 'Editar tarefa' na folha abre a página de edição completa", async ({ page }) => {
   const email = uniqueEmail("tep-1-nav");
   await ensureConfirmedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD);
@@ -128,15 +126,14 @@ test("3. arquivar tarefa com histórico a remove da rotina", async ({ page }) =>
 
   // Concluir para criar histórico
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  await expect(page.getByRole("button", { name: `Desfazer conclusão: ${title}` })).toBeVisible({ timeout: 10_000 });
 
   // Navegar à página de edição
   await openEditPageForTask(page, title);
 
-  // Clicar em "Arquivar tarefa"
-  await page.getByRole("button", { name: "Arquivar tarefa" }).click();
+  // Clicar em "Descontinuar tarefa"
+  await page.getByRole("button", { name: "Descontinuar tarefa" }).click();
 
   // Confirmação aparece — clicar em "Confirmar"
   await expect(page.getByRole("button", { name: "Confirmar" })).toBeVisible({ timeout: 5_000 });
@@ -144,11 +141,8 @@ test("3. arquivar tarefa com histórico a remove da rotina", async ({ page }) =>
 
   // Após arquivar, a tarefa não deve aparecer como pendente na rotina
   await page.goto("/rotina");
-  const completeBtns = page
-    .locator("div")
-    .filter({ hasText: title })
-    .getByRole("button", { name: "Marcar como concluída" });
-  await expect(completeBtns).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Abrir tarefa: ${title}` })).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------
@@ -165,8 +159,8 @@ test("4. cancelar confirmação de arquivamento mantém a tarefa ativa", async (
 
   await openEditPageForTask(page, title);
 
-  // Clicar em "Arquivar tarefa"
-  await page.getByRole("button", { name: "Arquivar tarefa" }).click();
+  // Clicar em "Descontinuar tarefa"
+  await page.getByRole("button", { name: "Descontinuar tarefa" }).click();
   await expect(page.getByRole("button", { name: "Confirmar" })).toBeVisible({ timeout: 5_000 });
 
   // Cancelar
@@ -174,5 +168,5 @@ test("4. cancelar confirmação de arquivamento mantém a tarefa ativa", async (
 
   // O botão de confirmação some; o "Arquivar tarefa" volta
   await expect(page.getByRole("button", { name: "Confirmar" })).not.toBeVisible({ timeout: 3_000 });
-  await expect(page.getByRole("button", { name: "Arquivar tarefa" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Descontinuar tarefa" })).toBeVisible();
 });

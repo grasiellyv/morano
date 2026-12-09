@@ -1,6 +1,7 @@
 /**
- * Validação funcional — Edição inline de tarefas (/rotina)
- * 4 cenários: editar título, editar prioridade, marcar essencial, cancelar.
+ * Validação funcional — Edição de tarefas a partir da /rotina
+ * (folha da tarefa → "Editar tarefa" → página de edição; o editor inline saiu).
+ * 4 cenários: editar título, editar prioridade, marcar essencial, sair sem salvar.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { ensureConfirmedUser } from "./helpers/admin";
@@ -52,11 +53,11 @@ async function createTaskViaUI(page: Page, title: string) {
   await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({ timeout: 10_000 });
 }
 
-/** Abre o menu ⋯ da linha que contém `title` e clica em "Editar". */
+/** Abre a folha da tarefa pelo título e segue "Editar tarefa" até a página de edição. */
 async function openEditPanel(page: Page, title: string) {
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Mais opções" }).click();
-  await page.getByRole("menuitem", { name: "Editar" }).click();
+  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  await page.getByRole("dialog", { name: title }).getByRole("link", { name: "Editar tarefa" }).click();
+  await expect(page).toHaveURL(/\/rotina\/tarefas\/.+\/editar$/, { timeout: 10_000 });
 }
 
 // ---------------------------------------------------------------------------
@@ -83,9 +84,11 @@ test("1. editar título da tarefa exibe o novo nome na rotina", async ({ page })
 
   // Limpa e digita novo título
   await titleInput.fill(updated);
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Tarefa atualizada.")).toBeVisible({ timeout: 10_000 });
 
   // Após salvar, o novo título deve aparecer na rotina
+  await page.goto("/rotina");
   await expect(page.getByText(updated)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(original)).not.toBeVisible();
 });
@@ -108,11 +111,15 @@ test("2. editar prioridade de baixa para alta atualiza o badge na linha", async 
   const prioSelect = page.locator("#edit-task-priority");
   await expect(prioSelect).toBeVisible({ timeout: 5_000 });
   await prioSelect.selectOption("alta");
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Tarefa atualizada.")).toBeVisible({ timeout: 10_000 });
 
-  // Badge "Alta" deve aparecer na linha da tarefa
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await expect(row.getByText("Alta")).toBeVisible({ timeout: 10_000 });
+  // Na rotina, a linha marca a prioridade alta (ponto visual + descrição acessível do gatilho)
+  await page.goto("/rotina");
+  await expect(page.getByRole("button", { name: `Abrir tarefa: ${title}` })).toHaveAccessibleDescription(
+    /Prioridade alta/,
+    { timeout: 10_000 },
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -135,16 +142,18 @@ test("3. marcar tarefa como essencial exibe badge Essencial", async ({ page }) =
   if (!(await checkbox.isChecked())) {
     await checkbox.check();
   }
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Tarefa atualizada.")).toBeVisible({ timeout: 10_000 });
 
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await expect(row.getByText("Essencial")).toBeVisible({ timeout: 10_000 });
+  // Continua marcada depois de recarregar a página de edição
+  await page.reload();
+  await expect(page.locator("#edit-task-essential")).toBeChecked({ timeout: 10_000 });
 });
 
 // ---------------------------------------------------------------------------
-// 4. Cancelar edição → painel fecha sem alterar o título
+// 4. Sair da edição sem salvar → o título não muda
 // ---------------------------------------------------------------------------
-test("4. cancelar edição fecha o painel sem alterar a tarefa", async ({ page }) => {
+test("4. sair da edição sem salvar não altera a tarefa", async ({ page }) => {
   const email = uniqueEmail("tedit-4-cancel");
   await ensureConfirmedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD);
@@ -159,11 +168,12 @@ test("4. cancelar edição fecha o painel sem alterar a tarefa", async ({ page }
   const titleInput = page.getByLabel("Título");
   await expect(titleInput).toBeVisible({ timeout: 5_000 });
 
-  // Muda o título mas clica em Cancelar
+  // Muda o título mas volta para a Rotina sem salvar
   await titleInput.fill("Título que não deve ser salvo");
-  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("link", { name: "Rotina", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/rotina$/, { timeout: 10_000 });
 
-  // O painel deve fechar e o título original deve persistir
-  await expect(page.getByLabel("Título")).not.toBeVisible({ timeout: 5_000 });
-  await expect(page.getByText(title)).toBeVisible();
+  // O título original deve persistir
+  await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Título que não deve ser salvo")).toHaveCount(0);
 });

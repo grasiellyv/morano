@@ -125,18 +125,46 @@ test("pular some da lista na hora (servidor lento) e continua pulada depois", as
     await route.continue();
   });
 
+  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  const sheet = page.getByRole("dialog", { name: title });
   const t0 = Date.now();
-  await page.getByRole("button", { name: `Mais opções: ${title}` }).click();
-  await page.getByRole("menuitem", { name: "Pular desta vez" }).click();
+  await sheet.getByRole("button", { name: "Pular", exact: true }).click();
+  // a folha fecha e a linha sai da lista antes da resposta do servidor
+  await expect(sheet).toBeHidden({ timeout: 1_500 });
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 1_500 });
   expect(Date.now() - t0).toBeLessThan(2_500);
 
-  // a resposta chega e a tarefa continua fora (sem piscar de volta)
-  await page.waitForTimeout(5_000);
+  // a resposta chega: aviso com "desfazer" e a tarefa continua fora (sem piscar de volta)
+  await expect(page.getByText(`“${title}” foi pulada. Não vira atraso.`)).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole("button", { name: "desfazer" })).toBeVisible();
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0);
 
   // o servidor guardou
   await page.unroute("**/rotina**");
   await page.reload();
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0);
+});
+
+test("pular pela folha e desfazer pelo aviso devolve a tarefa (e o servidor guarda)", async ({ page }) => {
+  const email = uniqueEmail("otm-skip-undo");
+  await ensureConfirmedUser(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await completeOnboarding(page);
+
+  const title = `Tarefa Pular Desfazer ${Date.now()}`;
+  await seedTodayTask(email, title);
+  await page.goto("/rotina");
+  const concluir = page.getByRole("button", { name: `Concluir: ${title}` });
+  await expect(concluir).toBeVisible({ timeout: 10_000 });
+
+  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  await page.getByRole("dialog", { name: title }).getByRole("button", { name: "Pular", exact: true }).click();
+  await expect(concluir).toHaveCount(0, { timeout: 1_500 });
+
+  await expect(page.getByText(`“${title}” foi pulada. Não vira atraso.`)).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "desfazer" }).click();
+  await expect(concluir).toBeVisible({ timeout: 10_000 });
+
+  await page.reload();
+  await expect(concluir).toBeVisible({ timeout: 10_000 });
 });
