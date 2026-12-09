@@ -115,13 +115,14 @@ test("3. filtros de status filtram corretamente o histórico", async ({ page }) 
   const completeBtns = page.getByRole("button", { name: /^Concluir: / });
   await expect(completeBtns.first()).toBeVisible({ timeout: 10_000 });
 
-  // Concluir a primeira
+  // Concluir a primeira (vai para "Concluídas", recolhida, e aparece o aviso "Desfazer")
+  const firstTitle = ((await completeBtns.first().getAttribute("aria-label")) ?? "").replace(/^Concluir: /, "");
   await completeBtns.first().click();
-  await expect(page.getByRole("button", { name: /^Desfazer conclusão: / }).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${firstTitle}` })).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Desfazer", exact: true })).toBeVisible({ timeout: 10_000 });
 
   // Pular a segunda (se existir)
   // (pela folha da tarefa: o título abre a folha; concluída não tem "Pular")
-  // (a concluída foi para o fim da lista: a primeira linha é uma pendente)
   const opener = page.getByRole("button", { name: /^Abrir tarefa: / }).first();
   if (await opener.isVisible()) {
     await opener.click();

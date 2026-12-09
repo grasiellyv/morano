@@ -99,7 +99,7 @@ test("2. nota aparece no histórico após concluir a ocorrência", async ({ page
 
   // Adicionar nota pela folha
   await opener.click();
-  const sheet = page.getByRole("dialog", { name: taskTitle });
+  const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Adicionar nota" }).click();
 
   const noteText = `Nota histórico ${Date.now()}`;
@@ -111,8 +111,14 @@ test("2. nota aparece no histórico após concluir a ocorrência", async ({ page
   await expect(page.getByText(noteText)).toBeVisible({ timeout: 10_000 });
 
   // Concluir a ocorrência
-  await page.getByRole("button", { name: `Concluir: ${taskTitle}` }).click();
-  await expect(page.getByRole("button", { name: `Desfazer conclusão: ${taskTitle}` })).toBeVisible({ timeout: 10_000 });
+  // (o onboarding pode gerar duas tarefas com o mesmo título, em cômodos diferentes)
+  const concluir = page.getByRole("button", { name: `Concluir: ${taskTitle}` });
+  const before = await concluir.count();
+  await concluir.first().click();
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(concluir).toHaveCount(before - 1, { timeout: 10_000 });
+  // dá tempo do servidor gravar antes de sair da página
+  await expect(page.getByRole("button", { name: "Desfazer", exact: true })).toBeVisible({ timeout: 10_000 });
 
   // A nota deve aparecer no histórico
   await page.goto("/rotina/historico");

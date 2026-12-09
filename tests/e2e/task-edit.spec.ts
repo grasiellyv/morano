@@ -47,10 +47,11 @@ async function completeOnboarding(page: Page) {
 
 async function createTaskViaUI(page: Page, title: string) {
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({ timeout: 10_000 });
 }
 
 /** Abre a folha da tarefa pelo título e segue "Editar tarefa" até a página de edição. */
@@ -96,7 +97,7 @@ test("1. editar título da tarefa exibe o novo nome na rotina", async ({ page })
 // ---------------------------------------------------------------------------
 // 2. Editar prioridade → badge de prioridade atualizado na linha
 // ---------------------------------------------------------------------------
-test("2. editar prioridade de baixa para alta atualiza o badge na linha", async ({ page }) => {
+test("2. editar prioridade para alta marca a linha da tarefa", async ({ page }) => {
   const email = uniqueEmail("tedit-2-prio");
   await ensureConfirmedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD);
@@ -123,9 +124,9 @@ test("2. editar prioridade de baixa para alta atualiza o badge na linha", async 
 });
 
 // ---------------------------------------------------------------------------
-// 3. Marcar como essencial → badge "Essencial" aparece na linha
+// 3. Marcar como essencial → continua marcada depois de salvar
 // ---------------------------------------------------------------------------
-test("3. marcar tarefa como essencial exibe badge Essencial", async ({ page }) => {
+test("3. marcar tarefa como essencial fica salvo", async ({ page }) => {
   const email = uniqueEmail("tedit-3-essential");
   await ensureConfirmedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD);

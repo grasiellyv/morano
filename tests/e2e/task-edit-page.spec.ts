@@ -47,16 +47,21 @@ async function completeOnboarding(page: Page) {
 
 async function createTaskViaUI(page: Page, title: string) {
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({ timeout: 10_000 });
 }
 
 async function openEditPageForTask(page: Page, title: string) {
   await page.goto("/rotina");
   // Folha da tarefa (o título da linha abre) → link "Editar tarefa"
-  await page.getByRole("button", { name: `Abrir tarefa: ${title}` }).click();
+  await expect(page.getByRole("button", { name: /^Abrir tarefa: / }).first()).toBeVisible({ timeout: 10_000 });
+  const opener = page.getByRole("button", { name: `Abrir tarefa: ${title}` });
+  // concluída fica em "Concluídas" (recolhida)
+  if (!(await opener.isVisible())) await page.getByText("Concluídas", { exact: true }).click();
+  await opener.click();
   await page.getByRole("dialog", { name: title }).getByRole("link", { name: "Editar tarefa" }).click();
   await expect(page).toHaveURL(/\/rotina\/tarefas\/.+\/editar$/, { timeout: 10_000 });
 }
@@ -93,11 +98,12 @@ test("2. editar frequência para semanal na página de edição", async ({ page 
   const title = `Tarefa Freq ${Date.now()}`;
   // Criar tarefa diária
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
   await page.getByLabel("Frequência").selectOption("daily");
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({ timeout: 10_000 });
 
   await openEditPageForTask(page, title);
 
@@ -127,7 +133,8 @@ test("3. arquivar tarefa com histórico a remove da rotina", async ({ page }) =>
   // Concluir para criar histórico
   await page.goto("/rotina");
   await page.getByRole("button", { name: `Concluir: ${title}` }).click();
-  await expect(page.getByRole("button", { name: `Desfazer conclusão: ${title}` })).toBeVisible({ timeout: 10_000 });
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
   // Navegar à página de edição
   await openEditPageForTask(page, title);

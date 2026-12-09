@@ -8,6 +8,8 @@ function uniqueEmail(prefix: string) {
 }
 
 async function signIn(page: Page, email: string, password: string) {
+  // O projeto mobile já entra com a sessão do usuário padrão (storageState): sai dela antes.
+  await page.context().clearCookies();
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
@@ -16,7 +18,7 @@ async function signIn(page: Page, email: string, password: string) {
 
 /** Completa o onboarding mínimo e aterra em /inicio. */
 async function completeOnboarding(page: Page) {
-  await expect(page).toHaveURL(/\/onboarding\/residencia$/);
+  await expect(page).toHaveURL(/\/onboarding\/residencia$/, { timeout: 15_000 });
   await page.getByLabel("Nome da residência").fill("Casa E2E Rotina");
   await page.getByLabel("Tipo de imóvel").selectOption("apartamento");
   await page.getByLabel("Situação do imóvel").selectOption("proprio");
@@ -25,7 +27,10 @@ async function completeOnboarding(page: Page) {
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page).toHaveURL(/\/onboarding\/comodos$/);
-  await page.getByRole("button", { name: "Sala" }).click();
+  const salaButton = page.getByRole("button", { name: "Sala", exact: true });
+  if ((await salaButton.getAttribute("aria-pressed")) !== "true") {
+    await salaButton.click();
+  }
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page).toHaveURL(/\/onboarding\/rotina$/);
@@ -44,14 +49,15 @@ async function createTaskViaUI(
   options: { frequency?: string } = {},
 ) {
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
   if (options.frequency) {
     await page.getByLabel("Frequência").selectOption(options.frequency);
   }
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
   // Aguarda o formulário fechar (sucesso)
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({
     timeout: 10_000,
   });
 }
@@ -120,12 +126,9 @@ test("concluir ocorrência remove de Hoje e aparece no histórico", async ({ pag
   await createTaskViaUI(page, title, { frequency: "daily" });
 
   await page.goto("/rotina");
-  // Encontrar a linha da tarefa e clicar no botão "Marcar como concluída"
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-
-  // Após concluir, o indicador de concluída deve aparecer (✓ circle)
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
   // Verificar no histórico
   await page.goto("/rotina/historico");
@@ -147,13 +150,12 @@ test("desfazer conclusão no mesmo dia volta para Hoje", async ({ page }) => {
 
   await page.goto("/rotina");
 
-  // Concluir
+  // Concluir: a linha vai para "Concluídas" (recolhida) e aparece o aviso com "Desfazer"
   await page.getByRole("button", { name: `Concluir: ${title}` }).click();
-  const undo = page.getByRole("button", { name: `Desfazer conclusão: ${title}` });
-  await expect(undo).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
-  // Desfazer pela própria bolinha (não há mais menu ⋯)
-  await undo.click();
+  // Desfazer pelo aviso (não há mais menu ⋯)
+  await page.getByRole("button", { name: "Desfazer", exact: true }).click();
   await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toBeVisible({
     timeout: 10_000,
   });
@@ -202,8 +204,9 @@ test("adiar ocorrência remove de Hoje e fica agendada para a data futura", asyn
   await signIn(page, email, PASSWORD);
   await completeOnboarding(page);
 
+  // Semanal: o banco não deixa adiar para depois da próxima ocorrência (diária não daria 3 dias)
   const title = `Tarefa Adiar ${Date.now()}`;
-  await createTaskViaUI(page, title, { frequency: "daily" });
+  await createTaskViaUI(page, title, { frequency: "weekly" });
 
   await page.goto("/rotina");
 
@@ -242,9 +245,9 @@ test("calendário mostra indicador de tarefa concluída no dia atual", async ({ 
 
   // Concluir a tarefa na /rotina
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
   // Navegar para o calendário no desktop (usa a visão mensal)
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -276,7 +279,9 @@ test("tarefa arquivada some de /rotina e aparece em /historico como arquivada", 
   // Concluir 1 ocorrência para que o archiveTask preserve histórico em vez de deletar
   await page.goto("/rotina");
   await page.getByRole("button", { name: `Concluir: ${title}` }).click();
-  await expect(page.getByRole("button", { name: `Desfazer conclusão: ${title}` })).toBeVisible({ timeout: 10_000 });
+  // A concluída vai para "Concluídas" (recolhida): abre a seção para achar a linha
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
+  await page.getByText("Concluídas", { exact: true }).click();
 
   // Descontinuar pela folha: Descontinuar → confirmação → Descontinuar
   const sheet = await openSheet(page, title);
@@ -315,9 +320,9 @@ test("editar regra de diária para semanal preserva ocorrências passadas", asyn
 
   // Concluir a ocorrência de hoje para criar histórico
   await page.goto("/rotina");
-  const row = page.locator("div").filter({ hasText: title }).first();
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Concluir: ${title}` }).click();
+  // a concluída vai para "Concluídas" (recolhida)
+  await expect(page.getByRole("button", { name: `Concluir: ${title}` })).toHaveCount(0, { timeout: 10_000 });
 
   // Verificar que a ocorrência concluída aparece no histórico
   await page.goto("/rotina/historico");
