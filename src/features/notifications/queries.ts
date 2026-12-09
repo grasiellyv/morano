@@ -81,9 +81,10 @@ export async function backfillDueTodayNotifications(
 ): Promise<void> {
   const { data, error } = await supabase
     .from("task_occurrences")
-    .select("id, task_id, scheduled_for, task:tasks(title)")
+    .select("id, task_id, scheduled_for, task:tasks!inner(title, status)")
     .eq("home_id", homeId)
     .eq("status", "pending")
+    .in("task.status", ["active", "paused"])
     .lte("scheduled_for", today);
 
   if (error || !data) return;

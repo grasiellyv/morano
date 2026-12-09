@@ -212,9 +212,10 @@ export async function getOccurrencesForMonth(
 
   const { data, error } = await supabase
     .from("task_occurrences")
-    .select("scheduled_for, status")
+    .select("scheduled_for, status, task:tasks!inner(status)")
     .eq("home_id", homeId)
     .in("status", ["pending", "completed", "skipped"])
+    .in("task.status", ["active", "paused"])
     .gte("scheduled_for", firstDay)
     .lte("scheduled_for", lastDay);
 
@@ -254,7 +255,9 @@ export async function getOccurrencesForWeek(
 
   if (error || !data) return [];
 
-  return data as unknown as OccurrenceWithTask[];
+  return (data as unknown as OccurrenceWithTask[]).filter(
+    (r) => r.task.status === "active" || r.task.status === "paused",
+  );
 }
 
 /**
