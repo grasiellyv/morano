@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { TabBar } from "@/components/layout/tab-bar";
 import { isNavItemActive } from "@/components/layout/nav-active";
@@ -8,9 +9,13 @@ import { TAB_BAR_NAV } from "@/components/layout/nav-items";
 export function BottomNav() {
   const pathname = usePathname() ?? "";
   const router = useRouter();
+  useEffect(() => {
+    for (const { href } of TAB_BAR_NAV) router.prefetch(href);
+  }, [router]);
   const activeHref =
     TAB_BAR_NAV.find(({ href }) => isNavItemActive(pathname, href))?.href ??
-    (isNavItemActive(pathname, "/manutencao") ? "/casa" : TAB_BAR_NAV[0]!.href);
+    // Manutenção vive dentro do hub de Casa — sem isso, nenhuma aba fica ativa lá.
+    (isNavItemActive(pathname, "/manutencao") ? "/casa" : "");
   const items = TAB_BAR_NAV.map(({ href, label, icon: Icon }) => ({
     id: href,
     label,

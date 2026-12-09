@@ -53,7 +53,7 @@ async function expectNavFits(page: Page, route: string) {
   const nav = page.getByRole("navigation", { name: "Navegação principal" }).last();
   await expect(nav).toBeVisible({ timeout: 15_000 });
   const navBox = (await nav.boundingBox())!;
-  const links = nav.getByRole("link");
+  const links = nav.getByRole("button");
   const n = await links.count();
   expect(n).toBe(5);
   let previousRight = navBox.x;
@@ -64,7 +64,7 @@ async function expectNavFits(page: Page, route: string) {
     expect(box.x, `${route}: item ${i} sobrepõe o anterior`).toBeGreaterThanOrEqual(previousRight - 0.5);
     previousRight = box.x + box.width;
   }
-  const active = (await nav.locator('a[aria-current="page"]').boundingBox())!;
+  const active = (await nav.locator('button[aria-current="page"]').boundingBox())!;
   expect(active.height, `${route}: pílula ativa grande demais`).toBeLessThanOrEqual(44);
 }
 

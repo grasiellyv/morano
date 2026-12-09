@@ -3,16 +3,20 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
+const prefetch = vi.fn();
 let pathname = "/inicio";
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, prefetch }),
 }));
 
 import { BottomNav } from "./bottom-nav";
 
 describe("BottomNav", () => {
-  beforeEach(() => push.mockClear());
+  beforeEach(() => {
+    push.mockClear();
+    prefetch.mockClear();
+  });
 
   it("renderiza as 5 abas: Início, Rotina, Compras, Casa, Perfil (sem Manutenção)", () => {
     pathname = "/inicio";
@@ -34,5 +38,13 @@ describe("BottomNav", () => {
     render(<BottomNav />);
     await userEvent.setup().click(screen.getByText("Perfil"));
     expect(push).toHaveBeenCalledWith("/perfil");
+  });
+
+  it("não marca nenhuma aba como ativa em rota sem correspondência (/notificacoes)", () => {
+    pathname = "/notificacoes";
+    render(<BottomNav />);
+    for (const label of ["Início", "Rotina", "Compras", "Casa", "Perfil"]) {
+      expect(screen.getByText(label).closest("button")).toHaveAttribute("data-on", "0");
+    }
   });
 });

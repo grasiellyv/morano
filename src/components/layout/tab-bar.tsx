@@ -19,6 +19,7 @@ export function TabBar({
           type="button"
           className="tab-item"
           data-on={active === item.id ? "1" : "0"}
+          aria-current={active === item.id ? "page" : undefined}
           onClick={() => onNavigate?.(item.id)}
         >
           {item.icon && <span className="tab-ico">{item.icon}</span>}
