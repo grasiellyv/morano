@@ -3,19 +3,17 @@ import { PRIMARY_NAV, ACCOUNT_NAV } from "./nav-items";
 import { isNavItemActive } from "./nav-active";
 
 describe("navegação principal", () => {
-  it("expõe exatamente os 5 itens, na ordem definida", () => {
+  it("expõe exatamente os 4 itens, na ordem definida", () => {
     expect(PRIMARY_NAV.map((i) => i.label)).toEqual([
       "Início",
       "Rotina",
       "Compras",
-      "Manutenção",
       "Casa",
     ]);
     expect(PRIMARY_NAV.map((i) => i.href)).toEqual([
       "/inicio",
       "/rotina",
       "/compras",
-      "/manutencao",
       "/casa",
     ]);
   });
