@@ -23,7 +23,7 @@ export function ArchiveTaskButton({ taskId, archiveTaskAction }: Props) {
         className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
         onClick={() => setConfirming(true)}
       >
-        Arquivar tarefa
+        Descontinuar tarefa
       </Button>
     );
   }
@@ -32,7 +32,7 @@ export function ArchiveTaskButton({ taskId, archiveTaskAction }: Props) {
     <form action={dispatch} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={taskId} />
       <p className="w-full text-sm text-muted-foreground">
-        Tem certeza? Tarefas com histórico são arquivadas; sem histórico são excluídas permanentemente.
+        Tem certeza? A tarefa sai da rotina; o histórico fica guardado.
       </p>
       <Button
         type="submit"
@@ -40,7 +40,7 @@ export function ArchiveTaskButton({ taskId, archiveTaskAction }: Props) {
         disabled={pending}
         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
       >
-        {pending ? "Arquivando…" : "Confirmar"}
+        {pending ? "Descontinuando…" : "Confirmar"}
       </Button>
       <Button
         type="button"
