@@ -42,7 +42,6 @@ function isSegment(value: string | null): value is Segment {
 
 /** Lê o segmento salvo nesta aba (não vira parâmetro de rota — ver design doc). */
 function readStoredSegment(): Segment {
-  if (typeof window === "undefined") return "listas";
   const stored = window.sessionStorage.getItem(SEGMENT_STORAGE_KEY);
   return isSegment(stored) ? stored : "listas";
 }
@@ -54,11 +53,19 @@ function readStoredSegment(): Segment {
  * histórico/comprados antigos vivem agora dentro de cada segmento.
  */
 export function ShoppingList({ pending, purchased, categories, rooms, lists, members, lastUpdatedAt, shareToken, canShare, history }: Props) {
-  const [segment, setSegment] = useState<Segment>(readStoredSegment);
+  // Sempre inicia em "listas" (igual ao servidor, sem acesso a sessionStorage) para não
+  // causar hydration mismatch; o efeito abaixo restaura o segmento salvo só depois da montagem.
+  const [segment, setSegment] = useState<Segment>("listas");
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Lembra o segmento ativo em sessionStorage (não em query param): sair para o modo mercado
   // e voltar para /compras deve restaurar o segmento onde o usuário estava, não sempre "Listas".
+  useEffect(() => {
+    const stored = readStoredSegment();
+    if (stored !== segment) setSegment(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na montagem, para ler o valor salvo antes de qualquer troca manual
+  }, []);
+
   useEffect(() => {
     window.sessionStorage.setItem(SEGMENT_STORAGE_KEY, segment);
   }, [segment]);
