@@ -120,6 +120,17 @@ export async function getTodayOccurrences(
  * Returns pending overdue occurrences (scheduled_for < today).
  * After markMissedOccurrences, at most 1 per task.
  */
+/** A casa tem alguma tarefa (ativa ou pausada)? Decide entre "casa vazia" e "semana vazia". */
+export async function hasAnyTask(supabase: SupabaseClient, homeId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("tasks")
+    .select("id")
+    .eq("home_id", homeId)
+    .in("status", ["active", "paused"])
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
 export async function getOverdueOccurrences(
   supabase: SupabaseClient,
   homeId: string,
