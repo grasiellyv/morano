@@ -207,7 +207,9 @@ export function TaskOccurrenceRow({
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                padding: "9px 10px 9px 0",
+                // 6px à esquerda (compensado na margem) para o anel de foco não cortar a 1ª letra.
+                padding: "9px 10px 9px 6px",
+                marginLeft: -6,
                 background: "transparent",
                 border: "none",
                 cursor: "pointer",
