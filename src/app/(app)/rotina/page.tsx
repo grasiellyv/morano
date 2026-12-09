@@ -6,10 +6,7 @@ import { getHomeWithRooms } from "@/features/homes/queries";
 import { createClient } from "@/lib/supabase/server";
 import { parseISO, format, startOfISOWeek, addDays } from "date-fns";
 import { getLocalDateString } from "@/lib/dates";
-import {
-  createTask,
-  updateTask,
-} from "@/features/tasks/actions";
+import { createTask } from "@/features/tasks/actions";
 import {
   markMissedOccurrences,
   getOverdueOccurrences,
@@ -175,7 +172,7 @@ export default async function Page({
       rotationInfoMap={rotationInfoMap}
       rotations={rotations}
       homeMembers={homeMembers.map((m) => ({ id: m.user_id, name: m.full_name }))}
-      updateTaskAction={updateTask}
+      canManageTasks={perms.bypass || perms.can_manage_tasks}
       hasTasks={hasTasks}
     />
   );

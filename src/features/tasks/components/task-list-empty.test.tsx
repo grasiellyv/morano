@@ -13,7 +13,6 @@ vi.mock("@/features/tasks/components/task-occurrence-row", () => ({ TaskOccurren
 vi.mock("@/features/tasks/components/celebration-overlay", () => ({ CelebrationOverlay: () => null }));
 vi.mock("@/features/tasks/components/manage-rotations-dialog", () => ({ ManageRotationsDialog: () => null }));
 vi.mock("@/features/events/components/event-form", () => ({ EventForm: () => null }));
-vi.mock("@/features/tasks/components/task-edit-panel", () => ({ TaskEditPanel: () => null }));
 
 import { TaskList } from "./task-list";
 
@@ -26,6 +25,7 @@ const base = {
   selectedDate: "2026-12-09",
   createTaskAction: vi.fn(),
   rooms: [],
+  canManageTasks: true,
 };
 
 describe("TaskList — estados vazios", () => {

@@ -150,3 +150,8 @@ Estrutura: título "Casa" + engrenagem (configurações) · nome da casa e "N mo
 
 ## Compras: lista compartilhada
 Cabeçalho: eyebrow "COMPRAS · missão" + "Lista da casa" + compartilhar; "Atualizada há N min" + iniciais dos moradores. Link público `/lista/<token>`: só visualização, sem login, atualiza a cada 20 s, pode ser desativado (apaga o token). Itens nunca duplicam: adicionar um produto já pendente soma a quantidade (mesma unidade) ou avisa (unidade diferente), via função atômica `add_shopping_item`. "Recuperar do histórico" reaproveita itens de compras finalizadas.
+
+## Folha da tarefa, estados e avisos
+- **Folha da tarefa (`TaskSheet`)**: tocar no título de uma tarefa (Início e Rotina) abre a folha — o menu ⋯ da linha saiu. Na linha ficam só a bolinha de concluir, título/meta, o contador de subtarefas (também abre a folha) e a nota em itálico. Na folha: subtarefas, **Pular** (qualquer morador), **Descontinuar**/**Excluir** e **Editar tarefa** (só com `can_manage_tasks`), Eu pego/Liberar, Adiar, Como fazer, nota e "Abrir tarefa completa". No celular é folha inferior; no desktop fica centralizada (máx. 480px). Descontinuar/Excluir confirmam dentro da própria folha.
+- **Avisos (`toastUndo`)**: ações reversíveis mostram aviso com "desfazer" (4,6 s) acima da barra de navegação — Pular ("não vira atraso") e Descontinuar ("o histórico fica guardado"). Excluir não tem desfazer: aviso simples.
+- **Estados**: vazio, 404 e erro usam `EmptyState` com o mascote (ver `StateArt`); a casa sem nenhuma tarefa mostra o vazio de tela cheia com "Criar tarefa".

@@ -21,7 +21,6 @@ import { EventForm } from "@/features/events/components/event-form";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import type { LinkedEventItem } from "@/features/events/event-items";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { TaskEditPanel } from "@/features/tasks/components/task-edit-panel";
 import {
   RotinaHeader,
   RotinaTabs,
@@ -96,7 +95,8 @@ type Props = {
   rotationInfoMap?: Record<string, RotationInfo>;
   rotations?: TaskRotation[];
   homeMembers?: Member[];
-  updateTaskAction?: (_: FormState, fd: FormData) => Promise<FormState>;
+  /** `bypass || can_manage_tasks`: a folha da tarefa mostra Descontinuar, Excluir e Editar. */
+  canManageTasks: boolean;
   /** A casa tem alguma tarefa ativa/pausada? false = casa vazia (estado de tela cheia). */
   hasTasks: boolean;
 };
@@ -130,7 +130,7 @@ export function TaskList({
   rotationInfoMap,
   rotations,
   homeMembers = [],
-  updateTaskAction,
+  canManageTasks,
   hasTasks,
 }: Props) {
   // Concluir/desfazer é otimista: o que a pessoa fez aparece na hora, sem esperar o servidor nem
@@ -167,7 +167,6 @@ export function TaskList({
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<RotinaFilters>(initialFilters);
-  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [showManageRotations, setShowManageRotations] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
@@ -266,24 +265,12 @@ export function TaskList({
           today={currentDate}
           userId={userId}
           rotationInfo={rotationInfoMap?.[o.task.rotation_id ?? ""]}
-          onEdit={updateTaskAction ? () => setEditingTaskId(o.task.id) : undefined}
+          canManage={canManageTasks}
           onCompleted={(done) => setJustDone({ id: done.id, title: done.task.title })}
           onStatusChange={setStatusOverride}
           rooms={rooms}
           homeMembers={homeMembers}
         />
-        {editingTaskId === o.task.id && updateTaskAction ? (
-          <div className="mt-2 rounded-2xl border border-border bg-card p-5">
-            <h3 className="mb-4 text-sm font-semibold">Editar tarefa</h3>
-            <TaskEditPanel
-              task={o.task}
-              rooms={rooms}
-              updateTaskAction={updateTaskAction}
-              onSuccess={() => setEditingTaskId(null)}
-              onCancel={() => setEditingTaskId(null)}
-            />
-          </div>
-        ) : null}
       </li>
     );
   }

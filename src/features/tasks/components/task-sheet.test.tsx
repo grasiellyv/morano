@@ -181,6 +181,18 @@ describe("TaskSheet — Pular", () => {
     expect(onStatusChange).toHaveBeenLastCalledWith("o1", "pending");
   });
 
+  it("sem onStatusChange (Início, server component): pular e desfazer releem a página (sem no_refresh)", async () => {
+    skipOccurrence.mockResolvedValue({ status: "success" });
+    undoSkipOccurrence.mockResolvedValue({ status: "success" });
+    const { user, dialog } = await openSheet({ onStatusChange: undefined });
+    await user.click(within(dialog).getByRole("button", { name: "Pular" }));
+    await vi.waitFor(() => expect(toastUndo).toHaveBeenCalledTimes(1));
+    expect((skipOccurrence.mock.calls[0]![1] as FormData).get("no_refresh")).toBeNull();
+    const { onUndo } = toastUndo.mock.calls[0]![1] as { onUndo: () => Promise<void> };
+    await onUndo();
+    expect((undoSkipOccurrence.mock.calls[0]![1] as FormData).get("no_refresh")).toBeNull();
+  });
+
   it("desfazer que falha avisa e volta a 'pulada' sem rejeitar", async () => {
     skipOccurrence.mockResolvedValue({ status: "success" });
     const { user, onStatusChange, dialog } = await openSheet();

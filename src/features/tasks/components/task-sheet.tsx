@@ -119,6 +119,10 @@ export function TaskSheet({
     setView("task");
   }
 
+  // Com `onStatusChange` a lista pai já reflete pular/desfazer na hora (`no_refresh`). Sem ele
+  // (Início, server component), a página precisa ser relida para a linha sair/voltar.
+  const refreshFields: Record<string, string> = onStatusChange ? { no_refresh: "1" } : {};
+
   function claim() {
     if (busy.current) return false;
     busy.current = true;
@@ -129,7 +133,7 @@ export function TaskSheet({
     // `toastUndo` não aguarda nem trata erro: este handler nunca rejeita.
     onStatusChange?.(occId, "pending");
     try {
-      const res = await undoSkipOccurrence(initialFormState, formData({ occurrence_id: occId, no_refresh: "1" }));
+      const res = await undoSkipOccurrence(initialFormState, formData({ occurrence_id: occId, ...refreshFields }));
       if (res.status === "error") {
         onStatusChange?.(occId, "skipped");
         toast.error(res.message ?? "Não foi possível desfazer. Tente novamente.");
@@ -147,7 +151,7 @@ export function TaskSheet({
     close();
     startTransition(async () => {
       try {
-        const res = await skipOccurrence(initialFormState, formData({ occurrence_id: occId, no_refresh: "1" }));
+        const res = await skipOccurrence(initialFormState, formData({ occurrence_id: occId, ...refreshFields }));
         if (res.status === "error") {
           onStatusChange?.(occId, null);
           toast.error(res.message ?? "Não foi possível pular. Tente novamente.");
