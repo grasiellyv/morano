@@ -23,8 +23,8 @@ export function Field({ label, registration, error, hint, id, ...props }: FieldP
   const errorId = `${inputId}-erro`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
   return (
-    <div className="space-y-2">
-      <Label htmlFor={inputId}>{label}</Label>
+    <div className="field">
+      <Label htmlFor={inputId} className="field-label text-[11.5px] leading-[1.2] font-[650]">{label}</Label>
       <Input
         id={inputId}
         aria-invalid={error ? true : undefined}
@@ -33,12 +33,12 @@ export function Field({ label, registration, error, hint, id, ...props }: FieldP
         {...registration}
       />
       {hint ? (
-        <p id={hintId} className="text-muted-foreground text-sm">
+        <p id={hintId} className="tiny text-[color:var(--ink-2)]">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-destructive text-sm">
+        <p id={errorId} className="field-error">
           {error}
         </p>
       ) : null}
@@ -78,12 +78,7 @@ export function FormMessage({
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={cn(
-        "rounded-lg border px-3 py-2.5 text-sm",
-        tone === "error"
-          ? "border-destructive/30 text-destructive"
-          : "border-border bg-muted/60 text-foreground",
-      )}
+      className={cn("auth-msg", tone === "error" && "auth-msg-error")}
     >
       {children}
     </p>

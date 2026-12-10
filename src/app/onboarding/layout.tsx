@@ -5,13 +5,11 @@ export default async function OnboardingLayout({ children }: { children: React.R
   await requireUser();
 
   return (
-    <div className="min-h-svh flex flex-col items-center justify-start px-4 py-10">
-      <div className="w-full max-w-lg">
-        <div className="mb-8">
-          <Logo size="lg" />
-        </div>
-        {children}
+    <div className="ob-page">
+      <div className="ob-logo">
+        <Logo size="sm" />
       </div>
+      {children}
     </div>
   );
 }

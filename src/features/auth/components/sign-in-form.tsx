@@ -43,7 +43,7 @@ export function SignInForm({ next }: { next?: string }) {
         />
         <Link
           href="/recuperar-senha"
-          className="text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
+          className="auth-link"
         >
           Esqueci minha senha
         </Link>

@@ -1,16 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
-import { useForm } from "react-hook-form";
+import { useActionState, type ReactNode } from "react";
+import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { saveResidencia } from "@/features/onboarding/actions";
 import { residenciaSchema } from "@/features/onboarding/schemas";
 import { initialFormState } from "@/features/auth/form-state";
 import { useValidatedSubmit } from "@/features/auth/components/use-validated-submit";
-import { FormFeedback, SubmitButton } from "@/features/auth/components/form-parts";
+import { Field, FormFeedback, SubmitButton } from "@/features/auth/components/form-parts";
 import { TimezoneDetector } from "@/components/onboarding/timezone-detector";
-import { Input } from "@/components/ui/input";
+import { OnboardingStepper } from "@/features/onboarding/components/onboarding-stepper";
 import { Label } from "@/components/ui/label";
 
 // Fuso horário é detectado client-side; não é validado no cliente.
@@ -25,12 +25,41 @@ const clientSchema = residenciaSchema.omit({ timezone: true }).extend({
 });
 type ClientFormValues = z.infer<typeof clientSchema>;
 
-const SELECT_CLASS =
-  "border-input bg-background text-foreground ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
-
-function FieldError({ msg }: { msg: string | undefined }) {
-  if (!msg) return null;
-  return <p className="text-destructive text-sm">{msg}</p>;
+function SelectField({
+  id,
+  label,
+  error,
+  registration,
+  children,
+}: {
+  id: string;
+  label: string;
+  error: string | undefined;
+  registration: UseFormRegisterReturn;
+  children: ReactNode;
+}) {
+  const errorId = `${id}-erro`;
+  return (
+    <div className="field">
+      <Label htmlFor={id} className="field-label text-[11.5px] leading-[1.2] font-[650]">
+        {label}
+      </Label>
+      <select
+        id={id}
+        className="field-input"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        {...registration}
+      >
+        {children}
+      </select>
+      {error ? (
+        <p id={errorId} className="field-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function ResidenciaForm() {
@@ -57,104 +86,84 @@ export function ResidenciaForm() {
       action={formAction}
       onSubmit={onSubmit}
       noValidate
-      className="space-y-6"
+      className="ob-form"
     >
-      {/* Cabeçalho com indicador de progresso */}
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-sm font-medium">Passo 1 de 4</p>
-        <h1 className="font-heading text-2xl font-semibold">Sua residência</h1>
-        <p className="text-muted-foreground text-sm">
-          Conte-nos sobre o seu lar para personalizarmos sua rotina.
-        </p>
-      </div>
+      <div className="ob-body">
+        <div>
+          <OnboardingStepper step={1} />
+          <div className="ob-head">
+            <h1 className="h1">Sua residência</h1>
+            <p className="small">Conte-nos sobre o seu lar para personalizarmos sua rotina.</p>
+          </div>
+        </div>
 
-      <FormFeedback state={state} />
+        <FormFeedback state={state} />
 
-      {/* Nome */}
-      <div className="space-y-2">
-        <Label htmlFor="name">Nome da residência</Label>
-        <Input
+        <Field
           id="name"
+          label="Nome da residência"
           type="text"
           autoComplete="off"
-          aria-invalid={errors.name ? true : undefined}
-          {...form.register("name")}
+          registration={form.register("name")}
+          error={errors.name?.message ?? serverErrors?.name}
         />
-        <FieldError msg={errors.name?.message ?? serverErrors?.name} />
-      </div>
 
-      {/* Tipo de imóvel */}
-      <div className="space-y-2">
-        <Label htmlFor="property_type">Tipo de imóvel</Label>
-        <select
+        <SelectField
           id="property_type"
-          className={SELECT_CLASS}
-          aria-invalid={errors.property_type ? true : undefined}
-          {...form.register("property_type")}
+          label="Tipo de imóvel"
+          registration={form.register("property_type")}
+          error={errors.property_type?.message ?? serverErrors?.property_type}
         >
           <option value="apartamento">Apartamento</option>
           <option value="casa">Casa</option>
           <option value="sobrado">Sobrado</option>
           <option value="studio_kitnet">Studio / Kitnet</option>
           <option value="outro">Outro</option>
-        </select>
-        <FieldError msg={errors.property_type?.message ?? serverErrors?.property_type} />
-      </div>
+        </SelectField>
 
-      {/* Situação */}
-      <div className="space-y-2">
-        <Label htmlFor="ownership_type">Situação do imóvel</Label>
-        <select
+        <SelectField
           id="ownership_type"
-          className={SELECT_CLASS}
-          aria-invalid={errors.ownership_type ? true : undefined}
-          {...form.register("ownership_type")}
+          label="Situação do imóvel"
+          registration={form.register("ownership_type")}
+          error={errors.ownership_type?.message ?? serverErrors?.ownership_type}
         >
           <option value="proprio">Próprio</option>
           <option value="alugado">Alugado</option>
           <option value="outro">Outro</option>
-        </select>
-        <FieldError msg={errors.ownership_type?.message ?? serverErrors?.ownership_type} />
-      </div>
+        </SelectField>
 
-      {/* Composição */}
-      <div className="space-y-2">
-        <Label htmlFor="household_type">Composição do lar</Label>
-        <select
+        <SelectField
           id="household_type"
-          className={SELECT_CLASS}
-          aria-invalid={errors.household_type ? true : undefined}
-          {...form.register("household_type")}
+          label="Composição do lar"
+          registration={form.register("household_type")}
+          error={errors.household_type?.message ?? serverErrors?.household_type}
         >
           <option value="sozinho">Sozinho(a)</option>
           <option value="casal">Casal</option>
           <option value="familia">Família</option>
           <option value="compartilhada">Compartilhada</option>
           <option value="outro">Outro</option>
-        </select>
-        <FieldError msg={errors.household_type?.message ?? serverErrors?.household_type} />
-      </div>
+        </SelectField>
 
-      {/* Número de moradores */}
-      <div className="space-y-2">
-        <Label htmlFor="resident_count">Número de moradores</Label>
-        <Input
+        <Field
           id="resident_count"
+          label="Número de moradores"
           type="number"
           min={1}
           max={20}
-          aria-invalid={errors.resident_count ? true : undefined}
-          {...form.register("resident_count", { valueAsNumber: true })}
+          registration={form.register("resident_count", { valueAsNumber: true })}
+          error={errors.resident_count?.message ?? serverErrors?.resident_count}
         />
-        <FieldError msg={errors.resident_count?.message ?? serverErrors?.resident_count} />
+
+        {/* Fuso horário detectado client-side */}
+        <TimezoneDetector />
       </div>
 
-      {/* Fuso horário detectado client-side */}
-      <TimezoneDetector />
-
-      <SubmitButton pending={pending} pendingLabel="Salvando…">
-        Continuar
-      </SubmitButton>
+      <div className="ob-foot">
+        <SubmitButton pending={pending} pendingLabel="Salvando…">
+          Continuar
+        </SubmitButton>
+      </div>
     </form>
   );
 }

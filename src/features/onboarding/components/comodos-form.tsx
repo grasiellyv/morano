@@ -8,6 +8,7 @@ import { saveComodos } from "@/features/onboarding/actions";
 import { initialFormState } from "@/features/auth/form-state";
 import { useValidatedSubmit } from "@/features/auth/components/use-validated-submit";
 import { FormFeedback, SubmitButton } from "@/features/auth/components/form-parts";
+import { OnboardingStepper } from "@/features/onboarding/components/onboarding-stepper";
 import { RoomSelector } from "./room-selector";
 import type { Room } from "@/features/onboarding/room-defaults";
 
@@ -48,37 +49,40 @@ export function ComodosForm({ defaultRooms }: { defaultRooms: Room[] }) {
       action={formAction}
       onSubmit={onSubmit}
       noValidate
-      className="space-y-6"
+      className="ob-form"
     >
-      {/* Cabeçalho com indicador de progresso */}
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-sm font-medium">Passo 2 de 4</p>
-        <h1 className="font-heading text-2xl font-semibold">Seus cômodos</h1>
-        <p className="text-muted-foreground text-sm">
-          Quais são os cômodos da sua residência?
-        </p>
+      <div className="ob-body">
+        <div>
+          <OnboardingStepper step={2} />
+          <div className="ob-head">
+            <h1 className="h1">Seus cômodos</h1>
+            <p className="small">Quais são os cômodos da sua residência?</p>
+          </div>
+        </div>
+
+        <FormFeedback state={state} />
+
+        {/* RoomSelector gerencia o estado interno e chama onRoomsChange para sincronizar com RHF */}
+        <RoomSelector
+          defaultRooms={defaultRooms}
+          onRoomsChange={(rooms) => {
+            void form.setValue("rooms", JSON.stringify(rooms), { shouldValidate: true });
+          }}
+        />
+
+        {/* Erros de cômodos: client-side ou servidor */}
+        {(clientRoomsError ?? state.fieldErrors?.rooms) ? (
+          <p role="alert" className="field-error">
+            {clientRoomsError ?? state.fieldErrors?.rooms}
+          </p>
+        ) : null}
       </div>
 
-      <FormFeedback state={state} />
-
-      {/* RoomSelector gerencia o estado interno e chama onRoomsChange para sincronizar com RHF */}
-      <RoomSelector
-        defaultRooms={defaultRooms}
-        onRoomsChange={(rooms) => {
-          void form.setValue("rooms", JSON.stringify(rooms), { shouldValidate: true });
-        }}
-      />
-
-      {/* Erros de cômodos: client-side ou servidor */}
-      {(clientRoomsError ?? state.fieldErrors?.rooms) ? (
-        <p className="text-destructive text-sm">
-          {clientRoomsError ?? state.fieldErrors?.rooms}
-        </p>
-      ) : null}
-
-      <SubmitButton pending={pending} pendingLabel="Salvando…">
-        Continuar
-      </SubmitButton>
+      <div className="ob-foot">
+        <SubmitButton pending={pending} pendingLabel="Salvando…">
+          Continuar
+        </SubmitButton>
+      </div>
     </form>
   );
 }
