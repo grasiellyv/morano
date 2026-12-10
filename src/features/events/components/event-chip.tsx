@@ -12,17 +12,17 @@ const TYPE_LABELS: Record<Event["event_type"], string> = {
   outros: "Outros",
 };
 
-type ColorPair = { bg: string; text: string };
+type Tone = "rose" | "butter" | "sky" | "peach" | "wash";
 
-const TYPE_COLORS: Record<Event["event_type"], ColorPair> = {
-  aniversario:    { bg: "#F3D2D8", text: "#8A2F45" },
-  jantar:         { bg: "#F6DDB9", text: "#6E420F" },
-  visita:         { bg: "#F6DDB9", text: "#6E420F" },
-  viagem:         { bg: "#D5DEEA", text: "#2C4A6E" },
-  consulta_medica:{ bg: "#D5DEEA", text: "#2C4A6E" },
-  manutencao:     { bg: "#F7DCCB", text: "#7E3417" },
-  feriado:        { bg: "#F5E4D2", text: "#725E4F" },
-  outros:         { bg: "#F5E4D2", text: "#725E4F" },
+const TYPE_TONES: Record<Event["event_type"], Tone> = {
+  aniversario: "rose",
+  jantar: "butter",
+  visita: "butter",
+  viagem: "sky",
+  consulta_medica: "sky",
+  manutencao: "peach",
+  feriado: "wash",
+  outros: "wash",
 };
 
 type Props = {
@@ -33,36 +33,24 @@ type Props = {
 };
 
 export function EventChip({ event, compact = false, showKindTag = false }: Props) {
-  const colors = TYPE_COLORS[event.event_type];
+  const tone = TYPE_TONES[event.event_type];
   const label = TYPE_LABELS[event.event_type];
+  const time = formatTime(event.start_time);
 
   if (compact) {
     return (
-      <div
-        className="text-xs rounded px-1 py-0.5 leading-snug truncate"
-        style={{ background: colors.bg, color: colors.text }}
-        title={`${label}: ${event.title}`}
-      >
+      <div className={`ev-chip-compact ev-chip ev-tone-${tone}`} title={`${label}: ${event.title}`}>
         {event.title}
       </div>
     );
   }
 
   return (
-    <div
-      className="rounded-[14px] px-3 py-2 flex items-center gap-2"
-      style={{ background: colors.bg, color: colors.text }}
-    >
-      {showKindTag ? (
-        <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ background: "rgba(0,0,0,0.08)" }}>
-          Evento
-        </span>
-      ) : null}
-      <span className="text-xs font-medium opacity-70 shrink-0">{label}</span>
-      <span className="text-sm font-medium">{event.title}</span>
-      {formatTime(event.start_time) ? (
-        <span className="ml-auto text-xs opacity-70">{formatTime(event.start_time)}</span>
-      ) : null}
+    <div className={`ev-chip ev-tone-${tone}`}>
+      {showKindTag ? <span className="ev-chip-tag">Evento</span> : null}
+      <span className="ev-chip-kind">{label}</span>
+      <span className="ev-chip-title">{event.title}</span>
+      {time ? <span className="ev-chip-time">{time}</span> : null}
     </div>
   );
 }

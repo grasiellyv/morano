@@ -26,4 +26,27 @@ describe("EventChip", () => {
     rerender(<EventChip event={base} showKindTag />);
     expect(screen.getByText("Evento")).toBeInTheDocument();
   });
+  it.each([
+    ["aniversario", "ev-tone-rose"],
+    ["visita", "ev-tone-butter"],
+    ["consulta_medica", "ev-tone-sky"],
+    ["outros", "ev-tone-wash"],
+  ] as const)("tipo %s usa o tom %s", (event_type, tone) => {
+    const { container } = render(<EventChip event={{ ...base, event_type }} />);
+    expect(container.firstElementChild).toHaveClass("ev-chip", tone);
+  });
+
+  it("compacto usa ev-chip-compact com title do tipo", () => {
+    const { container } = render(<EventChip event={{ ...base, event_type: "aniversario", title: "Bolo" }} compact />);
+    const el = container.querySelector(".ev-chip-compact");
+    expect(el).not.toBeNull();
+    expect(el).toHaveAttribute("title", "Aniversário: Bolo");
+  });
+
+  it("nenhum elemento tem style inline com cor", () => {
+    const { container } = render(<EventChip event={base} showKindTag />);
+    expect(container.querySelector("[style]")).toBeNull();
+    const c = render(<EventChip event={base} compact />);
+    expect(c.container.querySelector("[style]")).toBeNull();
+  });
 });
