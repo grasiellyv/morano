@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useId } from "react";
-import { cn } from "@/lib/utils";
 import { Plus, X } from "lucide-react";
 import { ROOM_TYPES } from "@/features/onboarding/catalog";
 import type { RoomType } from "@/features/onboarding/catalog";
@@ -21,9 +20,6 @@ const ROOM_LABELS: Record<RoomType, string> = {
   outro: "Outro",
 };
 
-const SELECT_CLASS =
-  "border-input bg-background text-foreground ring-offset-background focus-visible:ring-ring h-10 rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
-
 type RoomSelectorProps = {
   defaultRooms: Room[];
   /** Chamado sempre que a lista de cômodos muda — útil para sincronizar com RHF. */
@@ -35,6 +31,8 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
   const [customName, setCustomName] = useState("");
   const [customType, setCustomType] = useState<RoomType>("outro");
   const addNameId = useId();
+  const chipsLabelId = useId();
+  const customLabelId = useId();
 
   const selectedTypes = new Set<RoomType>(rooms.map((r) => r.room_type));
 
@@ -61,13 +59,13 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
   }
 
   return (
-    <div className="space-y-6">
+    <div className="ob-rooms">
       {/* Grade de chips por tipo */}
-      <div>
-        <p className="text-muted-foreground mb-3 text-sm">
-          Selecione os cômodos da sua residência:
+      <div role="group" aria-labelledby={chipsLabelId} className="field">
+        <p id={chipsLabelId} className="field-label">
+          Selecione os cômodos da sua residência
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="ob-chips">
           {ROOM_TYPES.map((roomType) => {
             const selected = selectedTypes.has(roomType);
             return (
@@ -76,12 +74,7 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
                 type="button"
                 onClick={() => toggleChip(roomType)}
                 aria-pressed={selected}
-                className={cn(
-                  "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-                  selected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:bg-muted",
-                )}
+                className="ob-chip"
               >
                 {ROOM_LABELS[roomType]}
               </button>
@@ -91,9 +84,11 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
       </div>
 
       {/* Adicionar cômodo personalizado */}
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Adicionar cômodo personalizado</p>
-        <div className="flex gap-2">
+      <div role="group" aria-labelledby={customLabelId} className="field">
+        <p id={customLabelId} className="field-label">
+          Adicionar cômodo personalizado
+        </p>
+        <div className="ob-add">
           <input
             id={addNameId}
             type="text"
@@ -106,13 +101,13 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
                 addCustomRoom();
               }
             }}
-            className="border-input bg-background text-foreground placeholder:text-muted-foreground ring-offset-background focus-visible:ring-ring h-10 flex-1 rounded-md border px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="field-input"
             aria-label="Nome do cômodo personalizado"
           />
           <select
             value={customType}
             onChange={(e) => setCustomType(e.target.value as RoomType)}
-            className={SELECT_CLASS}
+            className="field-input"
             aria-label="Tipo do cômodo personalizado"
           >
             {ROOM_TYPES.map((rt) => (
@@ -121,11 +116,7 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            onClick={addCustomRoom}
-            className="inline-flex items-center gap-1.5 rounded-md bg-add px-3 py-2 text-sm font-semibold text-add-foreground hover:bg-add-hover"
-          >
+          <button type="button" onClick={addCustomRoom} className="btn btn-line ob-add-btn">
             <Plus size={16} strokeWidth={1.75} aria-hidden />
             Adicionar
           </button>
@@ -134,29 +125,22 @@ export function RoomSelector({ defaultRooms, onRoomsChange }: RoomSelectorProps)
 
       {/* Lista dos cômodos selecionados */}
       {rooms.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">
-            Cômodos selecionados ({rooms.length}):
-          </p>
-          <ul className="space-y-1">
+        <div className="field">
+          <p className="field-label">Cômodos selecionados ({rooms.length})</p>
+          <ul className="ob-room-list">
             {rooms.map((room, i) => (
-              <li
-                key={i}
-                className="bg-muted flex items-center justify-between rounded-md px-3 py-1.5 text-sm"
-              >
-                <span>
+              <li key={i} className="ob-room-item">
+                <span className="small">
                   {room.name}
                   {room.name !== ROOM_LABELS[room.room_type] && (
-                    <span className="text-muted-foreground ml-1">
-                      ({ROOM_LABELS[room.room_type]})
-                    </span>
+                    <span className="ob-room-type"> ({ROOM_LABELS[room.room_type]})</span>
                   )}
                 </span>
                 <button
                   type="button"
                   onClick={() => applyRooms(rooms.filter((_, idx) => idx !== i))}
                   aria-label={`Remover ${room.name}`}
-                  className="text-muted-foreground hover:text-destructive ml-2 inline-flex"
+                  className="ob-room-rm"
                 >
                   <X size={16} aria-hidden />
                 </button>

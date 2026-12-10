@@ -297,6 +297,20 @@ strong{font-weight:650}
   .ob-choice-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
   .ob-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex-shrink:0;color:transparent}
   .ob-choice[aria-pressed="true"] .ob-radio{border-color:var(--ink);background:var(--ink);color:#fff}
+  .ob-rooms{display:flex;flex-direction:column;gap:20px}
+  .ob-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .ob-chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:13.5px;font-weight:650;cursor:pointer}
+  .ob-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .ob-chip:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
+  .ob-add{display:flex;flex-wrap:wrap;gap:8px}
+  .ob-add>input{flex:1 1 100%}
+  .ob-add>select{flex:1 1 0;min-width:0}
+  .ob-add-btn{height:50px}
+  .ob-room-list{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
+  .ob-room-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 0 14px;min-height:44px;border-radius:var(--r-m);background:var(--wash)}
+  .ob-room-type{color:var(--ink-3)}
+  .ob-room-rm{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--ink-2);cursor:pointer}
+  .ob-room-rm:focus-visible{outline:2px solid var(--ink-2);outline-offset:-2px}
 }
 
 @layer components {
