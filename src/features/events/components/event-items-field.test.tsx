@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 const loadProductSources = vi.fn();
 vi.mock("@/features/shopping/actions-suggest", () => ({ loadProductSources: (...a: unknown[]) => loadProductSources(...a) }));
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => (
+    <a href={href} className={className}>{children}</a>
+  ),
 }));
 
 import { EventItemsField } from "./event-items-field";
@@ -198,5 +200,62 @@ describe("EventItemsField", () => {
       render(<EventItemsField sources={sources} />);
       expect(loadProductSources).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("EventItemsField — design system (Etapa 2b)", () => {
+  const linkedItems = [{ id: "1", name: "Vinho", quantity: 2, unit: "un", is_purchased: false }];
+
+  it("a seção é um bloco .flat ligado ao título por aria-labelledby", () => {
+    render(<EventItemsField sources={sources} />);
+    const heading = screen.getByRole("heading", { name: "Itens / Compras necessárias" });
+    const section = heading.closest("section")!;
+    expect(section).toHaveClass("flat", "ev-items");
+    expect(section).toHaveAttribute("aria-labelledby", heading.id);
+  });
+
+  it("Adicionar item usa .btn e .ev-add-btn (alvo de 44px)", () => {
+    render(<EventItemsField sources={sources} />);
+    expect(screen.getByRole("button", { name: "Adicionar item" })).toHaveClass("btn", "btn-line", "ev-add-btn");
+  });
+
+  it("produto, quantidade e unidade usam field-input sem text-sm", () => {
+    render(<EventItemsField sources={sources} />);
+    for (const label of ["Produto do evento", "Quantidade do item", "Unidade do item"]) {
+      const el = screen.getByLabelText(label);
+      expect(el).toHaveClass("field-input");
+      expect(el.className).not.toMatch(/text-sm/);
+      expect(el).not.toHaveAttribute("style");
+    }
+  });
+
+  it("botões de remover têm .ev-rm (alvo de 44px) e mantêm o aria-label", async () => {
+    const user = userEvent.setup();
+    render(<EventItemsField sources={sources} linked={linkedItems} removeAction={vi.fn()} canRemove />);
+    expect(screen.getByRole("button", { name: "Remover Vinho da lista de compras" })).toHaveClass("ev-rm");
+    await user.type(screen.getByLabelText("Produto do evento"), "lei");
+    await user.click(await screen.findByRole("option", { name: /^Leite\s?Já usado em casa$/ }));
+    await user.click(screen.getByRole("button", { name: "Adicionar item" }));
+    expect(screen.getByRole("button", { name: "Remover Leite" })).toHaveClass("ev-rm");
+  });
+
+  it("o link para Compras usa .link e a lista vinculada usa .ev-linked", () => {
+    render(<EventItemsField sources={sources} linked={linkedItems} removeAction={vi.fn()} canRemove />);
+    expect(screen.getByRole("link", { name: "Ver na lista de compras" })).toHaveClass("link");
+    expect(screen.getByText(/Vinho · 2 un/).closest("ul")).toHaveClass("ev-linked");
+  });
+
+  it("erros de quantidade e de itens ficam em role=alert com field-error", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<EventItemsField sources={sources} error="Itens inválidos." />);
+    expect(screen.getByRole("alert")).toHaveClass("field-error");
+    unmount();
+    render(<EventItemsField sources={sources} />);
+    await user.type(screen.getByLabelText("Produto do evento"), "Arroz");
+    const qty = screen.getByLabelText("Quantidade do item");
+    await user.clear(qty);
+    await user.type(qty, "10000");
+    await user.click(screen.getByRole("button", { name: "Adicionar item" }));
+    expect(screen.getByRole("alert")).toHaveClass("field-error");
   });
 });
