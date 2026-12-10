@@ -3,8 +3,7 @@
  * nem moldura atrás — só o desenho, flutuando, com uma sombra bem suave no
  * chão. O fundo colorido/gradiente de cada tela mora em `loading.css`
  * (`.ld-screen--{area}`), não aqui. Estilo flat com grão, gradientes e traço
- * fino, como a ilustração de boas-vindas (ver
- * `src/components/welcome/hero-illustration.tsx`).
+ * fino, como a ilustração de boas-vindas.
  */
 
 function Grain({ id }: { id: string }) {

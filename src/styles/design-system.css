@@ -270,3 +270,17 @@ strong{font-weight:650}
 .ob-stepper i[data-s="done"]{background:var(--ink)}
 .ob-stepper i[data-s="now"]{background:var(--orange)}
 .ob-stepper i[data-s="todo"]{background:rgba(23,19,28,.1)}
+
+/* Splash (/) */
+.splash{padding-inline:24px}
+.splash-copy{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:24px;min-width:0}
+.splash-logo{margin-bottom:20px}
+.splash-title{font-size:clamp(34px,11vw,44px);margin-bottom:14px;overflow-wrap:break-word}
+.splash-dot{color:var(--magenta)}
+.splash-lede{max-width:296px}
+.splash-art{height:230px;margin-inline:-24px;position:relative;overflow:hidden}
+.splash-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%}
+.splash-cta{margin-top:-42px;position:relative;z-index:2;padding-bottom:22px}
+.splash-cta .btn{min-height:44px;backdrop-filter:blur(10px)}
+.splash-login{margin-top:14px;text-align:center}
+.splash-login a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
