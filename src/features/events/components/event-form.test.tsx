@@ -181,4 +181,18 @@ describe("EventForm — design system (Etapa 2b)", () => {
     expect(b).toHaveClass("btn", "btn-dark");
     expect(b).toHaveAttribute("form", "event-main-form");
   });
+
+  it("sufixo (opcional) usa .tiny dentro de .ev-form (cor reforçada por .ev-form .tiny)", () => {
+    const { container } = render(<EventForm mode="create" createAction={noop} />);
+    const form = container.querySelector("form.ev-form")!;
+    const hints = Array.from(form.querySelectorAll("label .tiny"));
+    expect(hints.length).toBe(4);
+    hints.forEach((h) => expect(h.textContent).toBe("(opcional)"));
+  });
+
+  it("pílulas de tipo ficam num grupo .ev-types", () => {
+    render(<EventForm mode="create" createAction={noop} />);
+    expect(screen.getByRole("group", { name: "Tipo" })).toHaveClass("ev-types");
+    expect(screen.getByRole("button", { name: "Compromisso" })).toHaveClass("ev-type");
+  });
 });
