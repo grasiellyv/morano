@@ -41,7 +41,7 @@ function SelectField({
   const errorId = `${id}-erro`;
   return (
     <div className="field">
-      <Label htmlFor={id} className="field-label text-[11.5px] leading-[1.2] font-semibold">
+      <Label htmlFor={id} className="field-label text-[11.5px] leading-[1.2] font-[650]">
         {label}
       </Label>
       <select

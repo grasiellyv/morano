@@ -92,7 +92,7 @@ export function RotinaForm() {
           aria-describedby={levelError ? "routine-level-erro" : undefined}
           className="field"
         >
-          <p id="routine-level-label" className="field-label text-[11.5px] leading-[1.2] font-semibold">
+          <p id="routine-level-label" className="field-label text-[11.5px] leading-[1.2] font-[650]">
             Intensidade da rotina
           </p>
           {/* Input oculto serializado no FormData */}
