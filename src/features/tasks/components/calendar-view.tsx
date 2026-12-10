@@ -21,6 +21,18 @@ type Props = {
 };
 
 const DAY_HEADERS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
+
+// Mesma paleta de tons de EventChip (ev-tone-*), pelo tipo do evento.
+const EVENT_DOT_COLOR: Record<Event["event_type"], string> = {
+  aniversario: "#8A3A2E",
+  jantar: "#6E5410",
+  visita: "#6E5410",
+  viagem: "#2E4A6B",
+  consulta_medica: "#2E4A6B",
+  manutencao: "var(--destructive)",
+  feriado: "var(--ink-2)",
+  outros: "var(--ink-2)",
+};
 const MONTH_NAMES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
@@ -132,9 +144,9 @@ export function CalendarView({ year, month, monthData, today, events = [] }: Pro
             const dayEvents = dateStr ? (eventsByDate.get(dateStr) ?? []) : [];
             const hasDot = !isEmpty && (dayData != null || dayEvents.length > 0);
             const dotColor = dayEvents.length > 0
-              ? (dayEvents[0]!.event_type === "aniversario" ? "#C25B6E" : dayEvents[0]!.event_type === "consulta_medica" ? "#4F6D93" : "#D98A2B")
+              ? EVENT_DOT_COLOR[dayEvents[0]!.event_type]
               : dayData
-                ? "#D98A2B"
+                ? "var(--gold)"
                 : undefined;
 
             return (
