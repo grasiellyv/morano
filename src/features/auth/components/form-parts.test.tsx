@@ -16,6 +16,13 @@ describe("Field", () => {
     expect(container.firstElementChild).toHaveClass("field");
   });
 
+  it("rótulo não carrega os utilitários padrão do Label (text-sm/font-medium/leading-none)", () => {
+    render(<Harness />);
+    const cls = screen.getByText("E-mail").className;
+    expect(cls).toContain("field-label");
+    expect(cls).not.toMatch(/(^|\s)(text-sm|font-medium|leading-none)(\s|$)/);
+  });
+
   it("liga erro e dica por aria-describedby e marca aria-invalid", () => {
     render(<Harness error="E-mail inválido" hint="Use seu e-mail" />);
     const input = screen.getByLabelText("E-mail");

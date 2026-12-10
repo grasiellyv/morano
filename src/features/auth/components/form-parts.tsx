@@ -24,7 +24,7 @@ export function Field({ label, registration, error, hint, id, ...props }: FieldP
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
   return (
     <div className="field">
-      <Label htmlFor={inputId} className="field-label">{label}</Label>
+      <Label htmlFor={inputId} className="field-label text-[11.5px] leading-[1.2] font-semibold">{label}</Label>
       <Input
         id={inputId}
         aria-invalid={error ? true : undefined}
