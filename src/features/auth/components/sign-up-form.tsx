@@ -10,8 +10,7 @@ import { signUpSchema } from "@/features/auth/schemas";
 import { Field, FormFeedback, SubmitButton } from "./form-parts";
 import { useValidatedSubmit } from "./use-validated-submit";
 
-const linkClass =
-  "text-foreground font-medium underline underline-offset-4 focus-visible:ring-ring rounded-sm outline-none focus-visible:ring-2";
+const linkClass = "auth-link-inline";
 
 export function SignUpForm() {
   const [state, formAction, pending] = useActionState(signUp, initialFormState);
@@ -62,7 +61,7 @@ export function SignUpForm() {
               {...form.register("termsAccepted")}
             />
           </span>
-          <label htmlFor="termsAccepted" className="text-sm leading-6">
+          <label htmlFor="termsAccepted" className="small leading-6">
             Li e aceito os{" "}
             <Link href="/termos" target="_blank" className={linkClass}>
               Termos de Uso
@@ -77,7 +76,7 @@ export function SignUpForm() {
           </label>
         </div>
         {termsError ? (
-          <p id="termsAccepted-erro" className="text-destructive text-sm">
+          <p id="termsAccepted-erro" className="field-error">
             {termsError}
           </p>
         ) : null}
