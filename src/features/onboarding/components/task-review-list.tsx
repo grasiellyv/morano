@@ -151,7 +151,7 @@ export function TaskReviewList({ tasks, formAction }: Props) {
                     type="checkbox"
                     id={`include-${task.id}`}
                     checked={include}
-                    aria-label={`Incluir ${task.title}`}
+                    aria-label={`Incluir ${title.trim() || task.title}`}
                     onChange={(e) =>
                       updateTask(task.id, { include: e.target.checked })
                     }

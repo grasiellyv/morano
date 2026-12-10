@@ -68,4 +68,31 @@ describe("TaskReviewList", () => {
     expect(screen.getByRole("button", { name: "Aprovar rotina" })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent("Selecione ao menos uma tarefa");
   });
+
+  it("checkbox acompanha o título editado no nome acessível", () => {
+    setup();
+    fireEvent.change(screen.getAllByLabelText("Título da tarefa")[0]!, {
+      target: { value: "Varrer a sala e o corredor" },
+    });
+    expect(
+      screen.getByRole("checkbox", { name: "Incluir Varrer a sala e o corredor" }),
+    ).toBeChecked();
+  });
+
+  it("payload oculto reflete tarefa desmarcada, título editado e frequência alterada", () => {
+    const { container } = setup();
+    fireEvent.click(screen.getAllByRole("checkbox")[1]!);
+    fireEvent.change(screen.getAllByLabelText("Título da tarefa")[0]!, {
+      target: { value: "Varrer a casa toda" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Frequência")[2]!, {
+      target: { value: "monthly" },
+    });
+    const hidden = container.querySelector<HTMLInputElement>("input[name=tasks]")!;
+    expect(JSON.parse(hidden.value)).toEqual([
+      { id: "t1", include: true, title: "Varrer a casa toda", frequency_type: "daily" },
+      { id: "t2", include: false, title: "Lavar o banheiro", frequency_type: "weekly" },
+      { id: "t3", include: true, title: "Trocar a roupa de cama", frequency_type: "monthly" },
+    ]);
+  });
 });

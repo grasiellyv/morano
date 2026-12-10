@@ -51,4 +51,33 @@ describe("RoomSelector", () => {
     expect(screen.getByLabelText("Tipo do cômodo personalizado").className).toContain("field-input");
     expect(screen.getByRole("button", { name: "Adicionar" }).className).toContain("btn");
   });
+
+  it("Enter no nome adiciona o cômodo sem enviar o formulário", () => {
+    const onRoomsChange = vi.fn();
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <RoomSelector defaultRooms={[]} onRoomsChange={onRoomsChange} />
+        <button type="submit">Continuar</button>
+      </form>,
+    );
+    const input = screen.getByLabelText("Nome do cômodo personalizado");
+    fireEvent.change(input, { target: { value: "Ateliê" } });
+    const notPrevented = fireEvent.keyDown(input, { key: "Enter" });
+    expect(notPrevented).toBe(false);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onRoomsChange).toHaveBeenLastCalledWith([{ name: "Ateliê", room_type: "outro" }]);
+    expect(input).toHaveValue("");
+  });
+
+  it("ignora nome só com espaços", () => {
+    const onRoomsChange = vi.fn();
+    render(<RoomSelector defaultRooms={[]} onRoomsChange={onRoomsChange} />);
+    const input = screen.getByLabelText("Nome do cômodo personalizado");
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onRoomsChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
 });

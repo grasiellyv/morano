@@ -5,6 +5,19 @@ vi.mock("@/features/onboarding/actions", () => ({
   saveRotina: vi.fn(),
 }));
 
+// Permite simular o retorno do servidor com erro de campo sem disparar a action.
+const actionStateOverride = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useActionState: ((...args: Parameters<typeof actual.useActionState>) =>
+      actionStateOverride.value
+        ? [actionStateOverride.value, vi.fn(), false]
+        : actual.useActionState(...args)) as typeof actual.useActionState,
+  };
+});
+
 import { RotinaForm } from "./rotina-form";
 
 describe("RotinaForm", () => {
@@ -42,5 +55,29 @@ describe("RotinaForm", () => {
     const btn = screen.getByRole("button", { name: /Ver sugestões/ });
     expect(btn).toHaveAttribute("type", "submit");
     expect(btn.parentElement?.className).toContain("ob-foot");
+  });
+
+  it("erro de intensidade vindo do servidor fica ligado ao grupo por aria-describedby", () => {
+    actionStateOverride.value = {
+      status: "error",
+      fieldErrors: { routine_level: "Escolha uma intensidade." },
+    };
+    try {
+      render(<RotinaForm />);
+      const group = screen.getByRole("group", { name: "Intensidade da rotina" });
+      const error = screen.getByText("Escolha uma intensidade.");
+      expect(error).toHaveAttribute("role", "alert");
+      expect(error.id).toBeTruthy();
+      expect(group).toHaveAttribute("aria-describedby", error.id);
+    } finally {
+      actionStateOverride.value = null;
+    }
+  });
+
+  it("sem erro, o grupo não aponta aria-describedby", () => {
+    render(<RotinaForm />);
+    expect(screen.getByRole("group", { name: "Intensidade da rotina" })).not.toHaveAttribute(
+      "aria-describedby",
+    );
   });
 });

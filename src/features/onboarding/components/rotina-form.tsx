@@ -18,10 +18,10 @@ const clientSchema = z.object({
 
 type ClientFormValues = z.infer<typeof clientSchema>;
 
-function FieldError({ msg }: { msg: string | undefined }) {
+function FieldError({ id, msg }: { id: string; msg: string | undefined }) {
   if (!msg) return null;
   return (
-    <p role="alert" className="field-error">
+    <p id={id} role="alert" className="field-error">
       {msg}
     </p>
   );
@@ -64,6 +64,7 @@ export function RotinaForm() {
   const { formRef, onSubmit } = useValidatedSubmit(form, formAction);
   const errors = form.formState.errors;
   const serverErrors = state.fieldErrors;
+  const levelError = errors.routine_level?.message ?? serverErrors?.routine_level;
 
   return (
     <form
@@ -85,7 +86,12 @@ export function RotinaForm() {
         <FormFeedback state={state} />
 
         {/* Seletor de intensidade — hidden input sincronizado com RHF */}
-        <div role="group" aria-labelledby="routine-level-label" className="field">
+        <div
+          role="group"
+          aria-labelledby="routine-level-label"
+          aria-describedby={levelError ? "routine-level-erro" : undefined}
+          className="field"
+        >
           <p id="routine-level-label" className="field-label text-[11.5px] leading-[1.2] font-semibold">
             Intensidade da rotina
           </p>
@@ -118,7 +124,7 @@ export function RotinaForm() {
               );
             })}
           </div>
-          <FieldError msg={errors.routine_level?.message ?? serverErrors?.routine_level} />
+          <FieldError id="routine-level-erro" msg={levelError} />
         </div>
       </div>
 
