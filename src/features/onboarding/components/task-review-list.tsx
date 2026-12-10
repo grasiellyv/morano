@@ -11,6 +11,7 @@ import {
 } from "@/features/auth/form-state";
 import { useValidatedSubmit } from "@/features/auth/components/use-validated-submit";
 import { FormFeedback, SubmitButton } from "@/features/auth/components/form-parts";
+import { OnboardingStepper } from "@/features/onboarding/components/onboarding-stepper";
 
 type FrequencyType = "daily" | "weekly" | "biweekly" | "monthly";
 
@@ -37,9 +38,6 @@ type Props = {
   tasks: CatalogTask[];
   formAction: (_: FormState, formData: FormData) => Promise<FormState>;
 };
-
-const SELECT_CLASS =
-  "border-input bg-background text-foreground ring-offset-background focus-visible:ring-ring flex h-8 rounded-md border px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function TaskReviewList({ tasks, formAction }: Props) {
   const [state, dispatch, pending] = useActionState(formAction, initialFormState);
@@ -111,101 +109,112 @@ export function TaskReviewList({ tasks, formAction }: Props) {
       action={dispatch}
       onSubmit={onSubmit}
       noValidate
-      className="space-y-6"
+      className="ob-form"
     >
-      {/* Cabeçalho com indicador de progresso */}
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-sm font-medium">Passo 4 de 4</p>
-        <h1 className="font-heading text-2xl font-semibold">Sua rotina sugerida</h1>
-        <p className="text-muted-foreground text-sm">
-          Revise as tarefas, ajuste ou remova o que não se aplicar.
-        </p>
-      </div>
+      <div className="ob-body">
+        <div>
+          <OnboardingStepper step={4} />
+          <div className="ob-head">
+            <h1 className="h1">Sua rotina sugerida</h1>
+            <p className="small">
+              Revise as tarefas, ajuste ou remova o que não se aplicar.
+            </p>
+          </div>
+        </div>
 
-      <FormFeedback state={state} />
+        <FormFeedback state={state} />
 
-      {/* Lista de tarefas */}
-      <div className="space-y-2">
-        {tasks.map((task) => {
-          const s = taskStates.get(task.id);
-          const include = s?.include ?? true;
-          const title = s?.title ?? task.title;
-          const frequencyType = s?.frequency_type ?? task.frequency_type;
+        <div className="ob-count">
+          <span className="pill">
+            {includedEntries.length} de {tasks.length}
+          </span>
+          <span className="small">tarefas selecionadas</span>
+        </div>
 
-          return (
-            <div
-              key={task.id}
-              className={
-                "flex flex-col gap-2 rounded-lg border p-3 transition-opacity sm:flex-row sm:items-center" +
-                (include ? "" : " opacity-50")
-              }
-            >
-              {/* Checkbox include/exclude */}
-              <input
-                type="checkbox"
-                id={`include-${task.id}`}
-                checked={include}
-                onChange={(e) =>
-                  updateTask(task.id, { include: e.target.checked })
-                }
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
-              />
+        {/* Lista de tarefas */}
+        <div className="card">
+          {tasks.map((task) => {
+            const s = taskStates.get(task.id);
+            const include = s?.include ?? true;
+            const title = s?.title ?? task.title;
+            const frequencyType = s?.frequency_type ?? task.frequency_type;
 
-              {/* Título editável */}
-              <input
-                type="text"
-                value={title}
-                disabled={!include}
-                onChange={(e) => updateTask(task.id, { title: e.target.value })}
-                aria-label="Título da tarefa"
-                className="border-input bg-background text-foreground ring-offset-background focus-visible:ring-ring flex-1 rounded-md border px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-
-              {/* Frequência */}
-              <select
-                value={frequencyType}
-                disabled={!include}
-                onChange={(e) =>
-                  updateTask(task.id, {
-                    frequency_type: e.target.value as FrequencyType,
-                  })
-                }
-                aria-label="Frequência"
-                className={SELECT_CLASS}
+            return (
+              <div
+                key={task.id}
+                className="ob-task"
+                data-included={include ? "true" : "false"}
               >
-                {(Object.keys(FREQ_LABELS) as FrequencyType[]).map((f) => (
-                  <option key={f} value={f}>
-                    {FREQ_LABELS[f]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          );
-        })}
-      </div>
+                {/* Checkbox include/exclude */}
+                <label className="ob-task-toggle">
+                  <input
+                    type="checkbox"
+                    id={`include-${task.id}`}
+                    checked={include}
+                    aria-label={`Incluir ${task.title}`}
+                    onChange={(e) =>
+                      updateTask(task.id, { include: e.target.checked })
+                    }
+                    className="ob-task-check"
+                  />
+                </label>
 
-      {/* Campo oculto com JSON de todas as tarefas — sincronizado com taskStates */}
-      <input
-        type="hidden"
-        {...form.register("tasks")}
-        value={tasksJSON}
-        readOnly
-      />
+                <div className="ob-task-fields">
+                  {/* Título editável */}
+                  <input
+                    type="text"
+                    value={title}
+                    disabled={!include}
+                    onChange={(e) => updateTask(task.id, { title: e.target.value })}
+                    aria-label="Título da tarefa"
+                    className="ob-task-title"
+                  />
 
-      {/* Resumo + botão de aprovação */}
-      <div className="space-y-3">
-        <p className="text-muted-foreground text-sm">
-          {includedEntries.length} tarefa{includedEntries.length !== 1 ? "s" : ""} selecionada{includedEntries.length !== 1 ? "s" : ""}
-        </p>
+                  {/* Frequência */}
+                  <select
+                    value={frequencyType}
+                    disabled={!include}
+                    onChange={(e) =>
+                      updateTask(task.id, {
+                        frequency_type: e.target.value as FrequencyType,
+                      })
+                    }
+                    aria-label="Frequência"
+                    className="ob-task-freq"
+                  >
+                    {(Object.keys(FREQ_LABELS) as FrequencyType[]).map((f) => (
+                      <option key={f} value={f}>
+                        {FREQ_LABELS[f]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Campo oculto com JSON de todas as tarefas — sincronizado com taskStates */}
+        <input
+          type="hidden"
+          {...form.register("tasks")}
+          value={tasksJSON}
+          readOnly
+        />
+
         {noTasksSelected && (
-          <p className="text-destructive text-sm">
+          <p role="alert" className="field-error">
             Selecione ao menos uma tarefa para aprovar.
           </p>
         )}
+      </div>
+
+      <div className="ob-foot">
         <SubmitButton
           pending={pending}
           pendingLabel="Aprovando…"
           disabled={pending || noTasksSelected}
+          className="btn-block"
         >
           Aprovar rotina
         </SubmitButton>
