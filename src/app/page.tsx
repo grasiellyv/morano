@@ -28,7 +28,7 @@ export default function LandingPage() {
           alt=""
           width={900}
           height={1117}
-          priority
+          preload
           sizes="100vw"
           className="splash-img"
         />

@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element, @typescript-eslint/no-unused-vars
-  default: ({ priority, fill, ...props }: Record<string, unknown>) => <img {...props} />,
+  default: ({ preload, fill, ...props }: Record<string, unknown>) => <img {...props} />,
 }));
 
 import LandingPage from "./page";
