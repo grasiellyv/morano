@@ -44,8 +44,9 @@ describe("EventChip", () => {
   });
 
   it("nenhum elemento tem style inline com cor", () => {
-    const { container } = render(<EventChip event={base} showKindTag />);
+    const { container, unmount } = render(<EventChip event={base} showKindTag />);
     expect(container.querySelector("[style]")).toBeNull();
+    unmount();
     const c = render(<EventChip event={base} compact />);
     expect(c.container.querySelector("[style]")).toBeNull();
   });
