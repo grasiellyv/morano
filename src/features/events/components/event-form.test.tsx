@@ -111,3 +111,74 @@ describe("EventForm — itens de compras", () => {
     await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
   });
 });
+
+describe("EventForm — design system (Etapa 2b)", () => {
+  it("tipo: grupo com 4 botões, aria-pressed e campo oculto", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<EventForm mode="create" createAction={noop} />);
+    const group = screen.getByRole("group", { name: "Tipo" });
+    const buttons = Array.from(group.querySelectorAll("button"));
+    expect(buttons.map((b) => b.textContent)).toEqual(["Aniversário", "Festa", "Compromisso", "Outros"]);
+    for (const b of buttons) {
+      expect(b).toHaveAttribute("type", "button");
+      expect(b).toHaveAttribute("aria-pressed");
+    }
+    const hidden = () => container.querySelector<HTMLInputElement>('input[name="event_type"]')!;
+    expect(screen.getByRole("button", { name: "Outros" })).toHaveAttribute("aria-pressed", "true");
+    expect(hidden().value).toBe("outros");
+    await user.click(screen.getByRole("button", { name: "Festa" }));
+    expect(screen.getByRole("button", { name: "Festa" })).toHaveAttribute("aria-pressed", "true");
+    expect(hidden().value).toBe("jantar");
+  });
+
+  it("edição com consulta_medica abre com Compromisso selecionado", () => {
+    render(
+      <EventForm
+        mode="edit"
+        initialValues={{ ...event, event_type: "consulta_medica" }}
+        updateAction={noop}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Compromisso" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("rótulos resolvem e usam as classes do design system (sem utilitários do Tailwind)", () => {
+    render(<EventForm mode="create" createAction={noop} />);
+    for (const name of ["Nome", "Data de início", "Hora de início", "Hora de fim"]) {
+      expect(screen.getByLabelText(new RegExp(`^${name}`))).toHaveClass("field-input");
+    }
+    expect(screen.getByLabelText(/Data de fim/)).toHaveClass("field-input");
+    expect(screen.getByLabelText(/Descrição/)).toHaveClass("field-input");
+    const label = screen.getByText("Nome", { selector: "label" });
+    expect(label).toHaveClass("field-label");
+    expect(label.className).not.toMatch(/text-sm|font-medium|leading-none/);
+  });
+
+  it("erro de campo usa field-error e liga o input via aria-describedby", async () => {
+    const user = userEvent.setup();
+    const failing = async () => ({ status: "error" as const, fieldErrors: { title: "Título obrigatório" } });
+    render(<EventForm mode="create" createAction={failing} initialValues={{ start_date: "2026-12-01" }} />);
+    await user.type(screen.getByLabelText("Nome"), "x");
+    await user.click(screen.getByRole("button", { name: "Criar evento" }));
+    const err = await screen.findByText("Título obrigatório");
+    expect(err).toHaveClass("field-error");
+    const input = screen.getByLabelText("Nome");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", err.id);
+  });
+
+  it("botões do rodapé usam as classes do sistema", () => {
+    render(<EventForm mode="edit" initialValues={event} updateAction={noop} deleteAction={noop} />);
+    const save = screen.getByRole("button", { name: "Salvar" });
+    expect(save).toHaveClass("btn", "btn-dark");
+    expect(save).toHaveAttribute("form", "event-main-form");
+    expect(screen.getByRole("button", { name: "Excluir" })).toHaveClass("btn-destructive");
+  });
+
+  it("botão de criar é btn-dark", () => {
+    render(<EventForm mode="create" createAction={noop} />);
+    const b = screen.getByRole("button", { name: "Criar evento" });
+    expect(b).toHaveClass("btn", "btn-dark");
+    expect(b).toHaveAttribute("form", "event-main-form");
+  });
+});
