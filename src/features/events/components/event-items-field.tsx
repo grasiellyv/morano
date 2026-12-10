@@ -14,9 +14,6 @@ import { MAX_EVENT_ITEMS, type EventItemInput, type LinkedEventItem } from "@/fe
 
 const UNITS: ShoppingUnit[] = ["un", "kg", "g", "l", "ml", "pacote", "caixa"];
 
-const selectClass =
-  "h-9 rounded-lg border border-input bg-background px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
-
 const MAX_QUANTITY = 9999;
 const EMPTY_SOURCES: SuggestionSources = { categories: [], home: [] };
 
@@ -100,23 +97,23 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
   }
 
   return (
-    <section className="rounded-xl border border-border bg-secondary/50 p-3.5" aria-labelledby="event-items-title">
-      <h3 id="event-items-title" className="text-sm font-semibold">Itens / Compras necessárias</h3>
-      <p className="mb-3 text-xs text-muted-foreground">Entram na lista de compras quando você salvar o evento.</p>
+    <section className="flat ev-items" aria-labelledby="event-items-title">
+      <h3 id="event-items-title" className="ev-items-title">Itens / Compras necessárias</h3>
+      <p className="ev-items-hint">Entram na lista de compras quando você salvar o evento.</p>
 
       <input type="hidden" name="items" value={JSON.stringify(effective)} />
 
       {visibleLinked.length > 0 ? (
-        <div className="mb-3">
-          <p className="mb-1 text-xs font-semibold text-foreground">Já na lista</p>
-          <ul className="space-y-1">
+        <div className="ev-linked-block">
+          <p className="ev-items-subtitle">Já na lista</p>
+          <ul className="ev-linked">
             {visibleLinked.map((l) => (
-              <li key={l.id} className="flex items-center gap-2 text-[13px]">
-                <CalendarDays size={13} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">
+              <li key={l.id} className="ev-linked-row">
+                <CalendarDays size={13} strokeWidth={1.75} aria-hidden className="ev-linked-icon" />
+                <span className="ev-linked-text">
                   {l.name} · {l.quantity} {l.unit}
                 </span>
-                {l.is_purchased ? <span className="text-xs text-muted-foreground">Comprado</span> : null}
+                {l.is_purchased ? <span className="ev-linked-done">Comprado</span> : null}
                 {!l.is_purchased && removeAction ? (
                   <ConfirmDialog
                     trigger={
@@ -124,7 +121,7 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
                         type="button"
                         disabled={!canRemove}
                         aria-label={`Remover ${l.name} da lista de compras`}
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-40"
+                        className="ev-rm"
                       >
                         <X size={14} strokeWidth={1.75} aria-hidden />
                       </button>
@@ -140,30 +137,30 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
             ))}
           </ul>
           {hasRemovable && !canRemove ? (
-            <p className="mt-1 text-xs text-muted-foreground">Sem permissão para Compras.</p>
+            <p className="ev-items-note">Sem permissão para Compras.</p>
           ) : null}
           {removeError ? (
-            <p role="alert" className="mt-1 text-xs text-destructive">{removeError}</p>
+            <p role="alert" className="field-error ev-items-err">{removeError}</p>
           ) : null}
-          <Link href="/compras" className="mt-1 inline-block text-xs font-semibold text-add-ink underline-offset-4 hover:underline">
+          <Link href="/compras" className="link ev-linked-link">
             Ver na lista de compras
           </Link>
         </div>
       ) : null}
 
       {items.length > 0 ? (
-        <ul className="mb-3 flex flex-wrap gap-1.5">
+        <ul className="ev-items-list">
           {items.map((i) => (
             <li
               key={`${normalizeName(i.name)}|${i.unit}`}
-              className="inline-flex items-center gap-1 rounded-[10px] border border-border bg-card py-1 pl-2.5 pr-1 text-[13px]"
+              className="ev-item"
             >
-              <span>{`${i.name} · ${i.quantity} ${i.unit}`}</span>
+              <span className="ev-item-text">{`${i.name} · ${i.quantity} ${i.unit}`}</span>
               <button
                 type="button"
                 aria-label={`Remover ${i.name}`}
                 onClick={() => setItems((prev) => prev.filter((p) => p !== i))}
-                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="ev-rm"
               >
                 <X size={14} strokeWidth={1.75} aria-hidden />
               </button>
@@ -172,14 +169,14 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
         </ul>
       ) : null}
 
-      {full ? <p className="mb-2 text-xs text-muted-foreground">No máximo {MAX_EVENT_ITEMS} itens por evento.</p> : null}
+      {full ? <p className="ev-items-note">No máximo {MAX_EVENT_ITEMS} itens por evento.</p> : null}
       {quantityError || error ? (
-        <p role="alert" className="mb-2 text-xs text-destructive">{quantityError ?? error}</p>
+        <p role="alert" className="field-error ev-items-err">{quantityError ?? error}</p>
       ) : null}
 
       {/* Enter adiciona o item (em vez de enviar o formulário do evento). */}
       <div
-        className="flex flex-wrap items-start gap-2"
+        className="ev-add"
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.defaultPrevented && e.target instanceof HTMLInputElement) {
             e.preventDefault();
@@ -187,7 +184,7 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
           }
         }}
       >
-        <div className="min-w-[160px] flex-1">
+        <div className="ev-add-product">
           <ProductAutocomplete
             name="item-rascunho"
             value={name}
@@ -202,8 +199,6 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
               "aria-label": "Produto do evento",
               disabled: full,
               maxLength: 120,
-              className: "w-full text-sm",
-              style: { height: 40 },
             }}
           />
         </div>
@@ -219,15 +214,13 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
           }}
           disabled={full}
           aria-label="Quantidade do item"
-          className="w-20"
-          style={{ height: 40 }}
+          className="ev-add-qty"
         />
         <select
           value={unit}
           onChange={(e) => setUnit(e.target.value as ShoppingUnit)}
           disabled={full}
-          className={selectClass}
-          style={{ height: 40 }}
+          className="field-input ev-add-unit"
           aria-label="Unidade do item"
         >
           {UNITS.map((u) => (
@@ -239,8 +232,7 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
           onClick={addDraft}
           disabled={full}
           aria-label="Adicionar item"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-add px-3.5 font-semibold text-add-foreground hover:bg-add-hover focus-visible:outline-2 disabled:opacity-60"
-          style={{ height: 40, fontSize: 13.5 }}
+          className="btn btn-line ev-add-btn"
         >
           <Plus size={16} strokeWidth={1.75} aria-hidden />
           Adicionar

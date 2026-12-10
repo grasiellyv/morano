@@ -7,74 +7,17 @@ import {
   type FormState,
   initialFormState,
 } from "@/features/auth/form-state";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { toast } from "sonner";
 import { EventItemsField } from "@/features/events/components/event-items-field";
 import { pendingCountText, type LinkedEventItem } from "@/features/events/event-items";
 
-// 4 visual tiles mapping to DB event_type values
-const EVENT_TILES: Array<{
-  value: Event["event_type"];
-  label: string;
-  iconBg: string;
-  iconColor: string;
-  activeBg: string;
-  activeBorder: string;
-  icon: React.ReactNode;
-}> = [
-  {
-    value: "aniversario",
-    label: "Aniversário",
-    iconBg: "#FFFAF4",
-    iconColor: "#C25B6E",
-    activeBg: "#F3D2D8",
-    activeBorder: "#C25B6E",
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M5 20v-7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v7M3 20h18M5 16c2 1.5 3.5 1.5 5 0s3.5-1.5 5 0 3 1 4 0M12 12V9M12 7c-.8 0-1.2-.8-1.2-1.5S12 3.5 12 3.5s1.2 1.3 1.2 2S12.8 7 12 7z"/>
-      </svg>
-    ),
-  },
-  {
-    value: "jantar",
-    label: "Festa",
-    iconBg: "#F6DDB9",
-    iconColor: "#2A1B12",
-    activeBg: "#FDF3E0",
-    activeBorder: "#D98A2B",
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 3c-3 0-5 2.5-5 5.5S9 14 12 14s5-2.5 5-5.5S15 3 12 3zM12 14v2.5M10.5 17.5h3M12 17.5V21"/>
-      </svg>
-    ),
-  },
-  {
-    value: "visita",
-    label: "Compromisso",
-    iconBg: "#D5DEEA",
-    iconColor: "#2A1B12",
-    activeBg: "#E8EFF6",
-    activeBorder: "#4F6D93",
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9.5 15l2 2 3.5-3.5"/>
-      </svg>
-    ),
-  },
-  {
-    value: "outros",
-    label: "Outros",
-    iconBg: "#F5E4D2",
-    iconColor: "#2A1B12",
-    activeBg: "#F5E4D2",
-    activeBorder: "#725E4F",
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>
-      </svg>
-    ),
-  },
+// 4 tipos que mapeiam para valores de event_type no banco
+const EVENT_TYPES: Array<{ value: Event["event_type"]; label: string }> = [
+  { value: "aniversario", label: "Aniversário" },
+  { value: "jantar", label: "Festa" },
+  { value: "visita", label: "Compromisso" },
+  { value: "outros", label: "Outros" },
 ];
 
 // Map any existing event_type to the closest tile value
@@ -86,9 +29,6 @@ function normalizeType(t: Event["event_type"] | undefined): Event["event_type"] 
   if (t === "manutencao") return "outros";
   return "outros";
 }
-
-const inputClass =
-  "w-full border border-border rounded-md px-3 py-2 text-sm bg-background";
 
 type Props = {
   mode: "create" | "edit";
@@ -164,12 +104,23 @@ export function EventForm({
     if (deleteState.status === "success") onSuccess?.();
   }, [deleteState.status, onSuccess]);
 
+  const errorProps = (field: string) =>
+    state.fieldErrors?.[field]
+      ? { "aria-invalid": true as const, "aria-describedby": `${field}-erro` }
+      : {};
+  const fieldError = (field: string) =>
+    state.fieldErrors?.[field] ? (
+      <p id={`${field}-erro`} className="field-error">
+        {state.fieldErrors[field]}
+      </p>
+    ) : null;
+
   return (
     <>
       <form
         id="event-main-form"
         action={dispatch}
-        className="space-y-4"
+        className="ev-form"
         onSubmit={(e) => {
           if (submittingRef.current) e.preventDefault();
           else submittingRef.current = true;
@@ -179,63 +130,29 @@ export function EventForm({
           <input type="hidden" name="id" value={initialValues.id} />
         ) : null}
 
-        {/* Type tiles */}
-        <div>
-          <p className="text-xs font-medium mb-1.5" style={{ color: "var(--muted-foreground)" }}>
+        <div className="field">
+          <p id="event-type-label" className="field-label">
             Tipo
           </p>
           <input type="hidden" name="event_type" value={selectedType} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-            {EVENT_TILES.map((tile) => {
-              const active = selectedType === tile.value;
-              return (
-                <button
-                  key={tile.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedType(tile.value)}
-                  style={{
-                    height: 76,
-                    borderRadius: 14,
-                    background: active ? tile.activeBg : "var(--card)",
-                    border: active ? `1.5px solid ${tile.activeBorder}` : "1px solid var(--border)",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 7,
-                    color: "var(--foreground)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 34, height: 34, borderRadius: 17,
-                      background: tile.iconBg,
-                      color: tile.iconColor,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {tile.icon}
-                  </span>
-                  <span style={{ fontSize: 11.5, fontWeight: active ? 600 : 500 }}>
-                    {tile.label}
-                  </span>
-                </button>
-              );
-            })}
+          <div role="group" aria-labelledby="event-type-label" className="ev-types">
+            {EVENT_TYPES.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                className="ev-type"
+                aria-pressed={selectedType === t.value}
+                onClick={() => setSelectedType(t.value)}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
-          {state.fieldErrors?.event_type ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.event_type}
-            </p>
-          ) : null}
+          {fieldError("event_type")}
         </div>
 
-        <div>
-          <label htmlFor="event-title" className="block text-sm font-medium mb-1">
+        <div className="field">
+          <label htmlFor="event-title" className="field-label">
             Nome
           </label>
           <input
@@ -244,101 +161,73 @@ export function EventForm({
             type="text"
             required
             defaultValue={initialValues?.title ?? ""}
-            className={inputClass}
+            className="field-input"
+            {...errorProps("title")}
           />
-          {state.fieldErrors?.title ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.title}
-            </p>
-          ) : null}
+          {fieldError("title")}
         </div>
 
-        <div>
-          <label
-            htmlFor="event-start-date"
-            className="block text-sm font-medium mb-1"
-          >
-            Data de início
-          </label>
-          <input
-            id="event-start-date"
-            name="start_date"
-            type="date"
-            required
-            defaultValue={initialValues?.start_date ?? ""}
-            className={inputClass}
-          />
-          {state.fieldErrors?.start_date ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.start_date}
-            </p>
-          ) : null}
+        <div className="ev-pair">
+          <div className="field">
+            <label htmlFor="event-start-date" className="field-label">
+              Data de início
+            </label>
+            <input
+              id="event-start-date"
+              name="start_date"
+              type="date"
+              required
+              defaultValue={initialValues?.start_date ?? ""}
+              className="field-input"
+              {...errorProps("start_date")}
+            />
+            {fieldError("start_date")}
+          </div>
+          <div className="field">
+            <label htmlFor="event-start-time" className="field-label">
+              Hora de início <span className="tiny">(opcional)</span>
+            </label>
+            <input
+              id="event-start-time"
+              name="start_time"
+              type="time"
+              defaultValue={formatTime(initialValues?.start_time) ?? ""}
+              className="field-input"
+              {...errorProps("start_time")}
+            />
+            {fieldError("start_time")}
+          </div>
         </div>
 
-        <div>
-          <label
-            htmlFor="event-end-date"
-            className="block text-sm font-medium mb-1"
-          >
-            Data de fim{" "}
-            <span className="text-muted-foreground">(opcional)</span>
-          </label>
-          <input
-            id="event-end-date"
-            name="end_date"
-            type="date"
-            defaultValue={initialValues?.end_date ?? ""}
-            className={inputClass}
-          />
-          {state.fieldErrors?.end_date ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.end_date}
-            </p>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            htmlFor="event-start-time"
-            className="block text-sm font-medium mb-1"
-          >
-            Hora de início{" "}
-            <span className="text-muted-foreground">(opcional)</span>
-          </label>
-          <input
-            id="event-start-time"
-            name="start_time"
-            type="time"
-            defaultValue={formatTime(initialValues?.start_time) ?? ""}
-            className={inputClass}
-          />
-          {state.fieldErrors?.start_time ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.start_time}
-            </p>
-          ) : null}
-        </div>
-
-        <div>
-          <label
-            htmlFor="event-end-time"
-            className="block text-sm font-medium mb-1"
-          >
-            Hora de fim{" "}
-            <span className="text-muted-foreground">(opcional)</span>
-          </label>
-          <input
-            id="event-end-time"
-            name="end_time"
-            type="time"
-            defaultValue={formatTime(initialValues?.end_time) ?? ""}
-            className={inputClass}
-          />
-          {state.fieldErrors?.end_time ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.end_time}
-            </p>
-          ) : null}
+        <div className="ev-pair">
+          <div className="field">
+            <label htmlFor="event-end-date" className="field-label">
+              Data de fim <span className="tiny">(opcional)</span>
+            </label>
+            <input
+              id="event-end-date"
+              name="end_date"
+              type="date"
+              defaultValue={initialValues?.end_date ?? ""}
+              className="field-input"
+              {...errorProps("end_date")}
+            />
+            {fieldError("end_date")}
+          </div>
+          <div className="field">
+            <label htmlFor="event-end-time" className="field-label">
+              Hora de fim <span className="tiny">(opcional)</span>
+            </label>
+            <input
+              id="event-end-time"
+              name="end_time"
+              type="time"
+              defaultValue={formatTime(initialValues?.end_time) ?? ""}
+              className="field-input"
+              {...errorProps("end_time")}
+            />
+            {fieldError("end_time")}
+          </div>
         </div>
 
         {canAddItems ? (
@@ -350,52 +239,43 @@ export function EventForm({
           />
         ) : null}
 
-        <div>
-          <label
-            htmlFor="event-description"
-            className="block text-sm font-medium mb-1"
-          >
-            Descrição{" "}
-            <span className="text-muted-foreground">(opcional)</span>
+        <div className="field">
+          <label htmlFor="event-description" className="field-label">
+            Descrição <span className="tiny">(opcional)</span>
           </label>
           <textarea
             id="event-description"
             name="description"
             rows={3}
             defaultValue={initialValues?.description ?? ""}
-            className={`${inputClass} resize-none`}
+            className="field-input"
+            {...errorProps("description")}
           />
-          {state.fieldErrors?.description ? (
-            <p className="text-xs text-destructive mt-1">
-              {state.fieldErrors.description}
-            </p>
-          ) : null}
+          {fieldError("description")}
         </div>
 
         {state.message ? (
-          <p
-            className={`text-sm ${
-              state.status === "error"
-                ? "text-destructive"
-                : "text-muted-foreground"
-            }`}
-          >
+          <p className={state.status === "error" ? "field-error" : "tiny"}>
             {state.message}
           </p>
         ) : null}
       </form>
 
       {deleteState.message && deleteState.status === "error" ? (
-        <p className="mt-2 text-xs text-destructive">{deleteState.message}</p>
+        <p className="field-error ev-delete-error">{deleteState.message}</p>
       ) : null}
 
-      <div className="flex gap-2 justify-between mt-4">
+      <div className="ev-foot">
         {mode === "edit" && initialValues?.id ? (
           <ConfirmDialog
             trigger={
-              <Button type="button" variant="destructive" size="sm" disabled={pending || deletePending}>
+              <button
+                type="button"
+                className="btn btn-sm btn-destructive"
+                disabled={pending || deletePending}
+              >
                 Excluir
-              </Button>
+              </button>
             }
             title="Excluir evento"
             description={[
@@ -411,16 +291,14 @@ export function EventForm({
             }}
           />
         ) : null}
-        <Button
+        <button
           type="submit"
           form="event-main-form"
-          size="sm"
-          variant={mode === "create" ? "add" : "default"}
-          className="ml-auto"
+          className="btn btn-sm btn-dark ev-submit"
           disabled={pending || deletePending}
         >
           {pending ? "Salvando…" : mode === "create" ? "Criar evento" : "Salvar"}
-        </Button>
+        </button>
       </div>
     </>
   );
