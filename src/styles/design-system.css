@@ -286,6 +286,20 @@ strong{font-weight:650}
 .splash-login a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 @layer components {
+  /* Onboarding passos (Etapa 2a) */
+  .ob-logo{padding-top:18px;display:flex}
+  .ob-form{display:flex;flex-direction:column;flex:1;min-width:0}
+  .ob-body{flex:1;display:flex;flex-direction:column;gap:16px;padding-bottom:16px}
+  .ob-head{margin:22px 0 4px;display:flex;flex-direction:column;gap:8px}
+  .ob-choice{display:block;width:100%;min-height:44px;text-align:left;padding:16px;border-radius:var(--r-l);background:var(--surface);color:var(--ink);border:1px solid var(--line);cursor:pointer;font:inherit}
+  .ob-choice[aria-pressed="true"]{border:1.5px solid var(--ink);padding:15.5px}
+  .ob-choice:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
+  .ob-choice-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .ob-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex-shrink:0;color:transparent}
+  .ob-choice[aria-pressed="true"] .ob-radio{border-color:var(--ink);background:var(--ink);color:#fff}
+}
+
+@layer components {
   /* Auth (Etapa 2a) */
   .auth-page{min-height:100dvh;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:clamp(40px,9vh,72px) 24px 40px}
   .auth-col{width:100%;max-width:420px}

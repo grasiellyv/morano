@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useActionState, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,8 +10,7 @@ import { ROUTINE_LEVELS, type RoutineLevel } from "@/features/onboarding/catalog
 import { initialFormState } from "@/features/auth/form-state";
 import { useValidatedSubmit } from "@/features/auth/components/use-validated-submit";
 import { FormFeedback, SubmitButton } from "@/features/auth/components/form-parts";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { OnboardingStepper } from "@/features/onboarding/components/onboarding-stepper";
 
 const clientSchema = z.object({
   routine_level: z.enum(ROUTINE_LEVELS),
@@ -21,7 +20,11 @@ type ClientFormValues = z.infer<typeof clientSchema>;
 
 function FieldError({ msg }: { msg: string | undefined }) {
   if (!msg) return null;
-  return <p className="text-destructive text-sm">{msg}</p>;
+  return (
+    <p role="alert" className="field-error">
+      {msg}
+    </p>
+  );
 }
 
 const LEVEL_CARDS: Array<{
@@ -68,61 +71,63 @@ export function RotinaForm() {
       action={formAction}
       onSubmit={onSubmit}
       noValidate
-      className="space-y-6"
+      className="ob-form"
     >
-      {/* Cabeçalho com indicador de progresso */}
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-sm font-medium">Passo 3 de 4</p>
-        <h1 className="font-heading text-2xl font-semibold">Sua rotina</h1>
-        <p className="text-muted-foreground text-sm">
-          Escolha a intensidade da sua rotina de limpeza.
-        </p>
-      </div>
-
-      <FormFeedback state={state} />
-
-      {/* Seletor de intensidade — hidden input sincronizado com RHF */}
-      <div className="space-y-2">
-        <Label>Intensidade da rotina</Label>
-        {/* Input oculto serializado no FormData */}
-        <input
-          type="hidden"
-          name="routine_level"
-          value={selectedLevel}
-          readOnly
-        />
-        <div className="grid gap-3">
-          {LEVEL_CARDS.map((card) => (
-            <button
-              key={card.value}
-              type="button"
-              onClick={() => {
-                setSelectedLevel(card.value);
-                void form.setValue("routine_level", card.value, {
-                  shouldValidate: true,
-                });
-              }}
-              className={cn(
-                "flex flex-col items-start rounded-lg border px-4 py-3 text-left transition-colors",
-                selectedLevel === card.value
-                  ? "border-primary bg-primary/5 ring-1 ring-primary"
-                  : "border-border hover:border-primary/50 hover:bg-muted/40",
-              )}
-            >
-              <span className="text-sm font-semibold">{card.label}</span>
-              <span className="text-muted-foreground text-xs">{card.description}</span>
-            </button>
-          ))}
+      <div className="ob-body">
+        <div>
+          <OnboardingStepper step={3} />
+          <div className="ob-head">
+            <h1 className="h1">Sua rotina</h1>
+            <p className="small">Escolha a intensidade da sua rotina de limpeza.</p>
+          </div>
         </div>
-        <FieldError
-          msg={errors.routine_level?.message ?? serverErrors?.routine_level}
-        />
+
+        <FormFeedback state={state} />
+
+        {/* Seletor de intensidade — hidden input sincronizado com RHF */}
+        <div role="group" aria-labelledby="routine-level-label" className="field">
+          <p id="routine-level-label" className="field-label text-[11.5px] leading-[1.2] font-semibold">
+            Intensidade da rotina
+          </p>
+          {/* Input oculto serializado no FormData */}
+          <input type="hidden" name="routine_level" value={selectedLevel} readOnly />
+          <div className="grid gap-[10px]">
+            {LEVEL_CARDS.map((card) => {
+              const selected = selectedLevel === card.value;
+              return (
+                <button
+                  key={card.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setSelectedLevel(card.value);
+                    void form.setValue("routine_level", card.value, {
+                      shouldValidate: true,
+                    });
+                  }}
+                  className="ob-choice"
+                >
+                  <span className="ob-choice-top">
+                    <span className="h3">{card.label}</span>
+                    <span className="ob-radio" aria-hidden>
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                  </span>
+                  <span className="small block">{card.description}</span>
+                </button>
+              );
+            })}
+          </div>
+          <FieldError msg={errors.routine_level?.message ?? serverErrors?.routine_level} />
+        </div>
       </div>
 
-      <SubmitButton pending={pending} pendingLabel="Calculando…">
-        Ver sugestões
-        <ArrowRight aria-hidden />
-      </SubmitButton>
+      <div className="ob-foot">
+        <SubmitButton pending={pending} pendingLabel="Calculando…">
+          Ver sugestões
+          <ArrowRight aria-hidden />
+        </SubmitButton>
+      </div>
     </form>
   );
 }
