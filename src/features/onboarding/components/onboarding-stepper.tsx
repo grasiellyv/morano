@@ -7,6 +7,7 @@ export function OnboardingStepper({ step }: { step: Step }) {
       aria-valuemin={1}
       aria-valuemax={4}
       aria-valuenow={step}
+      aria-valuetext={`Passo ${step} de 4`}
       aria-label={`Passo ${step} de 4`}
       className="ob-stepper"
     >

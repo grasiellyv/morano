@@ -33,7 +33,7 @@ export function Field({ label, registration, error, hint, id, ...props }: FieldP
         {...registration}
       />
       {hint ? (
-        <p id={hintId} className="tiny">
+        <p id={hintId} className="tiny text-[color:var(--ink-2)]">
           {hint}
         </p>
       ) : null}

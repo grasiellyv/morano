@@ -52,7 +52,7 @@ describe("TaskReviewList", () => {
     const btn = screen.getByRole("button", { name: "Aprovar rotina" });
     expect(btn.parentElement?.className).toContain("ob-foot");
     expect(btn.className).toContain("btn-dark");
-    expect(btn.className).toContain("btn-block");
+    expect(btn.className).toContain("w-full");
   });
 
   it("campos usam as classes do design system (sobrepõem utilitários)", () => {

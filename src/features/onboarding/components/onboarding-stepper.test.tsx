@@ -13,6 +13,7 @@ describe("OnboardingStepper", () => {
     render(<OnboardingStepper step={2} />);
     const bar = screen.getByRole("progressbar", { name: "Passo 2 de 4" });
     expect(bar).toHaveAttribute("aria-valuenow", "2");
+    expect(bar).toHaveAttribute("aria-valuetext", "Passo 2 de 4");
     expect(bar).toHaveAttribute("aria-valuemin", "1");
     expect(bar).toHaveAttribute("aria-valuemax", "4");
   });

@@ -214,7 +214,6 @@ export function TaskReviewList({ tasks, formAction }: Props) {
           pending={pending}
           pendingLabel="Aprovando…"
           disabled={pending || noTasksSelected}
-          className="btn-block"
         >
           Aprovar rotina
         </SubmitButton>

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 /** Tela de boas-vindas (splash). */
 export default function LandingPage() {
   return (
-    <main className="ob-page splash">
+    <main className="ob-page">
       <div className="splash-copy">
         <Logo size="lg" className="splash-logo" />
         <h1 className="display splash-title">
