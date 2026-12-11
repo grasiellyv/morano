@@ -627,45 +627,114 @@ export type Database = {
           },
         ];
       };
+      maintenance_events: {
+        Row: {
+          actor_id: string | null;
+          created_at: string;
+          detail: string | null;
+          home_id: string;
+          id: string;
+          item_id: string;
+          type: Database["public"]["Enums"]["maintenance_event_type"];
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string;
+          detail?: string | null;
+          home_id: string;
+          id?: string;
+          item_id: string;
+          type: Database["public"]["Enums"]["maintenance_event_type"];
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string;
+          detail?: string | null;
+          home_id?: string;
+          id?: string;
+          item_id?: string;
+          type?: Database["public"]["Enums"]["maintenance_event_type"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_events_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_events_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_events_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "maintenance_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       maintenance_items: {
         Row: {
+          assigned_to: string | null;
           created_at: string;
           created_by: string | null;
           description: string | null;
           home_id: string;
           id: string;
           notes: string | null;
+          priority: Database["public"]["Enums"]["maintenance_priority"];
           resolved_at: string | null;
           room_id: string | null;
           status: Database["public"]["Enums"]["maintenance_item_status"];
           title: string;
+          type: Database["public"]["Enums"]["maintenance_type"];
         };
         ComputedFields: never;
         Insert: {
+          assigned_to?: string | null;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
           home_id: string;
           id?: string;
           notes?: string | null;
+          priority?: Database["public"]["Enums"]["maintenance_priority"];
           resolved_at?: string | null;
           room_id?: string | null;
           status?: Database["public"]["Enums"]["maintenance_item_status"];
           title: string;
+          type?: Database["public"]["Enums"]["maintenance_type"];
         };
         Update: {
+          assigned_to?: string | null;
           created_at?: string;
           created_by?: string | null;
           description?: string | null;
           home_id?: string;
           id?: string;
           notes?: string | null;
+          priority?: Database["public"]["Enums"]["maintenance_priority"];
           resolved_at?: string | null;
           room_id?: string | null;
           status?: Database["public"]["Enums"]["maintenance_item_status"];
           title?: string;
+          type?: Database["public"]["Enums"]["maintenance_type"];
         };
         Relationships: [
+          {
+            foreignKeyName: "maintenance_items_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "maintenance_items_created_by_fkey";
             columns: ["created_by"];
@@ -1335,6 +1404,7 @@ export type Database = {
           home_id: string;
           id: string;
           is_purchased: boolean;
+          maintenance_item_id: string | null;
           mission: string | null;
           name: string;
           notes: string | null;
@@ -1355,6 +1425,7 @@ export type Database = {
           home_id: string;
           id?: string;
           is_purchased?: boolean;
+          maintenance_item_id?: string | null;
           mission?: string | null;
           name: string;
           notes?: string | null;
@@ -1374,6 +1445,7 @@ export type Database = {
           home_id?: string;
           id?: string;
           is_purchased?: boolean;
+          maintenance_item_id?: string | null;
           mission?: string | null;
           name?: string;
           notes?: string | null;
@@ -1412,6 +1484,13 @@ export type Database = {
             columns: ["home_id"];
             isOneToOne: false;
             referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shopping_items_maintenance_item_id_fkey";
+            columns: ["maintenance_item_id"];
+            isOneToOne: false;
+            referencedRelation: "maintenance_items";
             referencedColumns: ["id"];
           },
           {
@@ -1971,6 +2050,7 @@ export type Database = {
           p_category_id: string;
           p_event_id?: string;
           p_home_id: string;
+          p_maintenance_item_id?: string;
           p_mission: string;
           p_name: string;
           p_notes: string;
@@ -2153,8 +2233,17 @@ export type Database = {
       invite_status: "pending" | "accepted" | "revoked" | "expired";
       issue_event_type: "created" | "status_changed" | "note" | "maintenance_linked";
       issue_status: "open" | "in_progress" | "resolved";
+      maintenance_event_type: "created" | "assigned" | "unassigned" | "status_changed" | "note_added";
       maintenance_item_status: "pendente" | "em_andamento" | "concluido" | "cancelado";
+      maintenance_priority: "baixa" | "media" | "alta";
       maintenance_status: "scheduled" | "completed" | "cancelled";
+      maintenance_type:
+        | "hidraulica"
+        | "eletrica"
+        | "climatizacao"
+        | "estrutura"
+        | "eletrodomesticos"
+        | "outros";
       notification_type:
         | "shopping_item_added"
         | "shopping_item_purchased"
