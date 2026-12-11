@@ -11,6 +11,7 @@ import {
   reopenMaintenanceItem,
   deleteMaintenanceItem,
 } from "@/features/manutencao/actions";
+import { MAINTENANCE_PRIORITY_LABEL } from "@/features/manutencao/labels";
 import { initialFormState, type FormState } from "@/features/auth/form-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,14 @@ const STATUS_BADGE_STYLE: Record<MaintenanceItem["status"], React.CSSProperties>
   em_andamento:{ borderRadius: 20, background: "#D5DEEA",        color: "#2C4A6E",         padding: "2px 10px", fontSize: 12, fontWeight: 500 },
   concluido:   { borderRadius: 20, background: "#E0EADB",        color: "#2C5633",         padding: "2px 10px", fontSize: 12, fontWeight: 500 },
   cancelado:   { borderRadius: 20, background: "var(--secondary)", color: "var(--muted-foreground)", padding: "2px 10px", fontSize: 12, fontWeight: 500 },
+};
+
+// Badge de prioridade: alta usa o token de destaque "destructive" (severidade),
+// média/baixa reaproveitam os tokens neutros já usados no badge "cancelado" acima.
+const PRIORITY_BADGE_STYLE: Record<MaintenanceItem["priority"], React.CSSProperties> = {
+  alta:  { borderRadius: 20, background: "var(--destructive)", color: "var(--primary-foreground)", padding: "2px 10px", fontSize: 12, fontWeight: 500 },
+  media: { borderRadius: 20, background: "var(--secondary)",   color: "var(--muted-foreground)",   padding: "2px 10px", fontSize: 12, fontWeight: 500 },
+  baixa: { borderRadius: 20, background: "var(--secondary)",   color: "var(--muted-foreground)",   padding: "2px 10px", fontSize: 12, fontWeight: 500 },
 };
 
 type Props = {
@@ -174,15 +183,21 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
         padding: "14px 16px",
       }}
     >
-        {/* Header: title + badge */}
+        {/* Header: title + badges */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="font-medium leading-snug text-foreground">{item.title}</p>
             {item.room ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{item.room.name}</p>
             ) : null}
+            {item.assigned_name ? (
+              <p className="mt-0.5 text-xs text-muted-foreground">Responsável: {item.assigned_name}</p>
+            ) : null}
           </div>
-          <span style={STATUS_BADGE_STYLE[item.status]}>{STATUS_LABELS[item.status]}</span>
+          <div className="flex flex-shrink-0 items-center gap-1.5">
+            <span style={PRIORITY_BADGE_STYLE[item.priority]}>{MAINTENANCE_PRIORITY_LABEL[item.priority]}</span>
+            <span style={STATUS_BADGE_STYLE[item.status]}>{STATUS_LABELS[item.status]}</span>
+          </div>
         </div>
 
         {/* Description */}
