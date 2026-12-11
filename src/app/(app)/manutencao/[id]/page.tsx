@@ -56,23 +56,25 @@ export default async function Page({ params }: Props) {
   const homeId = profile?.current_home_id ?? null;
   if (!homeId) redirect("/onboarding");
 
-  const [{ data: item }, events, linkedItems, members] = await Promise.all([
+  // getMaintenanceEvents precisa de `members` para resolver actor_name (profiles RLS
+  // não deixa ler o nome de outro morador via embed), então members é buscado junto
+  // com item/linkedItems e getMaintenanceEvents roda depois.
+  const [{ data: item }, linkedItems, members] = await Promise.all([
     supabase
       .from("maintenance_items")
-      .select(
-        "id, title, description, status, priority, type, assigned_to, room:rooms(name), assigned:profiles!maintenance_items_assigned_to_fkey(full_name)",
-      )
+      .select("id, title, description, status, priority, type, assigned_to, room:rooms(name)")
       .eq("id", id)
       .eq("home_id", homeId)
       .maybeSingle(),
-    getMaintenanceEvents(supabase, id),
     getLinkedMaintenanceItems(supabase, id),
     getHomeMembers(supabase),
   ]);
 
   if (!item) notFound();
 
-  const assignedName = item.assigned?.full_name ?? null;
+  const events = await getMaintenanceEvents(supabase, id, members);
+
+  const assignedName = members.find((m) => m.user_id === item.assigned_to)?.full_name ?? null;
   const metaParts = [item.room?.name, MAINTENANCE_TYPE_LABEL[item.type]].filter(Boolean) as string[];
 
   return (

@@ -18,14 +18,17 @@ export default async function Page() {
     .eq("id", userId)
     .maybeSingle();
   const homeId = profile?.current_home_id ?? null;
-  const [items, roomsResult, members] = homeId
+  // getMaintenanceItems precisa de `members` para resolver assigned_name (profiles RLS
+  // não deixa ler o nome de outro morador via embed), então members é buscado antes;
+  // rooms continua em paralelo com ele.
+  const [roomsResult, members] = homeId
     ? await Promise.all([
-        getMaintenanceItems(supabase, homeId),
         supabase.from("rooms").select("id, name").eq("home_id", homeId),
         getHomeMembers(supabase),
       ])
-    : [[], { data: [] }, []];
+    : [{ data: [] }, []];
   const rooms = (roomsResult as { data: Array<{ id: string; name: string }> | null }).data ?? [];
+  const items = homeId ? await getMaintenanceItems(supabase, homeId, members) : [];
 
   return (
     <>

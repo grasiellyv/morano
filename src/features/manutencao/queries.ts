@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { MaintenanceType, MaintenanceEventType } from "@/features/manutencao/labels";
 import type { LinkedMaintenanceItem } from "@/features/manutencao/maintenance-items";
+import type { HomeMember } from "@/features/members/queries";
 
 export type MaintenanceItem = {
   id: string;
@@ -27,7 +28,8 @@ export type MaintenanceEventRow = {
   type: MaintenanceEventType;
   detail: string | null;
   created_at: string;
-  /** Nome completo (join em profiles); aplicar firstName na UI, não aqui. */
+  actor_id: string | null;
+  /** Nome completo (resolvido via getHomeMembers); aplicar firstName na UI, não aqui. */
   actor_name: string | null;
 };
 
@@ -41,11 +43,12 @@ const STATUS_ORDER: Record<MaintenanceItem["status"], number> = {
 export async function getMaintenanceItems(
   supabase: SupabaseClient<Database>,
   homeId: string,
+  members: HomeMember[] = [],
 ): Promise<MaintenanceItem[]> {
   const { data, error } = await supabase
     .from("maintenance_items")
     .select(
-      "id, room_id, title, description, notes, status, priority, type, created_by, created_at, resolved_at, assigned_to, room:rooms(name), assigned:profiles!maintenance_items_assigned_to_fkey(full_name)",
+      "id, room_id, title, description, notes, status, priority, type, created_by, created_at, resolved_at, assigned_to, room:rooms(name)",
     )
     .eq("home_id", homeId);
 
@@ -65,8 +68,12 @@ export async function getMaintenanceItems(
     resolved_at: string | null;
     assigned_to: string | null;
     room: { name: string } | null;
-    assigned: { full_name: string | null } | null;
   }[];
+
+  // profiles embeds voltam null para quem não é o próprio dono da linha (RLS
+  // profiles_select_own); o nome é resolvido aqui via get_home_members (já fetchado
+  // pelo chamador), não por join.
+  const nameByUserId = new Map(members.map((m) => [m.user_id, m.full_name]));
 
   const items: MaintenanceItem[] = rows.map((row) => ({
     id: row.id,
@@ -81,7 +88,7 @@ export async function getMaintenanceItems(
     created_at: row.created_at,
     resolved_at: row.resolved_at,
     assigned_to: row.assigned_to,
-    assigned_name: row.assigned?.full_name ?? null,
+    assigned_name: row.assigned_to ? nameByUserId.get(row.assigned_to) ?? null : null,
     room: row.room,
   }));
 
@@ -96,10 +103,11 @@ export async function getMaintenanceItems(
 export async function getMaintenanceEvents(
   supabase: SupabaseClient<Database>,
   itemId: string,
+  members: HomeMember[] = [],
 ): Promise<MaintenanceEventRow[]> {
   const { data, error } = await supabase
     .from("maintenance_events")
-    .select("id, type, detail, created_at, actor:profiles(full_name)")
+    .select("id, type, detail, created_at, actor_id")
     .eq("item_id", itemId)
     .order("created_at", { ascending: true });
 
@@ -110,15 +118,19 @@ export async function getMaintenanceEvents(
     type: MaintenanceEventType;
     detail: string | null;
     created_at: string;
-    actor: { full_name: string | null } | null;
+    actor_id: string | null;
   }[];
+
+  // Mesmo motivo do embed removido em getMaintenanceItems: resolve via get_home_members.
+  const nameByUserId = new Map(members.map((m) => [m.user_id, m.full_name]));
 
   return rows.map((row) => ({
     id: row.id,
     type: row.type,
     detail: row.detail,
     created_at: row.created_at,
-    actor_name: row.actor?.full_name ?? null,
+    actor_id: row.actor_id,
+    actor_name: row.actor_id ? nameByUserId.get(row.actor_id) ?? null : null,
   }));
 }
 
