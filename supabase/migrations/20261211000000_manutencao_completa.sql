@@ -67,12 +67,12 @@ grant select, insert on public.maintenance_events to authenticated;
 -- Backfill único: notes existentes viram um evento histórico note_added.
 -- idempotente via NOT EXISTS (não duplica se a migration for reaplicada).
 insert into public.maintenance_events (home_id, item_id, actor_id, type, detail, created_at)
-select mi.home_id, mi.id, null, 'note_added', mi.notes, mi.created_at
+select mi.home_id, mi.id, null, 'note_added', left(mi.notes, 2000), mi.created_at
 from public.maintenance_items mi
 where mi.notes is not null and btrim(mi.notes) <> ''
   and not exists (
     select 1 from public.maintenance_events me
-    where me.item_id = mi.id and me.type = 'note_added' and me.detail = mi.notes
+    where me.item_id = mi.id and me.type = 'note_added' and me.detail = left(mi.notes, 2000)
   );
 
 -- Vínculo com compras.
@@ -207,13 +207,13 @@ begin
           when event_id is not distinct from v_event
            and maintenance_item_id is not distinct from v_maintenance
           then event_id
-          else v_event
+          else null
         end,
         maintenance_item_id = case
           when event_id is not distinct from v_event
            and maintenance_item_id is not distinct from v_maintenance
           then maintenance_item_id
-          else v_maintenance
+          else null
         end
     where id = v_existing.id;
 
