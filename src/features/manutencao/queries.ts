@@ -18,7 +18,7 @@ export type MaintenanceItem = {
   created_at: string;
   resolved_at: string | null;
   assigned_to: string | null;
-  /** Nome completo (join em profiles); aplicar firstName na UI, não aqui. */
+  /** Nome completo (resolvido via getHomeMembers); aplicar firstName na UI, não aqui. */
   assigned_name: string | null;
   room: { name: string } | null;
 };
