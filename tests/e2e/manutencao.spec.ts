@@ -439,7 +439,9 @@ test("11. vínculo único entre evento e manutenção nos dois sentidos", async 
 
   // --- Direção 1: evento → manutenção ---
   // Cria um evento com um item vinculado, depois uma ocorrência pedindo o MESMO
-  // item (mesmo nome/unidade): a soma deve trocar o vínculo para a manutenção.
+  // item (mesmo nome/unidade): soma de uma origem DIFERENTE desvincula os dois
+  // (mesma regra já usada para evento↔evento, generalizada para as duas colunas —
+  // nunca troca o vínculo pro novo chamador, só desvincula).
   const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const eventTitle = `Visita Tecnica ${unique()}`;
   const productEM = `PecaEM ${unique()}`;
@@ -455,12 +457,12 @@ test("11. vínculo único entre evento e manutenção nos dois sentidos", async 
     .eq("name", productEM)
     .maybeSingle();
   if (errorEM) throw errorEM;
-  expect(rowEM?.maintenance_item_id).not.toBeNull();
+  expect(rowEM?.maintenance_item_id).toBeNull();
   expect(rowEM?.event_id).toBeNull();
 
   // --- Direção 2: manutenção → evento ---
   // Cria uma ocorrência com um item vinculado, depois um evento pedindo o MESMO
-  // item: a soma deve trocar o vínculo de volta para o evento.
+  // item: mesma regra, mesmo resultado — soma de outra origem desvincula os dois.
   await page.goto("/manutencao");
   const maintenanceTitle2 = `Ocorrencia ME ${unique()}`;
   const productME = `PecaME ${unique()}`;
@@ -475,7 +477,7 @@ test("11. vínculo único entre evento e manutenção nos dois sentidos", async 
     .eq("name", productME)
     .maybeSingle();
   if (errorME) throw errorME;
-  expect(rowME?.event_id).not.toBeNull();
+  expect(rowME?.event_id).toBeNull();
   expect(rowME?.maintenance_item_id).toBeNull();
 });
 
