@@ -350,6 +350,7 @@ export async function assignMaintenanceItem(
   });
 
   revalidatePath("/manutencao");
+  revalidatePath(`/manutencao/${parsed.data.id}`);
   return { status: "success" };
 }
 
@@ -391,5 +392,6 @@ export async function addMaintenanceNote(
   });
 
   revalidatePath("/manutencao");
+  revalidatePath(`/manutencao/${parsed.data.id}`);
   return { status: "success", message: "Nota adicionada." };
 }
