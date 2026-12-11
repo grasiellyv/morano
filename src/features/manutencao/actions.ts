@@ -20,8 +20,9 @@ import { trackEvent } from "@/lib/telemetry";
 import { createNotification } from "@/features/notifications/emit";
 import { getMemberPermissions } from "@/features/members/permissions";
 import { parseMaintenanceItems } from "@/features/manutencao/maintenance-items";
-import { addMaintenanceItems } from "@/features/manutencao/save-items";
+import { addMaintenanceItems, summarizeMaintenanceItemResults } from "@/features/manutencao/save-items";
 import { logMaintenanceEvent } from "@/features/manutencao/events";
+import { getHomeMembers } from "@/features/members/queries";
 
 async function getHomeId(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string | null> {
   const { data: profile } = await supabase
@@ -55,6 +56,13 @@ export async function createMaintenanceItem(
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
+  if (parsed.data.assigned_to) {
+    const members = await getHomeMembers(supabase);
+    if (!members.some((m) => m.user_id === parsed.data.assigned_to)) {
+      return { status: "error", message: "Morador não encontrado nesta casa." };
+    }
+  }
+
   // Itens de compras são validados ANTES de gravar a ocorrência: item inválido
   // não deixa a ocorrência pela metade (mesmo princípio de events/actions.ts).
   const itemsParsed = parseMaintenanceItems(textField(fd, "items"));
@@ -80,6 +88,7 @@ export async function createMaintenanceItem(
   }
 
   await trackEvent(userId, homeId, "maintenance_created");
+  let message = "Item criado.";
   if (inserted) {
     await logMaintenanceEvent(supabase, {
       homeId,
@@ -90,13 +99,14 @@ export async function createMaintenanceItem(
     });
     if (itemsParsed.items.length > 0) {
       const perms = await getMemberPermissions(supabase, userId, homeId);
-      await addMaintenanceItems(supabase, {
+      const itemResults = await addMaintenanceItems(supabase, {
         homeId,
         maintenanceItemId: inserted.id,
         title: parsed.data.title,
         items: itemsParsed.items,
         canManageShopping: perms.bypass || perms.can_manage_shopping,
       });
+      message = summarizeMaintenanceItemResults("criado", itemResults);
       revalidatePath("/compras");
     }
     await createNotification({
@@ -111,7 +121,7 @@ export async function createMaintenanceItem(
   }
   revalidatePath("/manutencao");
   revalidatePath("/inicio");
-  return { status: "success", message: "Item criado." };
+  return { status: "success", message };
 }
 
 export async function updateMaintenanceItem(
@@ -246,6 +256,14 @@ export async function reopenMaintenanceItem(
     return { status: "error", message: "Não foi possível reabrir o item." };
   }
 
+  await logMaintenanceEvent(supabase, {
+    homeId,
+    itemId: id,
+    actorId: userId,
+    type: "status_changed",
+    detail: "pendente",
+  });
+
   revalidatePath("/manutencao");
   revalidatePath("/inicio");
   return { status: "success" };
@@ -302,6 +320,14 @@ export async function assignMaintenanceItem(
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
+  // Resolvido uma vez só: checagem de pertencimento à casa (abaixo) e nome congelado
+  // no evento (depois do update), já que profiles RLS não deixa ler o nome de outro
+  // morador por join direto.
+  const members = await getHomeMembers(supabase);
+  if (parsed.data.assigned_to && !members.some((m) => m.user_id === parsed.data.assigned_to)) {
+    return { status: "error", message: "Morador não encontrado nesta casa." };
+  }
+
   // Lido antes de atualizar para a checagem de existência/pertencimento à casa E para
   // comparar com o valor novo: reenvio do mesmo responsável (duplo clique, formulário
   // pré-preenchido reenviado sem alteração) não deve gravar evento nem revalidar.
@@ -331,15 +357,9 @@ export async function assignMaintenanceItem(
     return { status: "error", message: "Não foi possível atribuir o responsável." };
   }
 
-  let detail: string | null = null;
-  if (parsed.data.assigned_to) {
-    const { data: assignee } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", parsed.data.assigned_to)
-      .maybeSingle();
-    detail = assignee?.full_name ?? null;
-  }
+  const detail = parsed.data.assigned_to
+    ? members.find((m) => m.user_id === parsed.data.assigned_to)?.full_name ?? null
+    : null;
 
   await logMaintenanceEvent(supabase, {
     homeId,
