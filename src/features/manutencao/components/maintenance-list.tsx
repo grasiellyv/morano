@@ -44,12 +44,12 @@ export function MaintenanceList({ items, rooms, members }: Props) {
   const roomFiltered = filterRoomId ? items.filter((i) => i.room_id === filterRoomId) : items;
   const attentionItems = filterNeedsAttention(roomFiltered);
 
-  // "Áreas da casa": contagem por tipo, qualquer status, sempre sobre todos os itens
-  // (o grid representa a casa inteira, não é afetado pelo filtro de cômodo).
+  // "Áreas da casa": contagem por tipo, qualquer status, respeitando o filtro de cômodo
+  // (mesmo comportamento de "Precisa de atenção" e das seções "Em aberto"/"Histórico").
   const typeCounts = Object.keys(MAINTENANCE_TYPE_LABEL).map((type) => ({
     type: type as MaintenanceItem["type"],
     label: MAINTENANCE_TYPE_LABEL[type as MaintenanceItem["type"]],
-    count: items.filter((i) => i.type === type).length,
+    count: roomFiltered.filter((i) => i.type === type).length,
   }));
 
   function chipStyle(active: boolean): React.CSSProperties {
