@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -74,7 +75,6 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
   // Edit form
   const [editTitle, setEditTitle] = useState(item.title);
   const [editDescription, setEditDescription] = useState(item.description ?? "");
-  const [editNotes, setEditNotes] = useState(item.notes ?? "");
 
   const wrappedEdit = async (prev: FormState, fd: FormData): Promise<FormState> => {
     const result = await updateMaintenanceItem(prev, fd);
@@ -139,17 +139,6 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs text-muted-foreground">Notas</label>
-            <textarea
-              name="notes"
-              value={editNotes}
-              onChange={(e) => setEditNotes(e.target.value)}
-              disabled={editPending}
-              className={textareaClass}
-            />
-          </div>
-
           {editState.status === "error" && editState.message ? (
             <p className="text-xs text-destructive">{editState.message}</p>
           ) : null}
@@ -186,7 +175,12 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
         {/* Header: title + badges */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-medium leading-snug text-foreground">{item.title}</p>
+            <Link
+              href={`/manutencao/${item.id}`}
+              className="font-medium leading-snug text-foreground hover:underline"
+            >
+              {item.title}
+            </Link>
             {item.room ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{item.room.name}</p>
             ) : null}
@@ -300,7 +294,6 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
               onClick={() => {
                 setEditTitle(item.title);
                 setEditDescription(item.description ?? "");
-                setEditNotes(item.notes ?? "");
                 setShowEdit(true);
               }}
               disabled={statusPending || isDeleting}
