@@ -7,6 +7,8 @@ import { initialFormState, type FormState } from "@/features/auth/form-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
+import { MAINTENANCE_PRIORITY_LABEL, MAINTENANCE_TYPE_LABEL } from "@/features/manutencao/labels";
+import { MaintenanceItemsField } from "@/features/manutencao/components/maintenance-items-field";
 
 const selectClass =
   "h-9 w-full rounded-lg border border-input bg-background px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
@@ -14,21 +16,29 @@ const selectClass =
 const textareaClass =
   "min-h-[72px] w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 resize-none";
 
+const PRIORITIES = ["baixa", "media", "alta"] as const;
+type Priority = (typeof PRIORITIES)[number];
+
 type Props = {
   rooms: Array<{ id: string; name: string }>;
+  members: Array<{ user_id: string; full_name: string | null }>;
 };
 
-export function AddMaintenanceForm({ rooms }: Props) {
+export function AddMaintenanceForm({ rooms, members }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const [titleValue, setTitleValue] = useState("");
   const [showExtras, setShowExtras] = useState(false);
+  const [showItems, setShowItems] = useState(false);
+  const [priority, setPriority] = useState<Priority>("media");
 
   const wrappedCreate = async (prev: FormState, fd: FormData): Promise<FormState> => {
     const result = await createMaintenanceItem(prev, fd);
     if (result.status === "success") {
       setTitleValue("");
       setShowExtras(false);
+      setShowItems(false);
+      setPriority("media");
       toast.success("Item adicionado.");
     }
     return result;
@@ -74,7 +84,7 @@ export function AddMaintenanceForm({ rooms }: Props) {
         onClick={() => setShowExtras((v) => !v)}
         className="text-xs text-muted-foreground underline-offset-4 hover:underline"
       >
-        {showExtras ? "Menos opções" : "Mais opções (descrição, cômodo, notas)"}
+        {showExtras ? "Menos opções" : "Mais opções (descrição, cômodo, prioridade, tipo, responsável)"}
       </button>
 
       {showExtras ? (
@@ -100,13 +110,67 @@ export function AddMaintenanceForm({ rooms }: Props) {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-muted-foreground">Notas</label>
-            <textarea
-              name="notes"
-              disabled={pending}
-              className={textareaClass}
-              placeholder="Observações internas…"
-            />
+            <input type="hidden" name="priority" value={priority} />
+            <p id="maintenance-priority-label" className="mb-1 block text-xs text-muted-foreground">
+              Prioridade
+            </p>
+            <div
+              role="group"
+              aria-labelledby="maintenance-priority-label"
+              className="flex gap-1.5 rounded-lg border border-input bg-background p-1"
+            >
+              {PRIORITIES.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  disabled={pending}
+                  aria-pressed={priority === p}
+                  onClick={() => setPriority(p)}
+                  className={`flex-1 rounded-md px-2 py-1.5 text-sm transition-colors disabled:opacity-50 ${
+                    priority === p
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {MAINTENANCE_PRIORITY_LABEL[p]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-muted-foreground">Tipo</label>
+            <select name="type" defaultValue="outros" disabled={pending} className={selectClass}>
+              {Object.entries(MAINTENANCE_TYPE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-muted-foreground">Responsável</label>
+            <select name="assigned_to" defaultValue="" disabled={pending} className={selectClass}>
+              <option value="">Ninguém definido</option>
+              {members.map((m) => (
+                <option key={m.user_id} value={m.user_id}>
+                  {m.full_name ?? "Sem nome"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowItems((v) => !v)}
+              className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+            >
+              {showItems ? "Ocultar peças" : "Precisa comprar alguma peça?"}
+            </button>
+            {showItems ? (
+              <div className="pt-2">
+                <MaintenanceItemsField error={state.fieldErrors?.items} />
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

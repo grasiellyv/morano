@@ -10,9 +10,10 @@ import { CelebrationOverlay } from "@/features/tasks/components/celebration-over
 type Props = {
   items: MaintenanceItem[];
   rooms: Array<{ id: string; name: string }>;
+  members: Array<{ user_id: string; full_name: string | null }>;
 };
 
-export function MaintenanceList({ items, rooms }: Props) {
+export function MaintenanceList({ items, rooms, members }: Props) {
   const [celebrationItemId, setCelebrationItemId] = useState<string | null>(null);
   const [filterRoomId, setFilterRoomId] = useState<string | null>(null);
 
@@ -46,7 +47,7 @@ export function MaintenanceList({ items, rooms }: Props) {
       {/* Add form */}
       <section>
         <div className="rounded-xl border border-border bg-card p-4">
-          <AddMaintenanceForm rooms={rooms} />
+          <AddMaintenanceForm rooms={rooms} members={members} />
         </div>
       </section>
 
