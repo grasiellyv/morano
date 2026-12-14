@@ -175,3 +175,23 @@ describe("TaskOccurrenceRow — folha da tarefa", () => {
     expect(await screen.findByRole("dialog", { name: "Lavar roupas" })).toBeInTheDocument();
   });
 });
+
+describe("TaskOccurrenceRow — pílula", () => {
+  it("mostra a inicial do responsável, sem entrar no nome acessível", () => {
+    render(
+      <TaskOccurrenceRow
+        occurrence={{ ...pending, assigned_to: "u2" }}
+        today="2026-11-23"
+        canManage
+        homeMembers={[{ id: "u2", name: "Rafa Lima" }]}
+      />,
+    );
+    const avatar = screen.getByText("R", { exact: true });
+    expect(avatar.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("sem responsável não há avatar", () => {
+    render(<TaskOccurrenceRow occurrence={pending} today="2026-11-23" canManage homeMembers={[{ id: "u2", name: "Rafa" }]} />);
+    expect(screen.queryByText("R", { exact: true })).toBeNull();
+  });
+});

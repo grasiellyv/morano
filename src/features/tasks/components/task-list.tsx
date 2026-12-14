@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, Eye, Plus } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { parseISO } from "date-fns";
@@ -22,6 +22,7 @@ import { EventForm } from "@/features/events/components/event-form";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import type { LinkedEventItem } from "@/features/events/event-items";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { PeriodBand } from "@/features/tasks/components/period-band";
 import {
   RotinaHeader,
   RotinaTabs,
@@ -103,6 +104,9 @@ type Props = {
 };
 
 const NO_FILTERS: RotinaFilters = { member: null, room: null, essential: false };
+
+const SHUT_KEY = "rotina:periodos-recolhidos";
+const BAND_TIME: Record<DayPeriod, string | undefined> = { manha: "08:00", tarde: "14:00", noite: "19:00", livre: undefined };
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
@@ -216,6 +220,31 @@ export function TaskList({
   const [filters, setFilters] = useState<RotinaFilters>(initialFilters);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [showManageRotations, setShowManageRotations] = useState(false);
+  // Horário sugerido por "nova tarefa" de um período.
+  const [createTime, setCreateTime] = useState<string | undefined>(undefined);
+  // Períodos recolhidos: valem para a aba. Lido só depois de montar (o servidor não conhece).
+  const [shut, setShut] = useState<DayPeriod[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SHUT_KEY) ?? "[]");
+      if (Array.isArray(saved) && saved.length > 0) setShut(saved as DayPeriod[]);
+    } catch {
+      // sem armazenamento (modo privado): tudo aberto
+    }
+  }, []);
+  const changeShut = useCallback((next: DayPeriod[]) => {
+    setShut(next);
+    try {
+      sessionStorage.setItem(SHUT_KEY, JSON.stringify(next));
+    } catch {
+      // idem
+    }
+  }, []);
+  const openCreateAt = useCallback((time: string | undefined) => {
+    setCreateTime(time);
+    setCreating("tarefa");
+    setFiltersOpen(false);
+  }, []);
   const [celebrate, setCelebrate] = useState(false);
   const [justDone, setJustDone] = useState<{ id: string; title: string } | null>(null);
   const clearJustDone = useCallback(() => setJustDone(null), []);
@@ -387,7 +416,7 @@ export function TaskList({
               {createMenuOpen ? (
                 <CreateMenu
                   onClose={() => setCreateMenuOpen(false)}
-                  onPick={(k) => { setCreating(k); setCreateMenuOpen(false); setFiltersOpen(false); }}
+                  onPick={(k) => { setCreateTime(undefined); setCreating(k); setCreateMenuOpen(false); setFiltersOpen(false); }}
                   canCreateEvent={!!createEventAction}
                 />
               ) : null}
@@ -399,13 +428,18 @@ export function TaskList({
       <RotinaTabs active={view} hrefs={tabHrefs} dayLabel={dayLabel} />
 
       {creating === "tarefa" ? (
-        <section className="mb-6 rounded-2xl border border-border bg-card p-5" aria-label="Nova tarefa">
+        <section
+          ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}
+          className="mb-6 rounded-2xl border border-border bg-card p-5"
+          aria-label="Nova tarefa"
+        >
           <h2 className="mb-4" style={{ fontSize: 15, fontWeight: 600 }}>Nova tarefa</h2>
           <TaskForm
+            key={createTime ?? "sem-horario"}
             mode="create"
             rooms={rooms}
             formAction={createTaskAction}
-            initialValues={{ start_date: selectedDate }}
+            initialValues={{ start_date: selectedDate, due_time: createTime }}
             onSuccess={() => setCreating(null)}
             rotations={rotations}
             homeMembers={homeMembers}
@@ -637,6 +671,10 @@ export function TaskList({
   }
   for (const list of groups.values()) list.sort((a, b) => a.key.localeCompare(b.key));
 
+  // Manhã, tarde e noite sempre; "A qualquer hora" só quando tem item.
+  const bands = PERIOD_ORDER.filter((p) => p !== "livre" || groups.has(p));
+  const focused = bands.filter((p) => !shut.includes(p)).length === 1;
+
   const taskCount = displayToday.length;
   const doneCount = doneToday.length;
   const pct = taskCount > 0 ? Math.round((doneCount / taskCount) * 100) : 0;
@@ -729,14 +767,29 @@ export function TaskList({
         ) : pendingToday.length === 0 && dayEvents.length === 0 ? (
           <EmptyState compact title="Tudo feito por hoje." description="O que foi concluído está logo abaixo." />
         ) : (
-          PERIOD_ORDER.filter((p) => groups.has(p)).map((p) => (
-            <section key={p} aria-labelledby={`sec-${p}`}>
-              <PeriodHeading id={`sec-${p}`} icon={p} label={PERIOD_LABEL[p]} />
-              <ul className="space-y-2">
-                {groups.get(p)!.map((it) => (it.kind === "task" ? renderOccurrence(it.o) : renderEvent(it.e)))}
-              </ul>
-            </section>
-          ))
+          <div className="space-y-3">
+            {focused ? (
+              <button type="button" className="focuschip" onClick={() => changeShut([])}>
+                <Eye size={13} aria-hidden /> mostrando 1 período · ver todos
+              </button>
+            ) : null}
+            {bands.map((p) => {
+              const items = groups.get(p) ?? [];
+              return (
+                <PeriodBand
+                  key={p}
+                  period={p}
+                  pending={items.length}
+                  collapsed={shut.includes(p)}
+                  onToggle={() => changeShut(shut.includes(p) ? shut.filter((x) => x !== p) : [...shut, p])}
+                  onFocus={items.length > 1 && !selectMode ? () => changeShut(bands.filter((x) => x !== p)) : undefined}
+                  onAdd={() => openCreateAt(BAND_TIME[p])}
+                >
+                  {items.map((it) => (it.kind === "task" ? renderOccurrence(it.o) : renderEvent(it.e)))}
+                </PeriodBand>
+              );
+            })}
+          </div>
         )}
 
         {doneToday.length > 0 ? (
@@ -834,24 +887,6 @@ function PeriodIcon({ kind, small = false }: { kind: DayPeriod | "atras"; small?
         </svg>
       );
   }
-}
-
-function PeriodHeading({ id, icon, label, count }: { id: string; icon: DayPeriod | "atras"; label: string; count?: number }) {
-  return (
-    <h3
-      id={id}
-      className="mb-2 flex items-center gap-2"
-      style={{ fontSize: 14, fontWeight: 600, color: icon === "atras" ? "var(--warn-ink)" : "var(--foreground)" }}
-    >
-      <span style={{ color: icon === "atras" ? "var(--warn-ink)" : "var(--muted-foreground)", display: "flex" }}>
-        <PeriodIcon kind={icon} />
-      </span>
-      {label}
-      {count != null ? (
-        <span style={{ fontWeight: 500, color: "var(--muted-foreground)", fontSize: 12.5 }}>{count}</span>
-      ) : null}
-    </h3>
-  );
 }
 
 function StepLink({ href, label, dir }: { href: string; label: string; dir: "prev" | "next" }) {

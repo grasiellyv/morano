@@ -398,3 +398,26 @@ strong{font-weight:650}
 .ev-add-qty{width:84px;flex:0 0 auto}
 .ev-add-unit{width:96px;flex:0 0 auto}
 .ev-add-btn{min-height:44px;height:44px;flex-shrink:0;font-size:14px}
+
+/* ── Rotina "Pílulas": blocos por período ─────────────────────────────── */
+.bandwrap{position:relative;border-radius:40px;padding:12px 10px 10px;box-shadow:0 0 0 1px rgba(255,255,255,.65) inset}
+.bandwrap[data-shut="1"]{padding:10px 12px}
+.bandhead{display:flex;align-items:center;gap:8px;padding:0 6px 8px}
+.bandwrap[data-shut="1"] .bandhead{padding:0}
+.bandhead .t{font-size:14px;font-weight:700;color:var(--ink);margin:0}
+.bandcount{background:rgba(255,255,255,.78);justify-content:center;min-width:30px}
+.bandlist{display:flex;flex-direction:column;gap:6px}
+.bandempty{padding:4px 12px 6px}
+.bandchev{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0;transition:transform .26s ease,background .18s}
+.bandchev:hover{background:rgba(255,255,255,.6)}
+.bandchev[data-shut="1"]{transform:rotate(-90deg)}
+.bandfocus{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0;background:rgba(255,255,255,.5)}
+.bandfocus:hover{background:var(--surface);color:var(--ink)}
+.band-add{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:40px;border-radius:999px;margin:6px 0 2px;background:rgba(255,255,255,.45);font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.band-add:hover{background:rgba(255,255,255,.92)}
+.focuschip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2)}
+
+/* Tarefa em pílula */
+.prow{border-radius:30px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px var(--line-soft);transition:opacity .25s}
+.prow[data-done="1"]{opacity:.62}
+.prow[data-selected="1"]{box-shadow:0 0 0 2px var(--magenta)}
