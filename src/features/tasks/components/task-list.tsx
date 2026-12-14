@@ -7,7 +7,8 @@ import { parseISO } from "date-fns";
 import { addDaysStr } from "@/lib/dates";
 import type { OccurrenceWithTask } from "@/features/tasks/queries";
 import { initialFormState, type FormState } from "@/features/auth/form-state";
-import { undoComplete } from "@/features/tasks/actions";
+import { undoComplete, completeOccurrencesBulk } from "@/features/tasks/actions";
+import { toast } from "sonner";
 import type { Event } from "@/features/events/queries";
 import { TaskOccurrenceRow } from "@/features/tasks/components/task-occurrence-row";
 import { TaskForm } from "@/features/tasks/components/task-form";
@@ -142,10 +143,16 @@ export function TaskList({
     week: OccurrenceWithTask[];
     map: StatusOverrides;
   }>({ today: todayProp, overdue: overdueProp, week: weekProp, map: {} });
+  // Seleção múltipla (visão Dia): mesmo padrão — zera quando dados novos chegam do servidor
+  // (outro dia/semana aberto, ou revalidação), já que os ids selecionados não valem mais.
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   let overrides = optimistic.map;
   if (optimistic.today !== todayProp || optimistic.overdue !== overdueProp || optimistic.week !== weekProp) {
     overrides = {};
     setOptimistic({ today: todayProp, overdue: overdueProp, week: weekProp, map: overrides });
+    if (selectMode) setSelectMode(false);
+    if (selectedIds.size > 0) setSelectedIds(new Set());
   }
   const today = useMemo(() => applyStatusOverrides(todayProp, overrides), [todayProp, overrides]);
   const week = useMemo(() => applyStatusOverrides(weekProp, overrides), [weekProp, overrides]);
@@ -162,6 +169,46 @@ export function TaskList({
       return { ...prev, map };
     });
   }, []);
+
+  const [bulkPending, startBulkTransition] = useTransition();
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const exitSelectMode = useCallback(() => {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  }, []);
+  const handleBulkComplete = useCallback(() => {
+    if (selectedIds.size === 0 || bulkPending) return;
+    const ids = Array.from(selectedIds);
+    startBulkTransition(async () => {
+      const fd = new FormData();
+      fd.set("occurrence_ids", JSON.stringify(ids));
+      fd.set("no_refresh", "1");
+      try {
+        const res = await completeOccurrencesBulk(initialFormState, fd);
+        const completedIds = (res.meta?.completed ?? "").split(",").filter(Boolean);
+        const skippedIds = (res.meta?.skipped ?? "").split(",").filter(Boolean);
+        for (const id of completedIds) setStatusOverride(id, "completed");
+        if (completedIds.length === 0) {
+          toast.error(res.message ?? "Não foi possível concluir. Tente novamente.");
+          return;
+        }
+        if (skippedIds.length > 0) {
+          toast.warning(`${completedIds.length} concluída(s). ${skippedIds.length} não puderam ser concluídas.`);
+        }
+      } catch {
+        toast.error("Não foi possível concluir. Verifique a conexão e tente novamente.");
+        return;
+      }
+      exitSelectMode();
+    });
+  }, [selectedIds, bulkPending, exitSelectMode, setStatusOverride]);
 
   const [creating, setCreating] = useState<"tarefa" | "evento" | null>(initialCreate);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
@@ -270,6 +317,9 @@ export function TaskList({
           onStatusChange={setStatusOverride}
           rooms={rooms}
           homeMembers={homeMembers}
+          selectionMode={selectMode}
+          selected={selectedIds.has(o.id)}
+          onToggleSelect={toggleSelected}
         />
       </li>
     );
@@ -603,6 +653,23 @@ export function TaskList({
         <span style={{ fontSize: 12, color: "var(--muted-foreground)", marginRight: 6 }}>
           {taskCount === 0 ? "Nada planejado" : `${doneCount} de ${taskCount} feitas`}
         </span>
+        {pendingToday.length + displayOverdue.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
+            aria-pressed={selectMode}
+            className="shrink-0 rounded-lg px-2.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              height: 32,
+              fontSize: 12.5,
+              marginRight: 4,
+              background: selectMode ? "var(--nav-active)" : "var(--secondary)",
+              color: selectMode ? "var(--nav-active-ink)" : "var(--foreground)",
+            }}
+          >
+            {selectMode ? "Cancelar" : "Selecionar"}
+          </button>
+        ) : null}
         <StepLink href={buildHref({ view: "dia", date: addDaysStr(selectedDate, -1) })} label="Dia anterior" dir="prev" />
         <StepLink href={buildHref({ view: "dia", date: addDaysStr(selectedDate, 1) })} label="Próximo dia" dir="next" />
       </div>
@@ -706,6 +773,13 @@ export function TaskList({
 
       {footer}
       {dialogs}
+      <BulkCompleteBar
+        show={selectMode}
+        count={selectedIds.size}
+        pending={bulkPending}
+        onComplete={handleBulkComplete}
+        onCancel={exitSelectMode}
+      />
     </>
   );
 }
@@ -1051,6 +1125,61 @@ function WeekTaskRowItem({
         </ul>
       ) : null}
     </li>
+  );
+}
+
+/** Barra flutuante do modo de seleção: contador de marcadas + "Concluir N" + cancelar. */
+function BulkCompleteBar({
+  show,
+  count,
+  pending,
+  onComplete,
+  onCancel,
+}: {
+  show: boolean;
+  count: number;
+  pending: boolean;
+  onComplete: () => void;
+  onCancel: () => void;
+}) {
+  if (!show) return null;
+  return (
+    <div
+      role="toolbar"
+      aria-label="Seleção múltipla"
+      className="fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl"
+      style={{
+        bottom: 96,
+        width: "min(360px, calc(100vw - 40px))",
+        padding: "10px 10px 10px 16px",
+        background: "var(--nav-active)",
+        color: "var(--nav-active-ink)",
+        boxShadow: "0 10px 30px rgba(40,20,10,0.25)",
+        fontSize: 13.5,
+      }}
+    >
+      <span className="min-w-0 flex-1">
+        {count === 0 ? "Toque para selecionar" : `${count} ${count === 1 ? "selecionada" : "selecionadas"}`}
+      </span>
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={pending}
+        className="shrink-0 rounded-lg px-3 focus-visible:outline-2"
+        style={{ height: 32, fontWeight: 500, color: "var(--nav-active-ink)", opacity: 0.85 }}
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        onClick={onComplete}
+        disabled={pending || count === 0}
+        className="shrink-0 rounded-lg px-3 focus-visible:outline-2"
+        style={{ height: 32, fontWeight: 600, color: "#F2C48D", opacity: count === 0 ? 0.5 : 1 }}
+      >
+        {pending ? "Concluindo…" : `Concluir ${count}`}
+      </button>
+    </div>
   );
 }
 

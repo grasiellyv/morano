@@ -28,6 +28,15 @@ type Props = {
   onStatusChange?: (id: string, status: "completed" | "pending" | "skipped" | null) => void;
   rooms?: Array<{ id: string; name: string }>;
   homeMembers?: Array<{ id: string; name: string | null }>;
+  /**
+   * Modo de seleção múltipla (visão Dia): troca a bolinha de concluir por uma caixa de seleção
+   * e a linha toda passa a (de)selecionar em vez de abrir a folha. Só concluídas ficam de fora
+   * (já concluídas não entram no "Concluir N"). Toque único sem seleção continua concluindo
+   * direto, como antes.
+   */
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 };
 
 /**
@@ -46,6 +55,9 @@ export function TaskOccurrenceRow({
   onStatusChange,
   rooms,
   homeMembers,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: Props) {
   const roomName = rooms?.find((r) => r.id === occurrence.task.room_id)?.name ?? null;
   const assignedMember =
@@ -124,6 +136,84 @@ export function TaskOccurrenceRow({
   const title = occurrence.task.title;
 
   const checked = isCompleted || completePending;
+  // Só pendentes entram na seleção — já concluídas não fazem sentido no "Concluir N".
+  const selectable = selectionMode && !isCompleted;
+
+  // Conteúdo do título: mesmo em modo de seleção ou gatilho da folha — só muda o botão em volta.
+  const titleInner = (
+    <>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          <span
+            style={{
+              fontSize: 14.5,
+              fontWeight: 600,
+              color: isCompleted ? "var(--muted-foreground)" : "var(--foreground)",
+              textDecoration: isCompleted ? "line-through" : "none",
+              textDecorationThickness: 1.5,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {title}
+          </span>
+          {isHigh && !isCompleted ? (
+            <span
+              title="Prioridade alta"
+              aria-hidden
+              style={{ width: 6, height: 6, borderRadius: 3, background: "#C8643C", flexShrink: 0 }}
+            />
+          ) : null}
+        </span>
+        <span
+          style={{
+            fontSize: 12,
+            marginTop: 2,
+            color: isOverdue ? "var(--warn-ink)" : "var(--muted-foreground)",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            minWidth: 0,
+          }}
+        >
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {metaParts.join(" · ")}
+          </span>
+          {freq && freq !== "once" ? (
+            <span
+              title={rotationInfo ? `${FREQUENCY_SHORT[freq]} · rodízio ${rotationInfo.name}` : FREQUENCY_SHORT[freq]}
+              style={{ display: "inline-flex", alignItems: "center", gap: 3, flexShrink: 0 }}
+            >
+              <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M17 2l3 3-3 3" />
+                <path d="M4 11v-1a5 5 0 0 1 5-5h11" />
+                <path d="M7 22l-3-3 3-3" />
+                <path d="M20 13v1a5 5 0 0 1-5 5H4" />
+              </svg>
+              {FREQUENCY_SHORT[freq]}
+            </span>
+          ) : null}
+        </span>
+      </span>
+      {/* Progresso das subtarefas (abre a folha, onde se marcam os itens) */}
+      {checklist.length > 0 ? (
+        <span
+          aria-hidden
+          className="flex shrink-0 items-center rounded-lg px-2"
+          style={{ height: 28, fontSize: 12, fontWeight: 500, color: "var(--muted-foreground)", background: "var(--secondary)" }}
+        >
+          {cl.done}/{cl.total}
+        </span>
+      ) : null}
+      {/* Descrição acessível: o aria-label do gatilho cobre só o título (contrato dos e2e). */}
+      <span id={describedBy} className="sr-only">
+        {[isHigh && !isCompleted ? "Prioridade alta" : null, metaParts.join(", "), checklist.length > 0 ? `Checklist: ${cl.done} de ${cl.total} feitos` : null]
+          .filter(Boolean)
+          .join(". ")}
+      </span>
+    </>
+  );
 
   return (
     <div
@@ -134,73 +224,142 @@ export function TaskOccurrenceRow({
       }}
     >
       <div style={{ minHeight: 58, display: "flex", alignItems: "center", gap: 4, padding: "0 4px 0 2px" }}>
-        {/* Concluir / desfazer — área de toque 44, bolinha visual 24 */}
-        <form
-          action={isCompleted ? undoDispatch : completeDispatch}
-          onSubmit={() => onStatusChange?.(occurrence.id, isCompleted ? "pending" : "completed")}
-          style={{ flexShrink: 0 }}
-        >
-          <input type="hidden" name="occurrence_id" value={occurrence.id} />
+        {/* Concluir / desfazer — área de toque 44, bolinha visual 24. Em modo de seleção vira caixa
+            de seleção (não conclui): o toque único (sem seleção) continua concluindo como antes. */}
+        {selectable ? (
           <button
-            type="submit"
-            disabled={completePending || undoPending}
-            aria-label={isCompleted ? `Desfazer conclusão: ${occurrence.task.title}` : `Concluir: ${occurrence.task.title}`}
-            aria-pressed={isCompleted}
-            className="group focus-visible:outline-2 focus-visible:outline-offset-[-4px] rounded-full"
+            type="button"
+            aria-label={selected ? `Remover da seleção: ${occurrence.task.title}` : `Selecionar: ${occurrence.task.title}`}
+            aria-pressed={selected}
+            onClick={() => onToggleSelect?.(occurrence.id)}
+            className="focus-visible:outline-2 focus-visible:outline-offset-[-4px] rounded-full"
             style={{
               width: 44,
               height: 44,
+              flexShrink: 0,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               background: "transparent",
               border: "none",
-              cursor: completePending || undoPending ? "default" : "pointer",
+              cursor: "pointer",
             }}
           >
             <span
               style={{
                 width: 24,
                 height: 24,
-                borderRadius: 12,
+                borderRadius: 7,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: checked ? "var(--done-bg)" : "transparent",
-                color: "var(--done-ink)",
-                boxShadow: checked ? "inset 0 0 0 1.5px var(--done-ring)" : "none",
-                border: checked ? "none" : "1.5px solid var(--muted-foreground)",
-                opacity: undoPending ? 0.5 : 1,
-                transition: "background 140ms ease, transform 140ms ease",
-                transform: completePending ? "scale(0.92)" : "none",
+                background: selected ? "var(--nav-active)" : "transparent",
+                color: "var(--nav-active-ink)",
+                border: selected ? "none" : "1.5px solid var(--muted-foreground)",
+                transition: "background 140ms ease",
               }}
             >
-              {checked ? (
+              {selected ? (
                 <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
               ) : null}
             </span>
           </button>
-        </form>
-
-        {/* Título + meta + checklist: tudo é o gatilho da folha */}
-        <TaskSheet
-          occurrence={occurrence}
-          today={today}
-          userId={userId}
-          canManage={canManage}
-          homeMembers={homeMembers}
-          rooms={rooms}
-          rotationInfo={rotationInfo}
-          onStatusChange={onStatusChange}
-          trigger={
+        ) : (
+          <form
+            action={isCompleted ? undoDispatch : completeDispatch}
+            onSubmit={() => onStatusChange?.(occurrence.id, isCompleted ? "pending" : "completed")}
+            style={{ flexShrink: 0 }}
+          >
+            <input type="hidden" name="occurrence_id" value={occurrence.id} />
             <button
-              type="button"
-              aria-label={`Abrir tarefa: ${title}`}
-              aria-describedby={describedBy}
-              className="rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+              type="submit"
+              disabled={completePending || undoPending}
+              aria-label={isCompleted ? `Desfazer conclusão: ${occurrence.task.title}` : `Concluir: ${occurrence.task.title}`}
+              aria-pressed={isCompleted}
+              className="group focus-visible:outline-2 focus-visible:outline-offset-[-4px] rounded-full"
               style={{
+                width: 44,
+                height: 44,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "transparent",
+                border: "none",
+                cursor: completePending || undoPending ? "default" : "pointer",
+              }}
+            >
+              <span
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: checked ? "var(--done-bg)" : "transparent",
+                  color: "var(--done-ink)",
+                  boxShadow: checked ? "inset 0 0 0 1.5px var(--done-ring)" : "none",
+                  border: checked ? "none" : "1.5px solid var(--muted-foreground)",
+                  opacity: undoPending ? 0.5 : 1,
+                  transition: "background 140ms ease, transform 140ms ease",
+                  transform: completePending ? "scale(0.92)" : "none",
+                }}
+              >
+                {checked ? (
+                  <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                ) : null}
+              </span>
+            </button>
+          </form>
+        )}
+
+        {/* Título + meta + checklist: fora da seleção é o gatilho da folha; em seleção, (de)seleciona */}
+        {selectable ? (
+          <button
+            type="button"
+            aria-label={selected ? `Remover da seleção: ${title}` : `Selecionar: ${title}`}
+            aria-pressed={selected}
+            aria-describedby={describedBy}
+            onClick={() => onToggleSelect?.(occurrence.id)}
+            className="rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: 58,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "9px 10px 9px 6px",
+              marginLeft: -6,
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              color: "inherit",
+            }}
+          >
+            {titleInner}
+          </button>
+        ) : (
+          <TaskSheet
+            occurrence={occurrence}
+            today={today}
+            userId={userId}
+            canManage={canManage}
+            homeMembers={homeMembers}
+            rooms={rooms}
+            rotationInfo={rotationInfo}
+            onStatusChange={onStatusChange}
+            trigger={
+              <button
+                type="button"
+                aria-label={`Abrir tarefa: ${title}`}
+                aria-describedby={describedBy}
+                className="rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+                style={{
                 flex: 1,
                 minWidth: 0,
                 minHeight: 58,
@@ -216,79 +375,11 @@ export function TaskOccurrenceRow({
                 color: "inherit",
               }}
             >
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                  <span
-                    style={{
-                      fontSize: 14.5,
-                      fontWeight: 600,
-                      color: isCompleted ? "var(--muted-foreground)" : "var(--foreground)",
-                      textDecoration: isCompleted ? "line-through" : "none",
-                      textDecorationThickness: 1.5,
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {title}
-                  </span>
-                  {isHigh && !isCompleted ? (
-                    <span
-                      title="Prioridade alta"
-                      aria-hidden
-                      style={{ width: 6, height: 6, borderRadius: 3, background: "#C8643C", flexShrink: 0 }}
-                    />
-                  ) : null}
-                </span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    marginTop: 2,
-                    color: isOverdue ? "var(--warn-ink)" : "var(--muted-foreground)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    minWidth: 0,
-                  }}
-                >
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {metaParts.join(" · ")}
-                  </span>
-                  {freq && freq !== "once" ? (
-                    <span
-                      title={rotationInfo ? `${FREQUENCY_SHORT[freq]} · rodízio ${rotationInfo.name}` : FREQUENCY_SHORT[freq]}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 3, flexShrink: 0 }}
-                    >
-                      <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M17 2l3 3-3 3" />
-                        <path d="M4 11v-1a5 5 0 0 1 5-5h11" />
-                        <path d="M7 22l-3-3 3-3" />
-                        <path d="M20 13v1a5 5 0 0 1-5 5H4" />
-                      </svg>
-                      {FREQUENCY_SHORT[freq]}
-                    </span>
-                  ) : null}
-                </span>
-              </span>
-              {/* Progresso das subtarefas (abre a folha, onde se marcam os itens) */}
-              {checklist.length > 0 ? (
-                <span
-                  aria-hidden
-                  className="flex shrink-0 items-center rounded-lg px-2"
-                  style={{ height: 28, fontSize: 12, fontWeight: 500, color: "var(--muted-foreground)", background: "var(--secondary)" }}
-                >
-                  {cl.done}/{cl.total}
-                </span>
-              ) : null}
-              {/* Descrição acessível: o aria-label do gatilho cobre só o título (contrato dos e2e). */}
-              <span id={describedBy} className="sr-only">
-                {[isHigh && !isCompleted ? "Prioridade alta" : null, metaParts.join(", "), checklist.length > 0 ? `Checklist: ${cl.done} de ${cl.total} feitos` : null]
-                  .filter(Boolean)
-                  .join(". ")}
-              </span>
+              {titleInner}
             </button>
           }
-        />
+          />
+        )}
       </div>
 
       {/* Nota da ocorrência (alinhada ao título: 2 + 44 + 4 = 50px) e erro do desfazer */}
