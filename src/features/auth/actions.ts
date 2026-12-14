@@ -189,7 +189,18 @@ export async function updatePreferences(_prev: FormState, formData: FormData): P
     large_text: textField(formData, "large_text") === "true",
     high_contrast: textField(formData, "high_contrast") === "true",
   });
-  if (!parsed.success) return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
+  if (!parsed.success) {
+    // PreferencesForm é feito de toggles, não de campos de texto com erro
+    // inline por campo — por isso, diferente de outras actions deste
+    // arquivo, sempre manda `message` junto com `fieldErrors` aqui: sem
+    // isso, uma validação que falhasse (FormData adulterado, campo novo
+    // ainda não coberto pela UI, bug) não mostraria feedback nenhum.
+    return {
+      status: "error",
+      fieldErrors: fieldErrorsFrom(parsed.error),
+      message: "Não foi possível salvar suas preferências.",
+    };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update(parsed.data).eq("id", userId);

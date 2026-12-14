@@ -84,6 +84,15 @@ describe("updatePreferences", () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
+  // PreferencesForm só renderiza state.message (é feito de toggles, sem erro
+  // inline por campo) — sem um message aqui, uma validação que falhasse não
+  // mostraria feedback nenhum ao usuário. Ver review da Task 2.
+  it("manda message genérico junto com fieldErrors quando a validação falha", async () => {
+    const res = await updatePreferences({ status: "idle" }, preferencesForm("azul", "false", "false"));
+    expect(res.status).toBe("error");
+    expect(res.message).toBeTruthy();
+  });
+
   it("persiste os três campos quando válido", async () => {
     const res = await updatePreferences({ status: "idle" }, preferencesForm("escuro", "true", "true"));
     expect(updateProfile).toHaveBeenCalledWith({ theme: "escuro", large_text: true, high_contrast: true });
