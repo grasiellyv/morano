@@ -67,6 +67,7 @@ test("1. item pedido no evento aparece em Compras com o selo do evento", async (
   await createEventWithItem(page, title, "Leite de amendoas");
 
   await page.goto("/compras");
+  await page.getByRole("button", { name: "Mercado" }).click();
   await expect(page.getByText("Leite de amendoas")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByLabel(`Vinculado a: ${title}`)).toBeVisible();
 });
