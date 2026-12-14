@@ -20,6 +20,14 @@ begin
       continue;
     end if;
 
+    -- Já concluída (por outra pessoa, ou id repetido na mesma seleção): pula, sem reescrever
+    -- completed_at/completed_by. task_occurrence_access só nega por membership/permissão/escopo,
+    -- não por status — essa checagem é só nossa, aqui.
+    if v_access->>'status' = 'completed' then
+      v_skipped := v_skipped || v_id;
+      continue;
+    end if;
+
     update public.task_occurrences
     set status = 'completed', completed_at = now(), completed_by = (select auth.uid())
     where id = v_id;

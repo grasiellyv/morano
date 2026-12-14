@@ -61,6 +61,21 @@ describe("completeOccurrencesBulk", () => {
     expect(res.message).toContain("1 não puderam ser concluídas");
   });
 
+  it("ocorrência já concluída (pela RPC) some como skipped, não como completed de novo", async () => {
+    // A RPC (complete_task_occurrences_bulk) já trata "já concluída" como skipped — sem
+    // reescrever completed_by de quem concluiu de verdade (coberto em pgTAP
+    // supabase/tests/13_complete_occurrences_bulk.test.sql). Aqui só garante que a action
+    // repassa esse skipped para o aviso, sem tratar o id como concluído de novo.
+    bulkRpc.mockResolvedValue({
+      data: { completed: ["a"], skipped: ["already-done"] },
+      error: null,
+    });
+    const res = await completeOccurrencesBulk(idle, bulkFd(["a", "already-done"]));
+    expect(res.status).toBe("success");
+    expect(res.meta).toEqual({ completed: "a", skipped: "already-done" });
+    expect(res.message).toContain("1 não puderam ser concluídas");
+  });
+
   it("todas as ocorrências puladas vira erro (nenhuma concluída)", async () => {
     bulkRpc.mockResolvedValue({ data: { completed: [], skipped: ["a"] }, error: null });
     const res = await completeOccurrencesBulk(idle, bulkFd(["a"]));
