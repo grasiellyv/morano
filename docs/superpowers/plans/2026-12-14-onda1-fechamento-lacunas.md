@@ -72,6 +72,8 @@ real).
 
 ## Task 1: RPC de conclusão em lote na Rotina
 
+> **Movida (2026-12-14):** feita no plano `2026-12-14-inicio-rotina-redesign.md` (Tasks 1 e 5). Não executar aqui.
+
 **Files:**
 - Create: `supabase/migrations/<ts>_task_occurrences_bulk_complete.sql`
 - Modify: `src/types/database.ts` (regenerar)

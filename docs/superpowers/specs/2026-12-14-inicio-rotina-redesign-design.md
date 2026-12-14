@@ -40,11 +40,11 @@ Rotina primeiro, Início depois.
 
 ## Fora do escopo
 
-"Visitar outra casa" / várias casas, sugestão de receita, repetição várias vezes ao dia, assistente em conversa, mudanças de banco de dados.
+"Visitar outra casa" / várias casas, sugestão de receita, repetição várias vezes ao dia, assistente em conversa. A troca de casa (Onda 2) entra depois, sobre o Início já redesenhado.
 
 ## Restrições
 
-- Sem migration.
+- Uma única migration: a função de conclusão em lote (`complete_task_occurrences_bulk`), trazida da Onda 1 (`plans/2026-12-14-onda1-fechamento-lacunas.md`, Task 1) e feita aqui, não lá. Produção só com aprovação, e antes do deploy do código.
 - Permissões continuam valendo (ex.: quem não pode gerenciar tarefas).
 - Acessibilidade atual preservada (nomes dos botões, estados recolhido/expandido, progresso).
 - Seguir os componentes e tokens já existentes (`design-system.css`, `components/ui`).
