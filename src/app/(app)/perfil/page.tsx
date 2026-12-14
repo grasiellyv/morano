@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Bell, KeyRound, Plane } from "lucide-react";
+import { Bell, KeyRound, Plane, Sliders } from "lucide-react";
 import { requireUser } from "@/lib/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAbsence } from "@/features/absence/queries";
 import { setAbsence, clearAbsence } from "@/features/absence/actions";
 import { AbsenceForm } from "@/features/absence/components/absence-form";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
+import { ExportDataButton } from "@/features/auth/components/export-data-button";
+import { PreferencesForm } from "@/features/auth/components/preferences-form";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { UpdateNameForm } from "@/features/auth/components/update-name-form";
 import { AVATAR_PALETTE, getInitial } from "@/features/members/avatar-palette";
@@ -54,10 +56,19 @@ export default async function Page() {
 
   const [currentAbsence, profileResult, preferencesResult] = await Promise.all([
     getMyAbsence(supabase, user.id),
-    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("full_name, theme, large_text, high_contrast")
+      .eq("id", user.id)
+      .maybeSingle(),
     supabase.from("notification_preferences").select("type, enabled").eq("user_id", user.id),
   ]);
   const fullName = profileResult.data?.full_name ?? null;
+  const displayPreferences = {
+    theme: profileResult.data?.theme === "escuro" ? ("escuro" as const) : ("claro" as const),
+    large_text: profileResult.data?.large_text ?? false,
+    high_contrast: profileResult.data?.high_contrast ?? false,
+  };
   const palette = AVATAR_PALETTE[0]!;
 
   // notification_preferences só guarda EXCEÇÕES ao default (que é "ligado"
@@ -129,6 +140,22 @@ export default async function Page() {
             preferences={notificationPreferences}
             action={setNotificationPreferences}
           />
+        </div>
+      </section>
+
+      {/* Preferências */}
+      <section aria-labelledby="preferencias" className="mb-6">
+        <SectionTitle
+          id="preferencias"
+          icon={<Sliders size={16} aria-hidden />}
+          title="Preferências"
+          hint="Aparência e seus dados."
+        />
+        <div style={card} className="space-y-4">
+          <PreferencesForm preferences={displayPreferences} />
+          <div className="border-t pt-4" style={{ borderColor: "var(--border)" }}>
+            <ExportDataButton />
+          </div>
         </div>
       </section>
 

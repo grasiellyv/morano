@@ -32,6 +32,12 @@ export const signUpSchema = z.object({
 
 export const forgotPasswordSchema = z.object({ email });
 
+export const updatePreferencesSchema = z.object({
+  theme: z.enum(["claro", "escuro"], { error: "Tema inválido." }),
+  large_text: z.boolean(),
+  high_contrast: z.boolean(),
+});
+
 export const resetPasswordSchema = z
   .object({
     password: newPassword,
@@ -46,3 +52,4 @@ export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
