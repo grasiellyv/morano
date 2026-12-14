@@ -449,3 +449,11 @@ strong{font-weight:650}
 .skipped-h{display:flex;justify-content:space-between;padding:0 6px 8px}
 .skipped-row{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink-2)}
 .skipped-resume{flex-shrink:0;height:32px;padding:0 10px;font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:underline}
+
+/* Barra do modo de seleção, acima da barra de abas */
+.batchbar{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:40;width:min(380px,calc(100vw - 28px));display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px;background:var(--ink);color:var(--paper)}
+.batch-all{height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);font-size:12px;font-weight:700}
+.batch-count{flex:1;min-width:0;font-size:12px;font-weight:650;opacity:.8}
+.batch-go{height:36px;padding:0 16px;border-radius:999px;background:var(--fog-mint);color:var(--ink);font-size:12.5px;font-weight:700}
+.batch-go:disabled{opacity:.5}
+.batch-x{display:grid;place-items:center;width:36px;height:36px;border-radius:999px;opacity:.75}

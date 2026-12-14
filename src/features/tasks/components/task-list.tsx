@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Eye, Pause, Plus } from "lucide-react";
+import { CalendarDays, Eye, ListChecks, Pause, Plus, X } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { parseISO } from "date-fns";
@@ -207,32 +207,36 @@ export function TaskList({
     setSelectMode(false);
     setSelectedIds(new Set());
   }, []);
-  const handleBulkComplete = useCallback(() => {
-    if (selectedIds.size === 0 || bulkPending) return;
-    const ids = Array.from(selectedIds);
-    startBulkTransition(async () => {
-      const fd = new FormData();
-      fd.set("occurrence_ids", JSON.stringify(ids));
-      fd.set("no_refresh", "1");
-      try {
-        const res = await completeOccurrencesBulk(initialFormState, fd);
-        const completedIds = (res.meta?.completed ?? "").split(",").filter(Boolean);
-        const skippedIds = (res.meta?.skipped ?? "").split(",").filter(Boolean);
-        for (const id of completedIds) setStatusOverride(id, "completed");
-        if (completedIds.length === 0) {
-          toast.error(res.message ?? "Não foi possível concluir. Tente novamente.");
+  const handleBulkComplete = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0 || bulkPending) return;
+      const revert = (list: string[]) => list.forEach((id) => setStatusOverride(id, null));
+      ids.forEach((id) => setStatusOverride(id, "completed"));
+      startBulkTransition(async () => {
+        const fd = new FormData();
+        fd.set("occurrence_ids", JSON.stringify(ids));
+        try {
+          const res = await completeOccurrencesBulk(initialFormState, fd);
+          const completed = (res.meta?.completed ?? "").split(",").filter(Boolean);
+          const failed = ids.filter((id) => !completed.includes(id));
+          revert(failed);
+          if (completed.length === 0) {
+            toast.error(res.message ?? "Não foi possível concluir. Tente novamente.");
+            return;
+          }
+          if (failed.length > 0) {
+            toast.warning(`${completed.length} concluída(s). ${failed.length} não puderam ser concluídas.`);
+          }
+        } catch {
+          revert(ids);
+          toast.error("Não foi possível concluir. Verifique a conexão e tente novamente.");
           return;
         }
-        if (skippedIds.length > 0) {
-          toast.warning(`${completedIds.length} concluída(s). ${skippedIds.length} não puderam ser concluídas.`);
-        }
-      } catch {
-        toast.error("Não foi possível concluir. Verifique a conexão e tente novamente.");
-        return;
-      }
-      exitSelectMode();
-    });
-  }, [selectedIds, bulkPending, exitSelectMode, setStatusOverride]);
+        exitSelectMode();
+      });
+    },
+    [bulkPending, exitSelectMode, setStatusOverride],
+  );
 
   const [creating, setCreating] = useState<"tarefa" | "evento" | null>(initialCreate);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
@@ -415,6 +419,15 @@ export function TaskList({
             <IconButton label="Modo ausência" href="/perfil">
               <Pause size={17} aria-hidden />
             </IconButton>
+            {view === "dia" ? (
+              <IconButton
+                label="Selecionar várias"
+                pressed={selectMode}
+                onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
+              >
+                <ListChecks size={17} aria-hidden />
+              </IconButton>
+            ) : null}
             <IconButton
               label={activeFilterCount > 0 ? `Filtros (${activeFilterCount} ativos)` : "Filtrar"}
               onClick={() => setFiltersOpen((v) => !v)}
@@ -699,6 +712,10 @@ export function TaskList({
   const bands = PERIOD_ORDER.filter((p) => p !== "livre" || groups.has(p));
   const focused = bands.filter((p) => !shut.includes(p)).length === 1;
 
+  // Só o que está à vista pode ser concluído: um filtro aplicado depois não leva junto o escondido.
+  const selectable = [...pendingToday, ...displayOverdue].map((o) => o.id);
+  const chosen = selectable.filter((id) => selectedIds.has(id));
+
   const taskCount = displayToday.length;
   const doneCount = doneToday.length;
   const pct = taskCount > 0 ? Math.round((doneCount / taskCount) * 100) : 0;
@@ -724,23 +741,6 @@ export function TaskList({
         <span style={{ fontSize: 12, color: "var(--muted-foreground)", marginRight: 6 }}>
           {taskCount === 0 ? "Nada planejado" : `${doneCount} de ${taskCount} feitas`}
         </span>
-        {pendingToday.length + displayOverdue.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
-            aria-pressed={selectMode}
-            className="shrink-0 rounded-lg px-2.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              height: 32,
-              fontSize: 12.5,
-              marginRight: 4,
-              background: selectMode ? "var(--nav-active)" : "var(--secondary)",
-              color: selectMode ? "var(--nav-active-ink)" : "var(--foreground)",
-            }}
-          >
-            {selectMode ? "Cancelar" : "Selecionar"}
-          </button>
-        ) : null}
       </div>
       {taskCount > 0 ? (
         <div
@@ -838,9 +838,13 @@ export function TaskList({
       {dialogs}
       <BulkCompleteBar
         show={selectMode}
-        count={selectedIds.size}
+        count={chosen.length}
+        allSelected={selectable.length > 0 && chosen.length === selectable.length}
+        onToggleAll={() =>
+          setSelectedIds(new Set(chosen.length === selectable.length ? [] : selectable))
+        }
         pending={bulkPending}
-        onComplete={handleBulkComplete}
+        onComplete={() => handleBulkComplete(chosen)}
         onCancel={exitSelectMode}
       />
     </>
@@ -1148,52 +1152,34 @@ function WeekTaskRowItem({
 function BulkCompleteBar({
   show,
   count,
+  allSelected,
+  onToggleAll,
   pending,
   onComplete,
   onCancel,
 }: {
   show: boolean;
   count: number;
+  allSelected: boolean;
+  onToggleAll: () => void;
   pending: boolean;
   onComplete: () => void;
   onCancel: () => void;
 }) {
   if (!show) return null;
   return (
-    <div
-      role="toolbar"
-      aria-label="Seleção múltipla"
-      className="fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl"
-      style={{
-        bottom: 96,
-        width: "min(360px, calc(100vw - 40px))",
-        padding: "10px 10px 10px 16px",
-        background: "var(--nav-active)",
-        color: "var(--nav-active-ink)",
-        boxShadow: "0 10px 30px rgba(40,20,10,0.25)",
-        fontSize: 13.5,
-      }}
-    >
-      <span className="min-w-0 flex-1">
+    <div role="toolbar" aria-label="Seleção múltipla" className="batchbar">
+      <button type="button" className="batch-all" onClick={onToggleAll} disabled={pending}>
+        {allSelected ? "Limpar" : "Todas"}
+      </button>
+      <span className="batch-count">
         {count === 0 ? "Toque para selecionar" : `${count} ${count === 1 ? "selecionada" : "selecionadas"}`}
       </span>
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={pending}
-        className="shrink-0 rounded-lg px-3 focus-visible:outline-2"
-        style={{ height: 32, fontWeight: 500, color: "var(--nav-active-ink)", opacity: 0.85 }}
-      >
-        Cancelar
-      </button>
-      <button
-        type="button"
-        onClick={onComplete}
-        disabled={pending || count === 0}
-        className="shrink-0 rounded-lg px-3 focus-visible:outline-2"
-        style={{ height: 32, fontWeight: 600, color: "#F2C48D", opacity: count === 0 ? 0.5 : 1 }}
-      >
+      <button type="button" className="batch-go" onClick={onComplete} disabled={pending || count === 0}>
         {pending ? "Concluindo…" : `Concluir ${count}`}
+      </button>
+      <button type="button" className="batch-x" onClick={onCancel} disabled={pending} aria-label="Cancelar seleção">
+        <X size={16} aria-hidden />
       </button>
     </div>
   );
