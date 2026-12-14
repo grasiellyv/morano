@@ -85,3 +85,19 @@ describe("TaskList — blocos por período", () => {
     expect(screen.getByTestId("task-form").textContent).toBe("horario:14:00");
   });
 });
+
+describe("TaskList — puladas e atrasadas", () => {
+  const skipped = [{ ...occ("9", "Passear com o cachorro", "07:00"), status: "skipped" } as OccurrenceWithTask];
+
+  it("puladas do dia ficam numa seção própria e não entram na conta", () => {
+    render(<TaskList {...base} skipped={skipped} />);
+    expect(within(screen.getByRole("region", { name: "Puladas hoje" })).getByText("Passear com o cachorro")).toBeTruthy();
+    expect(screen.getByText("0 de 3 feitas")).toBeTruthy();
+    expect(band("Manhã").queryByText("Passear com o cachorro")).toBeNull();
+  });
+
+  it("em outro dia não há aviso de atrasadas", () => {
+    render(<TaskList {...base} selectedDate="2026-12-10" overdue={[occ("8", "Antiga", null)]} />);
+    expect(screen.queryByRole("button", { name: /atrasada/ })).toBeNull();
+  });
+});

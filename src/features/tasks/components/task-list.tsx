@@ -24,6 +24,8 @@ import type { LinkedEventItem } from "@/features/events/event-items";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PeriodBand } from "@/features/tasks/components/period-band";
 import { DayStrip } from "@/features/tasks/components/day-strip";
+import { BacklogCard } from "@/features/tasks/components/backlog-card";
+import { SkippedSection } from "@/features/tasks/components/skipped-section";
 import {
   RotinaHeader,
   RotinaTabs,
@@ -104,8 +106,11 @@ type Props = {
   hasTasks: boolean;
   /** Nome da casa, acima do título. */
   homeName: string;
+  /** Puladas do dia aberto (não entram no total). */
+  skipped?: OccurrenceWithTask[];
 };
 
+const NO_OCCURRENCES: OccurrenceWithTask[] = [];
 const NO_FILTERS: RotinaFilters = { member: null, room: null, essential: false };
 
 const SHUT_KEY = "rotina:periodos-recolhidos";
@@ -141,6 +146,7 @@ export function TaskList({
   canManageTasks,
   hasTasks,
   homeName,
+  skipped: skippedProp = NO_OCCURRENCES,
 }: Props) {
   // Concluir/desfazer é otimista: o que a pessoa fez aparece na hora, sem esperar o servidor nem
   // reler a página. Os overrides valem até chegarem dados novos do servidor (outra ação que
@@ -149,20 +155,30 @@ export function TaskList({
     today: OccurrenceWithTask[];
     overdue: OccurrenceWithTask[];
     week: OccurrenceWithTask[];
+    skipped: OccurrenceWithTask[];
     map: StatusOverrides;
-  }>({ today: todayProp, overdue: overdueProp, week: weekProp, map: {} });
+  }>({ today: todayProp, overdue: overdueProp, week: weekProp, skipped: skippedProp, map: {} });
   // Seleção múltipla (visão Dia): mesmo padrão — zera quando dados novos chegam do servidor
   // (outro dia/semana aberto, ou revalidação), já que os ids selecionados não valem mais.
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   let overrides = optimistic.map;
-  if (optimistic.today !== todayProp || optimistic.overdue !== overdueProp || optimistic.week !== weekProp) {
+  if (optimistic.today !== todayProp || optimistic.overdue !== overdueProp || optimistic.week !== weekProp || optimistic.skipped !== skippedProp) {
     overrides = {};
-    setOptimistic({ today: todayProp, overdue: overdueProp, week: weekProp, map: overrides });
+    setOptimistic({ today: todayProp, overdue: overdueProp, week: weekProp, skipped: skippedProp, map: overrides });
     if (selectMode) setSelectMode(false);
     if (selectedIds.size > 0) setSelectedIds(new Set());
   }
-  const today = useMemo(() => applyStatusOverrides(todayProp, overrides), [todayProp, overrides]);
+  // Pendentes, concluídas e puladas vêm juntas: pular ou retomar muda de seção na hora.
+  const ofDay = useMemo(() => [...todayProp, ...skippedProp], [todayProp, skippedProp]);
+  const today = useMemo(
+    () => applyStatusOverrides(ofDay, overrides).filter((o) => o.status !== "skipped"),
+    [ofDay, overrides],
+  );
+  const skippedToday = useMemo(
+    () => ofDay.filter((o) => (overrides[o.id] ?? o.status) === "skipped"),
+    [ofDay, overrides],
+  );
   const week = useMemo(() => applyStatusOverrides(weekProp, overrides), [weekProp, overrides]);
   // Atrasada que foi concluída ou pulada sai da seção de atrasadas.
   const overdue = useMemo(
@@ -317,7 +333,8 @@ export function TaskList({
     (filters.member ? 1 : 0) + (filters.room ? 1 : 0) + (filters.essential ? 1 : 0);
 
   const displayToday = applyFilters(today);
-  const displayOverdue = applyFilters(overdue);
+  const displayOverdue = selectedDate === currentDate ? applyFilters(overdue) : [];
+  const displaySkipped = applyFilters(skippedToday);
   const displayWeek = applyFilters(week);
   const summary = useMemo(
     () => summarizeWeek(displayWeek, weekDates, currentDate),
@@ -740,18 +757,9 @@ export function TaskList({
 
       <div className="mt-5 space-y-5">
         {/* Pendências de dias anteriores: recolhidas, visíveis pela contagem, sem pressão */}
-        {displayOverdue.length > 0 ? (
-          <CollapsibleSection
-            storageKey="rotina:dia:atras"
-            defaultOpen={false}
-            icon={<PeriodIcon kind="atras" />}
-            title="Ficaram para trás"
-            meta={String(displayOverdue.length)}
-            tone="warn"
-          >
-            <ul className="space-y-2 pt-1">{displayOverdue.map(renderOccurrence)}</ul>
-          </CollapsibleSection>
-        ) : null}
+        <BacklogCard items={displayOverdue} onStatusChange={setStatusOverride} forceOpen={selectMode}>
+          {displayOverdue.map(renderOccurrence)}
+        </BacklogCard>
 
         {taskCount === 0 && dayEvents.length === 0 ? (
           activeFilterCount > 0 ? (
@@ -806,6 +814,12 @@ export function TaskList({
           </div>
         )}
 
+        <SkippedSection
+          title={isToday ? "Puladas hoje" : "Puladas"}
+          items={displaySkipped}
+          onStatusChange={setStatusOverride}
+        />
+
         {doneToday.length > 0 ? (
           <CollapsibleSection
             storageKey="rotina:dia:concluidas"
@@ -847,7 +861,7 @@ const baseIconProps = {
   "aria-hidden": true,
 };
 
-function PeriodIcon({ kind, small = false }: { kind: DayPeriod | "atras"; small?: boolean }) {
+function PeriodIcon({ kind, small = false }: { kind: DayPeriod; small?: boolean }) {
   const iconProps = small ? { ...baseIconProps, width: 12, height: 12 } : baseIconProps;
   switch (kind) {
     case "manha":
@@ -866,13 +880,6 @@ function PeriodIcon({ kind, small = false }: { kind: DayPeriod | "atras"; small?
       return (
         <svg {...iconProps}>
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-        </svg>
-      );
-    case "atras":
-      return (
-        <svg {...iconProps}>
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5M12 7v5l3 2" />
         </svg>
       );
     default:

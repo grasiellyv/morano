@@ -136,6 +136,7 @@ export default async function Page({
     (o) => o.scheduled_for === selectedDate && (o.status === "pending" || o.status === "completed"),
   );
   const overdue = filterAbsenceOccurrences(overdueOcc, absenceRange);
+  const skipped = activeWeek.filter((o) => o.scheduled_for === selectedDate && o.status === "skipped");
 
   const isAbsent =
     absence !== null &&
@@ -151,6 +152,7 @@ export default async function Page({
       view={view}
       today={dayOcc}
       overdue={overdue}
+      skipped={skipped}
       week={activeWeek}
       weekDates={weekDates}
       currentDate={currentDate}
