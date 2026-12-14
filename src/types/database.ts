@@ -109,6 +109,33 @@ export type Database = {
           },
         ];
       };
+      assistant_hits: {
+        Row: {
+          created_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_hits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attachments: {
         Row: {
           appliance_id: string | null;
@@ -2034,10 +2061,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      assistant_rate_limit_hit: {
-        Args: { p_limit?: number; p_window_seconds?: number };
-        Returns: boolean;
-      };
       accept_invite: {
         Args: { p_token: string };
         Returns: {
@@ -2066,6 +2089,10 @@ export type Database = {
         Args: { p_assigned_to: string; p_occurrence_id: string };
         Returns: Json;
       };
+      assistant_rate_limit_hit: {
+        Args: { p_limit?: number; p_window_seconds?: number };
+        Returns: boolean;
+      };
       backfill_onboarding_task_rooms: { Args: Record<PropertyKey, never>; Returns: number };
       can_manage_shopping: { Args: { p_home_id: string }; Returns: boolean };
       claim_home_maintenance: {
@@ -2075,6 +2102,7 @@ export type Database = {
       claim_task_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
       clear_my_absence: { Args: Record<PropertyKey, never>; Returns: undefined };
       complete_task_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
+      complete_task_occurrences_bulk: { Args: { p_occurrence_ids: string[] }; Returns: Json };
       create_shopping_list: {
         Args: {
           p_category_id: string;
@@ -2233,17 +2261,13 @@ export type Database = {
       invite_status: "pending" | "accepted" | "revoked" | "expired";
       issue_event_type: "created" | "status_changed" | "note" | "maintenance_linked";
       issue_status: "open" | "in_progress" | "resolved";
-      maintenance_event_type: "created" | "assigned" | "unassigned" | "status_changed" | "note_added";
+      maintenance_event_type:
+        "created" | "assigned" | "unassigned" | "status_changed" | "note_added";
       maintenance_item_status: "pendente" | "em_andamento" | "concluido" | "cancelado";
       maintenance_priority: "baixa" | "media" | "alta";
       maintenance_status: "scheduled" | "completed" | "cancelled";
       maintenance_type:
-        | "hidraulica"
-        | "eletrica"
-        | "climatizacao"
-        | "estrutura"
-        | "eletrodomesticos"
-        | "outros";
+        "hidraulica" | "eletrica" | "climatizacao" | "estrutura" | "eletrodomesticos" | "outros";
       notification_type:
         | "shopping_item_added"
         | "shopping_item_purchased"
@@ -2414,8 +2438,18 @@ export const Constants = {
       invite_status: ["pending", "accepted", "revoked", "expired"],
       issue_event_type: ["created", "status_changed", "note", "maintenance_linked"],
       issue_status: ["open", "in_progress", "resolved"],
+      maintenance_event_type: ["created", "assigned", "unassigned", "status_changed", "note_added"],
       maintenance_item_status: ["pendente", "em_andamento", "concluido", "cancelado"],
+      maintenance_priority: ["baixa", "media", "alta"],
       maintenance_status: ["scheduled", "completed", "cancelled"],
+      maintenance_type: [
+        "hidraulica",
+        "eletrica",
+        "climatizacao",
+        "estrutura",
+        "eletrodomesticos",
+        "outros",
+      ],
       notification_type: [
         "shopping_item_added",
         "shopping_item_purchased",

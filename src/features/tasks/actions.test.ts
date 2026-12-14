@@ -1,8 +1,88 @@
-import { expect, it, describe } from "vitest";
+import { beforeEach, expect, it, describe, vi } from "vitest";
 import { generateOccurrenceDates } from "@/features/tasks/rules/recurrence";
 import { addDaysStr } from "@/lib/dates";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
+
+// ---------------------------------------------------------------------------
+// completeOccurrencesBulk — seleção múltipla na Rotina (Onda 1, Task 1)
+// ---------------------------------------------------------------------------
+const bulkRpc = vi.fn();
+const bulkFrom = vi.fn();
+vi.mock("@/lib/auth/require-user", () => ({ requireUser: async () => ({ id: "u1", email: "u@x.com" }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: bulkRpc, from: bulkFrom }) }));
+const bulkRevalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => bulkRevalidatePath(...a) }));
+vi.mock("next/server", () => ({ after: (cb: () => unknown) => cb() }));
+vi.mock("@/lib/telemetry", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/members/permissions", () => ({ getMemberPermissions: vi.fn() }));
+
+import { completeOccurrencesBulk } from "./actions";
+
+const idle = { status: "idle" as const };
+const bulkFd = (ids: string[] | null, extra: Record<string, string> = {}) => {
+  const f = new FormData();
+  if (ids !== null) f.set("occurrence_ids", JSON.stringify(ids));
+  for (const [k, v] of Object.entries(extra)) f.set(k, v);
+  return f;
+};
+
+describe("completeOccurrencesBulk", () => {
+  beforeEach(() => {
+    bulkRpc.mockReset();
+    bulkFrom.mockReset();
+    bulkRevalidatePath.mockReset();
+  });
+
+  it("array vazio retorna erro sem chamar a RPC", async () => {
+    const res = await completeOccurrencesBulk(idle, bulkFd([]));
+    expect(res).toEqual({ status: "error", message: "Nenhuma ocorrência selecionada." });
+    expect(bulkRpc).not.toHaveBeenCalled();
+  });
+
+  it("sem o campo occurrence_ids também não chama a RPC", async () => {
+    const res = await completeOccurrencesBulk(idle, bulkFd(null));
+    expect(res.status).toBe("error");
+    expect(bulkRpc).not.toHaveBeenCalled();
+  });
+
+  it("mistura de ids válidos/inválidos repassa skipped em meta para o aviso", async () => {
+    bulkRpc.mockResolvedValue({
+      data: { completed: ["a", "b"], skipped: ["c"] },
+      error: null,
+    });
+    const res = await completeOccurrencesBulk(idle, bulkFd(["a", "b", "c"]));
+    expect(bulkRpc).toHaveBeenCalledWith("complete_task_occurrences_bulk", {
+      p_occurrence_ids: ["a", "b", "c"],
+    });
+    expect(res.status).toBe("success");
+    expect(res.meta).toEqual({ completed: "a,b", skipped: "c" });
+    expect(res.message).toContain("2 concluída(s)");
+    expect(res.message).toContain("1 não puderam ser concluídas");
+  });
+
+  it("todas as ocorrências puladas vira erro (nenhuma concluída)", async () => {
+    bulkRpc.mockResolvedValue({ data: { completed: [], skipped: ["a"] }, error: null });
+    const res = await completeOccurrencesBulk(idle, bulkFd(["a"]));
+    expect(res.status).toBe("error");
+    expect(res.meta).toEqual({ completed: "", skipped: "a" });
+  });
+
+  it("revalida as telas de rotina sem no_refresh; com no_refresh não relê a página", async () => {
+    bulkRpc.mockResolvedValue({ data: { completed: ["a"], skipped: [] }, error: null });
+    await completeOccurrencesBulk(idle, bulkFd(["a"]));
+    expect(bulkRevalidatePath).toHaveBeenCalledWith("/rotina");
+    bulkRevalidatePath.mockReset();
+    await completeOccurrencesBulk(idle, bulkFd(["a"], { no_refresh: "1" }));
+    expect(bulkRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("erro do banco vira mensagem genérica", async () => {
+    bulkRpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    const res = await completeOccurrencesBulk(idle, bulkFd(["a"]));
+    expect(res).toEqual({ status: "error", message: "Erro ao concluir. Tente novamente." });
+  });
+});
 
 it("generateOccurrenceDates handles fromDate 180 days before toDate in one call", () => {
   const today = "2026-11-18";
