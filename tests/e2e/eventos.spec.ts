@@ -54,10 +54,19 @@ async function completeOnboarding(page: Page) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: 20_000 });
 }
 
-/** Abre o formulário de novo evento e preenche os campos obrigatórios. */
+/** Abre o formulário de novo compromisso pelo menu de criação da rotina. */
 async function openCreateForm(page: Page) {
-  await page.getByRole("button", { name: "Novo evento" }).click();
-  await expect(page.getByRole("heading", { name: "Novo evento" })).toBeVisible({
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Novo compromisso/ }).click();
+  await expect(page.getByRole("heading", { name: "Novo compromisso" })).toBeVisible({
+    timeout: 5_000,
+  });
+}
+
+/** Clica no chip do evento na rotina e espera o formulário de edição. */
+async function openEditForm(page: Page, title: string) {
+  await page.getByRole("button", { name: new RegExp(title) }).click();
+  await expect(page.getByRole("heading", { name: "Editar compromisso" })).toBeVisible({
     timeout: 5_000,
   });
 }
@@ -75,7 +84,7 @@ test("1. criar evento simples aparece como chip na rotina", async ({ page }) => 
   await openCreateForm(page);
 
   const title = `Aniversário ${Date.now()}`;
-  await page.getByLabel("Título").fill(title);
+  await page.getByLabel("Nome", { exact: true }).fill(title);
   await page.getByLabel("Data de início").fill(today());
   await page.getByRole("button", { name: "Criar evento" }).click();
 
@@ -95,16 +104,16 @@ test("2. tipo do evento aparece no chip", async ({ page }) => {
   await page.goto("/rotina");
   await openCreateForm(page);
 
-  const title = `Consulta ${Date.now()}`;
-  await page.getByLabel("Título").fill(title);
-  await page.getByLabel("Tipo").selectOption("consulta_medica");
+  const title = `Churrasco ${Date.now()}`;
+  await page.getByLabel("Nome", { exact: true }).fill(title);
+  await page.getByRole("group", { name: "Tipo" }).getByRole("button", { name: "Festa" }).click();
   await page.getByLabel("Data de início").fill(today());
   await page.getByRole("button", { name: "Criar evento" }).click();
 
-  // Chip deve exibir o label do tipo "Consulta"
-  const chip = page.locator("div").filter({ hasText: title }).first();
+  // "Festa" no formulário é o tipo `jantar`, que o chip exibe como "Jantar"
+  const chip = page.getByRole("button", { name: new RegExp(title) });
   await expect(chip).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Consulta").first()).toBeVisible();
+  await expect(chip).toContainText("Jantar");
 });
 
 // ---------------------------------------------------------------------------
@@ -121,19 +130,16 @@ test("3. editar evento atualiza o chip", async ({ page }) => {
 
   const title = `Jantar ${Date.now()}`;
   const newTitle = `Jantar Editado ${Date.now()}`;
-  await page.getByLabel("Título").fill(title);
+  await page.getByLabel("Nome", { exact: true }).fill(title);
   await page.getByLabel("Data de início").fill(today());
   await page.getByRole("button", { name: "Criar evento" }).click();
   await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
 
   // Clica no chip para abrir formulário de edição
-  await page.getByText(title).click();
-  await expect(page.getByRole("heading", { name: "Editar evento" })).toBeVisible({
-    timeout: 5_000,
-  });
+  await openEditForm(page, title);
 
   // Altera o título
-  const titleInput = page.getByLabel("Título");
+  const titleInput = page.getByLabel("Nome", { exact: true });
   await titleInput.clear();
   await titleInput.fill(newTitle);
   await page.getByRole("button", { name: "Salvar" }).click();
@@ -156,20 +162,18 @@ test("4. excluir evento remove o chip da rotina", async ({ page }) => {
   await openCreateForm(page);
 
   const title = `Visita ${Date.now()}`;
-  await page.getByLabel("Título").fill(title);
+  await page.getByLabel("Nome", { exact: true }).fill(title);
   await page.getByLabel("Data de início").fill(today());
   await page.getByRole("button", { name: "Criar evento" }).click();
   await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
 
   // Abre edição e exclui
-  await page.getByText(title).click();
-  await expect(page.getByRole("heading", { name: "Editar evento" })).toBeVisible({
-    timeout: 5_000,
-  });
-  await page.getByRole("button", { name: "Excluir" }).click();
+  await openEditForm(page, title);
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
 
   // Chip deve desaparecer
-  await expect(page.getByText(title)).not.toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(title)).toHaveCount(0, { timeout: 10_000 });
 });
 
 // ---------------------------------------------------------------------------
@@ -184,14 +188,14 @@ test("5. data de fim anterior à inicial exibe erro", async ({ page }) => {
   await page.goto("/rotina");
   await openCreateForm(page);
 
-  await page.getByLabel("Título").fill(`Feriado ${Date.now()}`);
+  await page.getByLabel("Nome", { exact: true }).fill(`Feriado ${Date.now()}`);
   await page.getByLabel("Data de início").fill(dateOffset(3));
   await page.getByLabel("Data de fim").fill(dateOffset(1));
   await page.getByRole("button", { name: "Criar evento" }).click();
 
   // Deve exibir mensagem de erro de validação
   await expect(
-    page.getByText(/data de fim|end_date|após a data de início/i),
+    page.getByText("Data de término deve ser igual ou posterior à data de início"),
   ).toBeVisible({ timeout: 10_000 });
 });
 
@@ -211,8 +215,8 @@ test("6. título vazio impede submissão", async ({ page }) => {
   await page.getByLabel("Data de início").fill(today());
   await page.getByRole("button", { name: "Criar evento" }).click();
 
-  // Formulário não deve fechar — o heading "Novo evento" ainda deve estar visível
-  await expect(page.getByRole("heading", { name: "Novo evento" })).toBeVisible({
+  // Formulário não deve fechar — o heading "Novo compromisso" ainda deve estar visível
+  await expect(page.getByRole("heading", { name: "Novo compromisso" })).toBeVisible({
     timeout: 5_000,
   });
 });

@@ -88,6 +88,9 @@ test("2. remover o item na edição do evento tira da lista de compras", async (
   await expect(page.getByText(/Vinho tinto · 1 un/)).toHaveCount(0, { timeout: 10_000 });
 
   await page.goto("/compras");
+  // Os itens ficam no segmento Mercado; sem abri-lo a ausência não provaria nada.
+  await page.getByRole("button", { name: "Mercado" }).click();
+  await expect(page.getByTestId("compras-mercado")).toBeVisible();
   await expect(page.getByText("Vinho tinto")).toHaveCount(0);
 });
 
@@ -108,5 +111,8 @@ test("3. excluir o evento apaga os itens pendentes da lista", async ({ page }) =
   await expect(page.getByText(title)).toHaveCount(0, { timeout: 10_000 });
 
   await page.goto("/compras");
+  // Os itens ficam no segmento Mercado; sem abri-lo a ausência não provaria nada.
+  await page.getByRole("button", { name: "Mercado" }).click();
+  await expect(page.getByTestId("compras-mercado")).toBeVisible();
   await expect(page.getByText("Carvao")).toHaveCount(0);
 });
