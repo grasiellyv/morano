@@ -11,14 +11,15 @@ function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@morano.test`;
 }
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
+/** Data local em YYYY-MM-DD (`toISOString` daria o dia seguinte depois das 21h em Brasília). */
 function dateOffset(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return d.toLocaleDateString("en-CA");
+}
+
+function today(): string {
+  return dateOffset(0);
 }
 
 async function signIn(page: Page, email: string, password: string) {
