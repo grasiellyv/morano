@@ -421,3 +421,18 @@ strong{font-weight:650}
 .prow{border-radius:30px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px var(--line-soft);transition:opacity .25s}
 .prow[data-done="1"]{opacity:.62}
 .prow[data-selected="1"]{box-shadow:0 0 0 2px var(--magenta)}
+
+/* Tira da semana */
+.wk{display:flex;align-items:center;gap:4px}
+.wkd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;border-radius:999px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.wkd span{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.wkd b{font-size:15px;font-weight:700;line-height:1}
+.wkd[data-today="1"]{border-color:var(--ink)}
+.wkd[data-on="1"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.wkd[data-on="1"] span{color:var(--paper)}
+.wknav{display:grid;place-items:center;width:24px;height:44px;flex-shrink:0;color:var(--ink-2)}
+
+/* Alternador com links (Dia / Semana / Mês) */
+.seg-links{margin-bottom:12px}
+.seg-links a{flex:1;display:flex;align-items:center;justify-content:center;height:40px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--ink-2);text-decoration:none}
+.seg-links a[aria-current="page"]{background:var(--ink);color:var(--paper)}

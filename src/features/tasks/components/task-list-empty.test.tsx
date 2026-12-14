@@ -26,6 +26,7 @@ const base = {
   createTaskAction: vi.fn(),
   rooms: [],
   canManageTasks: true,
+  homeName: "Casa",
 };
 
 describe("TaskList — estados vazios", () => {

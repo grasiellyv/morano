@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Eye, Plus } from "lucide-react";
+import { CalendarDays, Eye, Pause, Plus } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { parseISO } from "date-fns";
@@ -23,6 +23,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import type { LinkedEventItem } from "@/features/events/event-items";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PeriodBand } from "@/features/tasks/components/period-band";
+import { DayStrip } from "@/features/tasks/components/day-strip";
 import {
   RotinaHeader,
   RotinaTabs,
@@ -101,6 +102,8 @@ type Props = {
   canManageTasks: boolean;
   /** A casa tem alguma tarefa ativa/pausada? false = casa vazia (estado de tela cheia). */
   hasTasks: boolean;
+  /** Nome da casa, acima do título. */
+  homeName: string;
 };
 
 const NO_FILTERS: RotinaFilters = { member: null, room: null, essential: false };
@@ -137,6 +140,7 @@ export function TaskList({
   homeMembers = [],
   canManageTasks,
   hasTasks,
+  homeName,
 }: Props) {
   // Concluir/desfazer é otimista: o que a pessoa fez aparece na hora, sem esperar o servidor nem
   // reler a página. Os overrides valem até chegarem dados novos do servidor (outra ação que
@@ -330,7 +334,6 @@ export function TaskList({
     semana: buildHref({ view: "semana", date: selectedDate }),
     calendario: "/rotina/calendario",
   };
-  const dayLabel = view === "dia" && !isToday ? `${WEEKDAY_SHORT[sel.getDay()]}, ${sel.getDate()}` : "Hoje";
 
   // ── Helpers de render ─────────────────────────────────────────────────────
   function renderOccurrence(o: OccurrenceWithTask) {
@@ -389,8 +392,12 @@ export function TaskList({
   const chrome = (
     <>
       <RotinaHeader
+        homeName={homeName}
         actions={
           <>
+            <IconButton label="Modo ausência" href="/perfil">
+              <Pause size={17} aria-hidden />
+            </IconButton>
             <IconButton
               label={activeFilterCount > 0 ? `Filtros (${activeFilterCount} ativos)` : "Filtrar"}
               onClick={() => setFiltersOpen((v) => !v)}
@@ -425,7 +432,7 @@ export function TaskList({
         }
       />
 
-      <RotinaTabs active={view} hrefs={tabHrefs} dayLabel={dayLabel} />
+      <RotinaTabs active={view} hrefs={tabHrefs} />
 
       {creating === "tarefa" ? (
         <section
@@ -683,8 +690,17 @@ export function TaskList({
     <>
       {chrome}
 
+      <DayStrip
+        weekDates={weekDates}
+        selectedDate={selectedDate}
+        currentDate={currentDate}
+        hrefForDay={(d) => buildHref({ view: "dia", date: d })}
+        prevHref={buildHref({ view: "dia", date: addDaysStr(selectedDate, -7) })}
+        nextHref={buildHref({ view: "dia", date: addDaysStr(selectedDate, 7) })}
+      />
+
       {/* Dia aberto */}
-      <div className="flex items-center gap-1">
+      <div className="mt-4 flex items-center gap-1">
         <h2 style={{ fontSize: 15, fontWeight: 600, flex: 1, minWidth: 0 }}>
           {formatDayHeading(selectedDate)}
         </h2>
@@ -708,8 +724,6 @@ export function TaskList({
             {selectMode ? "Cancelar" : "Selecionar"}
           </button>
         ) : null}
-        <StepLink href={buildHref({ view: "dia", date: addDaysStr(selectedDate, -1) })} label="Dia anterior" dir="prev" />
-        <StepLink href={buildHref({ view: "dia", date: addDaysStr(selectedDate, 1) })} label="Próximo dia" dir="next" />
       </div>
       {taskCount > 0 ? (
         <div
@@ -804,24 +818,6 @@ export function TaskList({
           </CollapsibleSection>
         ) : null}
 
-        <CollapsibleSection
-          storageKey="rotina:dia:semana"
-          defaultOpen={false}
-          icon={<WeekIcon />}
-          title="Visão da semana"
-          meta={`${summary.done} de ${summary.planned} feitas`}
-        >
-          <div className="pt-1">
-            <WeekOverview
-              summary={summary}
-              currentDate={currentDate}
-              selectedDate={selectedDate}
-              hrefForDay={(d) => buildHref({ view: "dia", date: d })}
-              weekHref={buildHref({ view: "semana", date: selectedDate })}
-              bare
-            />
-          </div>
-        </CollapsibleSection>
       </div>
 
       {footer}
@@ -914,16 +910,11 @@ function WeekOverview({
   currentDate,
   selectedDate,
   hrefForDay,
-  weekHref,
-  bare = false,
 }: {
   summary: WeekSummary;
   currentDate: string;
   selectedDate: string | null;
   hrefForDay: (date: string) => string;
-  weekHref?: string;
-  /** Dentro de uma seção recolhível: sem cartão nem título próprios. */
-  bare?: boolean;
 }) {
   const parts = [
     `${summary.planned} ${summary.planned === 1 ? "tarefa planejada" : "tarefas planejadas"}`,
@@ -934,16 +925,13 @@ function WeekOverview({
 
   return (
     <section
-      aria-label={bare ? "Progresso da semana" : undefined}
-      aria-labelledby={bare ? undefined : "visao-semana"}
+      aria-labelledby="visao-semana"
       className="rounded-2xl border border-border"
-      style={{ background: "var(--card)", padding: bare ? "4px 16px 14px" : "16px 16px 14px" }}
+      style={{ background: "var(--card)", padding: "16px 16px 14px" }}
     >
-      {bare ? null : (
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="visao-semana" style={{ fontSize: 15, fontWeight: 600 }}>Visão da semana</h2>
-        </div>
-      )}
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="visao-semana" style={{ fontSize: 15, fontWeight: 600 }}>Visão da semana</h2>
+      </div>
 
       <ol className="mt-3 grid grid-cols-7 gap-1.5" aria-label="Progresso por dia">
         {summary.days.map((day) => {
@@ -1008,11 +996,6 @@ function WeekOverview({
       <p style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 10, lineHeight: 1.5 }}>
         {parts.join(" · ")}
       </p>
-      {weekHref ? (
-        <Link href={weekHref} className="mt-2 inline-block font-medium underline underline-offset-4" style={{ fontSize: 12.5 }}>
-          Ver semana por categoria
-        </Link>
-      ) : null}
     </section>
   );
 }
@@ -1029,15 +1012,6 @@ function CheckDot() {
         <path d="M5 12.5l4.5 4.5L19 7.5" />
       </svg>
     </span>
-  );
-}
-
-function WeekIcon() {
-  return (
-    <svg {...baseIconProps}>
-      <rect x="4" y="5" width="16" height="15" rx="3" />
-      <path d="M4 10h16M9 3v4M15 3v4" />
-    </svg>
   );
 }
 

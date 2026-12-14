@@ -58,6 +58,7 @@ export default async function Page({
   return (
     <>
       <RotinaHeader
+        homeName={home.name}
         actions={
           <IconButton label="Novo compromisso" href="/rotina?novo=evento" add>
             <PlusIcon />

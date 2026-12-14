@@ -174,6 +174,7 @@ export default async function Page({
       homeMembers={homeMembers.map((m) => ({ id: m.user_id, name: m.full_name }))}
       canManageTasks={perms.bypass || perms.can_manage_tasks}
       hasTasks={hasTasks}
+      homeName={home.name}
     />
   );
 }
