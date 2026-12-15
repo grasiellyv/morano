@@ -507,3 +507,5 @@ strong{font-weight:650}
 .ai-ask-chip{height:44px;padding:0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:650}
 .avs:focus-visible,.atl-pill:focus-visible,.next-open:focus-visible,.ai-ask-chip:focus-visible,.hero-a-people:focus-visible,.avs-all:focus-visible,.sec-head a:focus-visible,.next-empty .link:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
 .next-empty .link{display:inline-flex;align-items:center;min-height:44px}
+.home-top .tiny,.hero-a .tiny,.avs-wrap .tiny,.avs-wrap .eyebrow{color:var(--ink-2)}
+.avs-list > button{min-height:44px}

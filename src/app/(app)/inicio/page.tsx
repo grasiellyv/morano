@@ -155,7 +155,7 @@ export default async function Page() {
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-2">
+      <header className="home-top flex items-center justify-between gap-2">
         <AccountButton name={fullName} />
         <div className="min-w-0 text-center">
           <h1 className="truncate text-[14px] font-bold">{firstName ? `Olá, ${firstName}` : "Olá"}</h1>
