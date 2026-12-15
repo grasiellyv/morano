@@ -252,7 +252,9 @@ test("calendário mostra indicador de tarefa concluída no dia atual", async ({ 
   // Navegar para o calendário no desktop (usa a visão mensal)
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/rotina/calendario");
-  await expect(page.getByRole("heading", { name: "Calendário" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Visões da rotina" }).getByRole("link", { name: "Mês" }),
+  ).toHaveAttribute("aria-current", "page");
 
   // O dia de hoje deve mostrar o indicador de "todas concluídas" (círculo verde)
   // ou um número de tarefas pendentes dependendo das outras tarefas do onboarding.
