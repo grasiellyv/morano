@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OccurrenceWithTask } from "@/features/tasks/queries";
 
 vi.mock("@/features/tasks/actions", () => ({ undoComplete: vi.fn(), completeOccurrencesBulk: vi.fn() }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
@@ -83,6 +85,42 @@ describe("TaskList — blocos por período", () => {
     render(<TaskList {...base} />);
     await user.click(screen.getByRole("button", { name: "nova tarefa · tarde" }));
     expect(screen.getByTestId("task-form").textContent).toBe("horario:14:00");
+  });
+});
+
+describe("TaskList — formulário de nova tarefa", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it("rola até o formulário só ao abrir, não a cada atualização da tela", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const user = userEvent.setup();
+    render(<TaskList {...base} />);
+    await user.click(screen.getByRole("button", { name: "nova tarefa · tarde" }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Recolher Manhã" }));
+    await user.click(screen.getByRole("button", { name: "Abrir Manhã" }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TaskList — seleção com períodos recolhidos", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it("abre os períodos recolhidos ao selecionar, só seleciona o que está à vista e restaura depois", async () => {
+    const user = userEvent.setup();
+    render(<TaskList {...base} />);
+    await user.click(screen.getByRole("button", { name: "Recolher Noite" }));
+    expect(screen.queryByText("Lavar louça")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Selecionar várias" }));
+    expect(band("Noite").getByText("Lavar louça")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Todas" }));
+    expect(screen.getByText("3 selecionadas")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Cancelar seleção" }));
+    expect(screen.queryByText("Lavar louça")).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem("rotina:periodos-recolhidos") ?? "[]")).toEqual(["noite"]);
   });
 });
 

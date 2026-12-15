@@ -2,6 +2,7 @@
 
 import { ChevronDown, History } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { initialFormState } from "@/features/auth/form-state";
 import { skipOccurrence } from "@/features/tasks/actions";
@@ -22,6 +23,7 @@ export function BacklogCard({
   forceOpen?: boolean;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   if (items.length === 0) return null;
@@ -48,6 +50,8 @@ export function BacklogCard({
         if (error) {
           ids.slice(i).forEach((id) => onStatusChange(id, null));
           toast.error(error);
+          // O servidor pode ter pulado antes da falha: relê para mostrar o estado real.
+          router.refresh();
           return;
         }
       }

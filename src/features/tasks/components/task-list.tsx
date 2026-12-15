@@ -3,6 +3,7 @@
 import { CalendarDays, Eye, ListChecks, Pause, Plus, X } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, useMemo, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
 import { addDaysStr } from "@/lib/dates";
 import type { OccurrenceWithTask } from "@/features/tasks/queries";
@@ -34,7 +35,6 @@ import {
   FilterIcon,
 } from "@/features/tasks/components/rotina-chrome";
 import {
-  PERIOD_LABEL,
   PERIOD_ORDER,
   WEEKDAY_INITIAL,
   WEEKDAY_SHORT,
@@ -194,6 +194,7 @@ export function TaskList({
     });
   }, []);
 
+  const router = useRouter();
   const [bulkPending, startBulkTransition] = useTransition();
   const toggleSelected = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -230,12 +231,14 @@ export function TaskList({
         } catch {
           revert(ids);
           toast.error("Não foi possível concluir. Verifique a conexão e tente novamente.");
+          // O servidor pode ter gravado antes da falha: relê para mostrar o estado real.
+          router.refresh();
           return;
         }
         exitSelectMode();
       });
     },
-    [bulkPending, exitSelectMode, setStatusOverride],
+    [bulkPending, exitSelectMode, router, setStatusOverride],
   );
 
   const [creating, setCreating] = useState<"tarefa" | "evento" | null>(initialCreate);
@@ -246,6 +249,11 @@ export function TaskList({
   const [showManageRotations, setShowManageRotations] = useState(false);
   // Horário sugerido por "nova tarefa" de um período.
   const [createTime, setCreateTime] = useState<string | undefined>(undefined);
+  // Leva o formulário à vista só ao abrir (ou ao trocar o horário sugerido), não a cada render.
+  const createFormRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (creating === "tarefa") createFormRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [creating, createTime]);
   // Períodos recolhidos: valem para a aba. Lido só depois de montar (o servidor não conhece).
   const [shut, setShut] = useState<DayPeriod[]>([]);
   useEffect(() => {
@@ -466,7 +474,7 @@ export function TaskList({
 
       {creating === "tarefa" ? (
         <section
-          ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}
+          ref={createFormRef}
           className="mb-6 rounded-2xl border border-border bg-card p-5"
           aria-label="Nova tarefa"
         >
@@ -790,7 +798,7 @@ export function TaskList({
           <EmptyState compact title="Tudo feito por hoje." description="O que foi concluído está logo abaixo." />
         ) : (
           <div className="space-y-3">
-            {focused ? (
+            {focused && !selectMode ? (
               <button type="button" className="focuschip" onClick={() => changeShut([])}>
                 <Eye size={13} aria-hidden /> mostrando 1 período · ver todos
               </button>
@@ -802,8 +810,11 @@ export function TaskList({
                   key={p}
                   period={p}
                   pending={items.length}
-                  collapsed={shut.includes(p)}
-                  onToggle={() => changeShut(shut.includes(p) ? shut.filter((x) => x !== p) : [...shut, p])}
+                  // Em seleção os períodos ficam abertos: só o que está à vista pode ser selecionado.
+                  collapsed={shut.includes(p) && !selectMode}
+                  onToggle={() => {
+                    if (!selectMode) changeShut(shut.includes(p) ? shut.filter((x) => x !== p) : [...shut, p]);
+                  }}
                   onFocus={items.length > 1 && !selectMode ? () => changeShut(bands.filter((x) => x !== p)) : undefined}
                   onAdd={() => openCreateAt(BAND_TIME[p])}
                 >

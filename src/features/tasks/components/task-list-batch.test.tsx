@@ -12,7 +12,13 @@ vi.mock("@/features/tasks/actions", () => ({
   undoSkipOccurrence: vi.fn(),
 }));
 const toastError = vi.fn();
-vi.mock("sonner", () => ({ toast: { error: (...a: unknown[]) => toastError(...a), warning: vi.fn(), success: vi.fn() } }));
+const toastWarning = vi.fn();
+vi.mock("sonner", () => ({
+  toast: { error: (...a: unknown[]) => toastError(...a), warning: (...a: unknown[]) => toastWarning(...a), success: vi.fn() },
+}));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>{children}</a>
@@ -58,6 +64,8 @@ const props = {
 beforeEach(() => {
   completeOccurrencesBulk.mockReset();
   toastError.mockReset();
+  toastWarning.mockReset();
+  refresh.mockReset();
   sessionStorage.clear();
 });
 
@@ -101,5 +109,27 @@ describe("TaskList — concluir várias", () => {
     await user.click(screen.getByRole("button", { name: "Concluir 2" }));
     await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith("Erro ao concluir. Tente novamente."));
     expect(screen.getByText("0 de 2 feitas")).toBeTruthy();
+  });
+
+  it("resposta parcial: só as que o servidor não concluiu voltam a pendentes, com aviso", async () => {
+    completeOccurrencesBulk.mockResolvedValue({ status: "success", meta: { completed: "1" } });
+    const user = await select();
+    await user.click(screen.getByRole("button", { name: "Todas" }));
+    await user.click(screen.getByRole("button", { name: "Concluir 2" }));
+    await vi.waitFor(() => expect(toastWarning).toHaveBeenCalledWith("1 concluída(s). 1 não puderam ser concluídas."));
+    expect(screen.getByText("1 de 2 feitas")).toBeTruthy();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("falha de rede: volta tudo, avisa e relê a página para mostrar o estado real", async () => {
+    completeOccurrencesBulk.mockRejectedValue(new Error("network"));
+    const user = await select();
+    await user.click(screen.getByRole("button", { name: "Todas" }));
+    await user.click(screen.getByRole("button", { name: "Concluir 2" }));
+    await vi.waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("Não foi possível concluir. Verifique a conexão e tente novamente."),
+    );
+    expect(screen.getByText("0 de 2 feitas")).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
   });
 });

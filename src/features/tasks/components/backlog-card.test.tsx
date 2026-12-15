@@ -10,6 +10,8 @@ vi.mock("@/features/tasks/actions", () => ({
   undoSkipOccurrence: (...a: unknown[]) => undoSkipOccurrence(...a),
 }));
 const toastError = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("sonner", () => ({ toast: { error: (...a: unknown[]) => toastError(...a) } }));
 
 import { BacklogCard } from "./backlog-card";
@@ -23,6 +25,7 @@ beforeEach(() => {
   skipOccurrence.mockReset();
   undoSkipOccurrence.mockReset();
   toastError.mockReset();
+  refresh.mockReset();
 });
 
 describe("BacklogCard", () => {
@@ -76,6 +79,23 @@ describe("BacklogCard", () => {
     expect(onStatusChange).not.toHaveBeenCalledWith("a", null);
     expect(onStatusChange).toHaveBeenCalledWith("b", null);
     expect(onStatusChange).toHaveBeenCalledWith("c", null);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("se a ação lança (rede), devolve as restantes, avisa e relê a página", async () => {
+    const user = userEvent.setup();
+    skipOccurrence.mockResolvedValueOnce({ status: "success" }).mockRejectedValueOnce(new Error("network"));
+    const onStatusChange = vi.fn();
+    render(<BacklogCard items={items} onStatusChange={onStatusChange}>{null}</BacklogCard>);
+    await user.click(screen.getByRole("button", { name: "pular todas" }));
+    await vi.waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("Não foi possível pular. Verifique a conexão e tente novamente."),
+    );
+    expect(skipOccurrence).toHaveBeenCalledTimes(2);
+    expect(onStatusChange).not.toHaveBeenCalledWith("a", null);
+    expect(onStatusChange).toHaveBeenCalledWith("b", null);
+    expect(onStatusChange).toHaveBeenCalledWith("c", null);
+    expect(refresh).toHaveBeenCalled();
   });
 });
 
