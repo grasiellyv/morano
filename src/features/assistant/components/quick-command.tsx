@@ -37,7 +37,8 @@ function getRecognitionCtor(): RecognitionCtor | null {
 
 type Feedback = { tone: "ok" | "error"; message: string } | null;
 
-export function QuickCommand() {
+/** `card` é o cartão do Início, com a pergunta e um atalho que preenche o campo. */
+export function QuickCommand({ variant = "bar" }: { variant?: "bar" | "card" }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -131,7 +132,8 @@ export function QuickCommand() {
   }
 
   return (
-    <section aria-label="Comando rápido" className="mb-3">
+    <section aria-label="Comando rápido" className={variant === "card" ? "ai-ask" : "mb-3"}>
+      {variant === "card" ? <p className="ai-ask-q">O que está faltando em casa hoje?</p> : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -171,6 +173,14 @@ export function QuickCommand() {
           <SendHorizontal size={16} strokeWidth={1.75} />
         </button>
       </form>
+
+      {variant === "card" ? (
+        <div className="ai-ask-chips">
+          <button type="button" className="ai-ask-chip" onClick={() => setText("café acabou")}>
+            café acabou
+          </button>
+        </div>
+      ) : null}
 
       <div aria-live="polite" className="empty:hidden">
         {loading && <p className="text-muted-foreground px-1 pt-2 text-[13px]">Entendendo…</p>}
