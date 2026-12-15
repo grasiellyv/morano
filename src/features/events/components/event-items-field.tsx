@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Plus, X } from "lucide-react";
+import { CalendarDays, Plus, Sparkles, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { initialFormState, type FormState } from "@/features/auth/form-state";
 import { normalizeName } from "@/features/shopping/dedupe";
@@ -11,6 +12,7 @@ import { useProductSources } from "@/features/shopping/use-product-sources";
 import { ProductAutocomplete } from "@/features/shopping/components/product-autocomplete";
 import type { ProductSuggestion, ShoppingUnit, SuggestionSources } from "@/features/shopping/suggest";
 import { MAX_EVENT_ITEMS, type EventItemInput, type LinkedEventItem } from "@/features/events/event-items";
+import { suggestEventItems, type EventType } from "@/features/events/suggest-items";
 
 const UNITS: ShoppingUnit[] = ["un", "kg", "g", "l", "ml", "pacote", "caixa"];
 
@@ -39,10 +41,19 @@ type Props = {
   removeAction?: (_: FormState, fd: FormData) => Promise<FormState>;
   /** false = sem permissão de Compras: o botão de remover fica desabilitado. */
   canRemove?: boolean;
+  /** Tipo do evento: usado para calcular a sugestão de itens por nº de convidados. */
+  eventType?: EventType;
 };
 
 /** "Itens / Compras necessárias": o que entra na lista de compras quando o evento for salvo. */
-export function EventItemsField({ sources: sourcesProp, linked = [], error, removeAction, canRemove = true }: Props) {
+export function EventItemsField({
+  sources: sourcesProp,
+  linked = [],
+  error,
+  removeAction,
+  canRemove = true,
+  eventType = "outros",
+}: Props) {
   const loadedSources = useProductSources(!sourcesProp);
   const sources = sourcesProp ?? loadedSources ?? EMPTY_SOURCES;
   const [items, setItems] = useState<EventItemInput[]>([]);
@@ -50,6 +61,7 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState<ShoppingUnit>("un");
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [guestCount, setGuestCount] = useState("");
 
   const [quantityError, setQuantityError] = useState<string | null>(null);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
@@ -58,6 +70,21 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
   const full = items.length >= MAX_EVENT_ITEMS;
   const visibleLinked = linked.filter((l) => !removedIds.includes(l.id));
   const hasRemovable = !!removeAction && visibleLinked.some((l) => !l.is_purchased);
+
+  const guestCountNum = Number(guestCount);
+  const suggestions = suggestEventItems(guestCountNum, eventType);
+
+  function addSuggestions() {
+    if (suggestions.length === 0 || full) return;
+    const remaining = MAX_EVENT_ITEMS - items.length;
+    const toAdd = suggestions.slice(0, remaining);
+    setItems((prev) =>
+      toAdd.reduce(
+        (acc, s) => mergeItem(acc, { name: s.name, quantity: s.quantity, unit: s.unit, category_id: null }),
+        prev,
+      ),
+    );
+  }
 
   async function removeLinked(id: string) {
     if (!removeAction) return;
@@ -102,6 +129,39 @@ export function EventItemsField({ sources: sourcesProp, linked = [], error, remo
       <p className="ev-items-hint">Entram na lista de compras quando você salvar o evento.</p>
 
       <input type="hidden" name="items" value={JSON.stringify(effective)} />
+
+      <div className="ev-guest-suggest">
+        <label htmlFor="event-guest-count" className="field-label">
+          Nº de convidados <span className="tiny">(opcional, calcula sugestão de itens)</span>
+        </label>
+        <div className="ev-guest-suggest-row">
+          <Input
+            id="event-guest-count"
+            type="number"
+            min="0"
+            step="1"
+            value={guestCount}
+            onChange={(e) => setGuestCount(e.target.value)}
+            placeholder="Ex.: 10"
+            aria-label="Número de convidados"
+            className="ev-guest-qty"
+          />
+          <Button
+            type="button"
+            variant="add"
+            size="sm"
+            onClick={addSuggestions}
+            disabled={suggestions.length === 0 || full}
+            className="gap-1.5"
+          >
+            <Sparkles size={15} strokeWidth={1.75} aria-hidden />
+            Adicionar sugestões{suggestions.length > 0 ? ` (${suggestions.length})` : ""}
+          </Button>
+        </div>
+        {guestCountNum > 0 && suggestions.length === 0 ? (
+          <p className="tiny">Sem sugestão de itens para este tipo de evento.</p>
+        ) : null}
+      </div>
 
       {visibleLinked.length > 0 ? (
         <div className="ev-linked-block">

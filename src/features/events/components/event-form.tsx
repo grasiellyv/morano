@@ -236,6 +236,7 @@ export function EventForm({
             error={state.fieldErrors?.items}
             removeAction={removeItemAction}
             canRemove={canRemoveItems}
+            eventType={selectedType}
           />
         ) : null}
 
