@@ -1112,6 +1112,55 @@ export type Database = {
           },
         ];
       };
+      pet_care_items: {
+        Row: {
+          created_at: string;
+          dose: string | null;
+          home_id: string;
+          id: string;
+          kind: string;
+          name: string;
+          pet_id: string;
+          schedule: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          dose?: string | null;
+          home_id: string;
+          id?: string;
+          kind: string;
+          name: string;
+          pet_id: string;
+          schedule?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          dose?: string | null;
+          home_id?: string;
+          id?: string;
+          kind?: string;
+          name?: string;
+          pet_id?: string;
+          schedule?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_care_items_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_care_items_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pets: {
         Row: {
           created_at: string;
@@ -1497,6 +1546,7 @@ export type Database = {
           mission: string | null;
           name: string;
           notes: string | null;
+          pet_care_item_id: string | null;
           priority: string;
           purchased_at: string | null;
           purchased_by: string | null;
@@ -1518,6 +1568,7 @@ export type Database = {
           mission?: string | null;
           name: string;
           notes?: string | null;
+          pet_care_item_id?: string | null;
           priority?: string;
           purchased_at?: string | null;
           purchased_by?: string | null;
@@ -1538,6 +1589,7 @@ export type Database = {
           mission?: string | null;
           name?: string;
           notes?: string | null;
+          pet_care_item_id?: string | null;
           priority?: string;
           purchased_at?: string | null;
           purchased_by?: string | null;
@@ -1580,6 +1632,13 @@ export type Database = {
             columns: ["maintenance_item_id"];
             isOneToOne: false;
             referencedRelation: "maintenance_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shopping_items_pet_care_item_id_fkey";
+            columns: ["pet_care_item_id"];
+            isOneToOne: false;
+            referencedRelation: "pet_care_items";
             referencedColumns: ["id"];
           },
           {
@@ -2139,6 +2198,7 @@ export type Database = {
           p_mission: string;
           p_name: string;
           p_notes: string;
+          p_pet_care_item_id?: string;
           p_priority: string;
           p_quantity: number;
           p_room_id: string;
