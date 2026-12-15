@@ -32,6 +32,12 @@ export function planActions(output: ModelOutput, aliases: AliasMap): Plan {
   const seen = new Set<string>();
 
   for (const a of output.actions.slice(0, MAX_ACTIONS)) {
+    // Pergunta de só leitura: sem risco, nunca pede confirmação, qualquer que seja a confiança.
+    if (a.type === "ASK_ABOUT_HOME") {
+      plan.auto.push({ type: a.type, targetId: null, label: a.label });
+      continue;
+    }
+
     const wantedKind = COMPLETE_KIND[a.type];
     let resolved: ResolvedAction;
 

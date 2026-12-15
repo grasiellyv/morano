@@ -37,9 +37,24 @@ function getRecognitionCtor(): RecognitionCtor | null {
 
 type Feedback = { tone: "ok" | "error"; message: string } | null;
 
-export function QuickCommand() {
+/**
+ * `value`/`onValueChange`: tornam o campo controlável de fora (ex.: a tela de exemplos por
+ * categoria preenche o texto sem enviar). Sem eles, o componente guarda seu próprio estado —
+ * uso inalterado em quem já o renderiza como `<QuickCommand />`.
+ */
+export function QuickCommand({
+  value,
+  onValueChange,
+}: { value?: string; onValueChange?: (next: string) => void } = {}) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const [internalText, setInternalText] = useState("");
+  const text = value ?? internalText;
+  const setText = onValueChange ?? setInternalText;
+  // Evita closures presas ao texto de quando a escuta de voz começou (ver toggleListen).
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  });
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [pending, setPending] = useState<ResolvedAction[]>([]);
@@ -85,7 +100,7 @@ export function QuickCommand() {
         setLoading(false);
       }
     },
-    [router],
+    [router, setText],
   );
 
   function submit() {
@@ -118,7 +133,7 @@ export function QuickCommand() {
         .map((r) => r[0]?.transcript ?? "")
         .join(" ")
         .trim();
-      if (heard) setText((prev) => `${prev} ${heard}`.trim().slice(0, MAX_TEXT));
+      if (heard) setText(`${textRef.current} ${heard}`.trim().slice(0, MAX_TEXT));
     };
     rec.onend = () => setListening(false);
     rec.onerror = () => {
@@ -131,7 +146,7 @@ export function QuickCommand() {
   }
 
   return (
-    <section aria-label="Comando rápido" className="mb-3">
+    <section aria-label="Comando rápido" data-tour="quick-command" className="mb-3">
       <form
         onSubmit={(e) => {
           e.preventDefault();

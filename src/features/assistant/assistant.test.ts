@@ -3,6 +3,7 @@ import { formatContext } from "./context";
 import { parseModelOutput } from "./parse";
 import { planActions } from "./plan";
 import { buildMessage } from "./messages";
+import { buildAskAboutHomeAnswer } from "./execute";
 
 const BEET = "11111111-1111-4111-8111-111111111111";
 const FILTER = "22222222-2222-4222-8222-222222222222";
@@ -81,6 +82,31 @@ describe("planActions", () => {
     );
     expect(plan.auto).toEqual([{ type: "CREATE_SHOPPING_ITEM", targetId: null, label: "Leite" }]);
   });
+
+  it("ASK_ABOUT_HOME sempre vai para auto, mesmo com confiança baixa", () => {
+    const plan = planActions(
+      out([{ type: "ASK_ABOUT_HOME", targetId: null, label: "quantas pendências a casa tem?", confidence: 0.1 }]),
+      aliases,
+    );
+    expect(plan.auto).toEqual([
+      { type: "ASK_ABOUT_HOME", targetId: null, label: "quantas pendências a casa tem?" },
+    ]);
+    expect(plan.confirm).toHaveLength(0);
+  });
+});
+
+describe("buildAskAboutHomeAnswer", () => {
+  it("monta a contagem agregada por categoria, com plural correto", () => {
+    expect(buildAskAboutHomeAnswer({ shopping: 2, occurrences: 1, maintenance: 0 })).toBe(
+      "Você tem 2 itens de compra pendentes, 1 tarefa em aberto e 0 itens de manutenção em aberto.",
+    );
+  });
+
+  it("singular quando a contagem é 1", () => {
+    expect(buildAskAboutHomeAnswer({ shopping: 1, occurrences: 1, maintenance: 1 })).toBe(
+      "Você tem 1 item de compra pendente, 1 tarefa em aberto e 1 item de manutenção em aberto.",
+    );
+  });
 });
 
 describe("buildMessage", () => {
@@ -106,5 +132,23 @@ describe("buildMessage", () => {
     expect(msg).toContain("Não consegui: Torneira (Sem permissão).");
     expect(msg).toContain("confirmação em 2 itens");
     expect(msg).toContain("“blá”");
+  });
+
+  it("usa a resposta computada de ASK_ABOUT_HOME como peça própria, sem misturar com 'Atualizado'", () => {
+    const msg = buildMessage({
+      done: [
+        {
+          ok: true,
+          action: { type: "ASK_ABOUT_HOME", targetId: null, label: "como está a casa?" },
+          answer: "Você tem 2 itens de compra pendentes, 1 tarefa em aberto e 0 itens de manutenção em aberto.",
+        },
+        { ok: true, action: { type: "COMPLETE_SHOPPING_ITEM", targetId: BEET, label: "Beterraba" } },
+      ],
+      pendingCount: 0,
+      unrecognized: null,
+    });
+    expect(msg).toBe(
+      "Você tem 2 itens de compra pendentes, 1 tarefa em aberto e 0 itens de manutenção em aberto. Atualizado: Beterraba marcado como comprado.",
+    );
   });
 });

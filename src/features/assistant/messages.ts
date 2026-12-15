@@ -16,6 +16,9 @@ export function actionPhrase(a: ResolvedAction): string {
       return `${label} adicionado à lista de compras`;
     case "CREATE_MAINTENANCE":
       return `${label} registrado em manutenção`;
+    case "ASK_ABOUT_HOME":
+      // Nunca usado na prática: buildMessage usa outcome.answer diretamente para esta ação.
+      return label;
   }
 }
 
@@ -27,6 +30,8 @@ export function confirmPhrase(a: ResolvedAction): string {
     COMPLETE_MAINTENANCE: "Resolver manutenção",
     CREATE_SHOPPING_ITEM: "Adicionar às compras",
     CREATE_MAINTENANCE: "Registrar em manutenção",
+    // Nunca chamada: ASK_ABOUT_HOME sempre vai para `plan.auto`, nunca para confirmação.
+    ASK_ABOUT_HOME: "Responder",
   };
   return `${verb[a.type]}: ${upperFirst(a.label)}`;
 }
@@ -42,9 +47,14 @@ export function buildMessage(args: {
   pendingCount: number;
   unrecognized: string | null;
 }): string {
-  const ok = args.done.filter((d) => d.ok).map((d) => actionPhrase(d.action));
-  const failed = args.done.filter((d) => !d.ok);
-  const pieces: string[] = [];
+  // ASK_ABOUT_HOME é só leitura: a resposta computada entra como peça própria,
+  // nunca misturada ao "Atualizado: ..." das ações que mudam algo.
+  const asked = args.done.filter((d) => d.action.type === "ASK_ABOUT_HOME");
+  const rest = args.done.filter((d) => d.action.type !== "ASK_ABOUT_HOME");
+
+  const ok = rest.filter((d) => d.ok).map((d) => actionPhrase(d.action));
+  const failed = rest.filter((d) => !d.ok);
+  const pieces: string[] = asked.filter((d) => d.ok && d.answer).map((d) => d.answer!);
 
   if (ok.length) pieces.push(`Atualizado: ${joinPt(ok)}.`);
   for (const f of failed) {

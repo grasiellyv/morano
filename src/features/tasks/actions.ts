@@ -263,6 +263,72 @@ export async function completeOccurrence(
   return { status: "success" };
 }
 
+/**
+ * Conclui várias ocorrências de uma vez (seleção múltipla na visão Dia). `occurrence_ids` vem
+ * como JSON (mesmo formato de `weekdays` no formulário de tarefa) — um único campo de FormData.
+ * A RPC devolve quem foi concluída e quem foi pulada (não existe, não é da casa, sem permissão);
+ * os ids voltam em `meta` (separados por vírgula) para a tela aplicar a UI otimista e avisar
+ * sobre as puladas, sem precisar reler a página inteira.
+ */
+export async function completeOccurrencesBulk(
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  await requireUser();
+  const supabase = await createClient();
+
+  const raw = textField(fd, "occurrence_ids");
+  let ids: string[] = [];
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        ids = parsed.filter((v): v is string => typeof v === "string" && v.length > 0);
+      }
+    } catch {
+      // JSON inválido vira lista vazia — mesma mensagem de "nada selecionado"
+    }
+  }
+
+  if (ids.length === 0) {
+    return { status: "error", message: "Nenhuma ocorrência selecionada." };
+  }
+
+  const { data, error } = await supabase.rpc("complete_task_occurrences_bulk", {
+    p_occurrence_ids: ids,
+  });
+
+  if (error || !data) {
+    return { status: "error", message: "Erro ao concluir. Tente novamente." };
+  }
+
+  const outcome = data as { completed?: string[]; skipped?: string[] };
+  const completed = outcome.completed ?? [];
+  const skipped = outcome.skipped ?? [];
+
+  if (textField(fd, "no_refresh") !== "1") revalidateOccurrencePaths();
+
+  const meta = { completed: completed.join(","), skipped: skipped.join(",") };
+
+  if (completed.length === 0) {
+    return {
+      status: "error",
+      message: "Não foi possível concluir as ocorrências selecionadas.",
+      meta,
+    };
+  }
+
+  if (skipped.length > 0) {
+    return {
+      status: "success",
+      message: `${completed.length} concluída(s). ${skipped.length} não puderam ser concluídas.`,
+      meta,
+    };
+  }
+
+  return { status: "success", message: `${completed.length} concluída(s).`, meta };
+}
+
 export async function undoComplete(
   _: FormState,
   fd: FormData,

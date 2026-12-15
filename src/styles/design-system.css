@@ -375,6 +375,23 @@ strong{font-weight:650}
 .ev-items-subtitle{margin:0 0 4px;font-size:12.5px;font-weight:650;color:var(--ink)}
 .ev-items-note{margin:4px 0 8px;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
 .ev-items-err{margin:4px 0 8px}
+.ev-guest-suggest{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--wash);border:1px solid var(--line)}
+.ev-guest-suggest-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.ev-guest-suggest-row>*{min-width:0}
+.ev-guest-qty{width:84px;flex:0 0 auto;height:40px}
+.ev-tasks{margin:4px 0 14px;padding:12px;border-radius:12px;background:var(--wash);border:1px solid var(--line)}
+.ev-tasks-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ev-tasks-head .ev-items-subtitle{margin:0}
+.ev-tasks-list{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:2px}
+.ev-task-row{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;font-size:13.5px;color:var(--ink)}
+.ev-task-state{flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--ink-2)}
+.ev-task-row[data-status="andamento"] .ev-task-state{color:var(--orange)}
+.ev-task-row[data-status="feito"] .ev-task-state{color:var(--ink)}
+.ev-task-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.ev-task-row[data-status="feito"] .ev-task-title{text-decoration:line-through;opacity:.55}
+.ev-task-badge{flex:0 0 auto;font-size:11px;font-weight:650;color:var(--ink-3)}
+.ev-task-add{display:flex;align-items:center;gap:8px}
+.ev-task-add .field-input{flex:1;min-width:0}
 .ev-linked-block{margin-bottom:12px}
 .ev-linked{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .ev-linked-row{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px;color:var(--ink)}

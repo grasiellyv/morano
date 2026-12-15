@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 
   const { data: home } = await supabase.from("homes").select("timezone").eq("id", homeId).maybeSingle();
   const today = getLocalDateString(home?.timezone ?? "America/Sao_Paulo");
-  const { text: contextText, aliases } = await loadContext(supabase, homeId, today);
+  const { text: contextText, aliases, counts } = await loadContext(supabase, homeId, today);
 
   let raw: string;
   try {
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   if (!output) return fail(502, "llm_failed", "Não consegui entender agora. Tente reescrever o comando.");
 
   const plan = planActions(output, aliases);
-  const done = await executeActions(plan.auto);
+  const done = await executeActions(plan.auto, counts);
 
   const unrecognized = [output.unrecognized, ...plan.unresolved].filter(Boolean).join("; ") || null;
   const res: AssistantResponse = {

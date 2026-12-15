@@ -16,6 +16,8 @@ export type AddItemInput = {
   eventId?: string | null;
   /** Ocorrência de manutenção que pediu o item; mesma regra de vínculo do `eventId`. */
   maintenanceItemId?: string | null;
+  /** Cuidado de animal ("comprar agora") que pediu o item; mesma regra de vínculo do `eventId`. */
+  petCareItemId?: string | null;
 };
 
 export type AddItemResult =
@@ -50,12 +52,15 @@ export async function addShoppingItem(
     p_mission: input.mission ?? null,
     p_priority: input.priority ?? "normal",
   } as unknown as Database["public"]["Functions"]["add_shopping_item"]["Args"];
-  // p_event_id/p_maintenance_item_id só vão quando há vínculo: ambos têm default null na
-  // função, então a chamada comum funciona antes e depois da migration de cada vínculo.
+  // p_event_id/p_maintenance_item_id/p_pet_care_item_id só vão quando há vínculo: os três
+  // têm default null na função, então a chamada comum funciona antes e depois da migration
+  // de cada vínculo.
   let rpcArgs = args;
   if (input.eventId) rpcArgs = { ...rpcArgs, p_event_id: input.eventId } as typeof args;
   if (input.maintenanceItemId)
     rpcArgs = { ...rpcArgs, p_maintenance_item_id: input.maintenanceItemId } as typeof args;
+  if (input.petCareItemId)
+    rpcArgs = { ...rpcArgs, p_pet_care_item_id: input.petCareItemId } as typeof args;
   const { data, error } = await supabase.rpc("add_shopping_item", rpcArgs);
   if (error || !data) return { result: "error", forbidden: error?.code === "42501" };
   return data as unknown as AddItemResult;

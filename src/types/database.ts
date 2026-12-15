@@ -109,6 +109,33 @@ export type Database = {
           },
         ];
       };
+      assistant_hits: {
+        Row: {
+          created_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistant_hits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attachments: {
         Row: {
           appliance_id: string | null;
@@ -190,6 +217,59 @@ export type Database = {
             columns: ["uploaded_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_tasks: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          event_id: string;
+          home_id: string;
+          id: string;
+          status: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          event_id: string;
+          home_id: string;
+          id?: string;
+          status?: string;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          event_id?: string;
+          home_id?: string;
+          id?: string;
+          status?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_tasks_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_tasks_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_tasks_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
             referencedColumns: ["id"];
           },
         ];
@@ -1032,6 +1112,55 @@ export type Database = {
           },
         ];
       };
+      pet_care_items: {
+        Row: {
+          created_at: string;
+          dose: string | null;
+          home_id: string;
+          id: string;
+          kind: string;
+          name: string;
+          pet_id: string;
+          schedule: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          dose?: string | null;
+          home_id: string;
+          id?: string;
+          kind: string;
+          name: string;
+          pet_id: string;
+          schedule?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          dose?: string | null;
+          home_id?: string;
+          id?: string;
+          kind?: string;
+          name?: string;
+          pet_id?: string;
+          schedule?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_care_items_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pet_care_items_pet_id_fkey";
+            columns: ["pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pets: {
         Row: {
           created_at: string;
@@ -1157,12 +1286,15 @@ export type Database = {
           created_at: string;
           current_home_id: string | null;
           full_name: string | null;
+          high_contrast: boolean;
           id: string;
+          large_text: boolean;
           last_seen_at: string | null;
           marketing_opt_in: boolean;
           onboarding_completed: boolean;
           onboarding_step: number;
           terms_accepted_at: string | null;
+          theme: string;
           timezone: string;
           updated_at: string;
         };
@@ -1172,12 +1304,15 @@ export type Database = {
           created_at?: string;
           current_home_id?: string | null;
           full_name?: string | null;
+          high_contrast?: boolean;
           id: string;
+          large_text?: boolean;
           last_seen_at?: string | null;
           marketing_opt_in?: boolean;
           onboarding_completed?: boolean;
           onboarding_step?: number;
           terms_accepted_at?: string | null;
+          theme?: string;
           timezone?: string;
           updated_at?: string;
         };
@@ -1186,12 +1321,15 @@ export type Database = {
           created_at?: string;
           current_home_id?: string | null;
           full_name?: string | null;
+          high_contrast?: boolean;
           id?: string;
+          large_text?: boolean;
           last_seen_at?: string | null;
           marketing_opt_in?: boolean;
           onboarding_completed?: boolean;
           onboarding_step?: number;
           terms_accepted_at?: string | null;
+          theme?: string;
           timezone?: string;
           updated_at?: string;
         };
@@ -1408,6 +1546,7 @@ export type Database = {
           mission: string | null;
           name: string;
           notes: string | null;
+          pet_care_item_id: string | null;
           priority: string;
           purchased_at: string | null;
           purchased_by: string | null;
@@ -1429,6 +1568,7 @@ export type Database = {
           mission?: string | null;
           name: string;
           notes?: string | null;
+          pet_care_item_id?: string | null;
           priority?: string;
           purchased_at?: string | null;
           purchased_by?: string | null;
@@ -1449,6 +1589,7 @@ export type Database = {
           mission?: string | null;
           name?: string;
           notes?: string | null;
+          pet_care_item_id?: string | null;
           priority?: string;
           purchased_at?: string | null;
           purchased_by?: string | null;
@@ -1491,6 +1632,13 @@ export type Database = {
             columns: ["maintenance_item_id"];
             isOneToOne: false;
             referencedRelation: "maintenance_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shopping_items_pet_care_item_id_fkey";
+            columns: ["pet_care_item_id"];
+            isOneToOne: false;
+            referencedRelation: "pet_care_items";
             referencedColumns: ["id"];
           },
           {
@@ -2034,10 +2182,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      assistant_rate_limit_hit: {
-        Args: { p_limit?: number; p_window_seconds?: number };
-        Returns: boolean;
-      };
       accept_invite: {
         Args: { p_token: string };
         Returns: {
@@ -2054,6 +2198,7 @@ export type Database = {
           p_mission: string;
           p_name: string;
           p_notes: string;
+          p_pet_care_item_id?: string;
           p_priority: string;
           p_quantity: number;
           p_room_id: string;
@@ -2066,6 +2211,10 @@ export type Database = {
         Args: { p_assigned_to: string; p_occurrence_id: string };
         Returns: Json;
       };
+      assistant_rate_limit_hit: {
+        Args: { p_limit?: number; p_window_seconds?: number };
+        Returns: boolean;
+      };
       backfill_onboarding_task_rooms: { Args: Record<PropertyKey, never>; Returns: number };
       can_manage_shopping: { Args: { p_home_id: string }; Returns: boolean };
       claim_home_maintenance: {
@@ -2075,6 +2224,7 @@ export type Database = {
       claim_task_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
       clear_my_absence: { Args: Record<PropertyKey, never>; Returns: undefined };
       complete_task_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
+      complete_task_occurrences_bulk: { Args: { p_occurrence_ids: string[] }; Returns: Json };
       create_shopping_list: {
         Args: {
           p_category_id: string;
@@ -2233,17 +2383,13 @@ export type Database = {
       invite_status: "pending" | "accepted" | "revoked" | "expired";
       issue_event_type: "created" | "status_changed" | "note" | "maintenance_linked";
       issue_status: "open" | "in_progress" | "resolved";
-      maintenance_event_type: "created" | "assigned" | "unassigned" | "status_changed" | "note_added";
+      maintenance_event_type:
+        "created" | "assigned" | "unassigned" | "status_changed" | "note_added";
       maintenance_item_status: "pendente" | "em_andamento" | "concluido" | "cancelado";
       maintenance_priority: "baixa" | "media" | "alta";
       maintenance_status: "scheduled" | "completed" | "cancelled";
       maintenance_type:
-        | "hidraulica"
-        | "eletrica"
-        | "climatizacao"
-        | "estrutura"
-        | "eletrodomesticos"
-        | "outros";
+        "hidraulica" | "eletrica" | "climatizacao" | "estrutura" | "eletrodomesticos" | "outros";
       notification_type:
         | "shopping_item_added"
         | "shopping_item_purchased"
@@ -2414,8 +2560,18 @@ export const Constants = {
       invite_status: ["pending", "accepted", "revoked", "expired"],
       issue_event_type: ["created", "status_changed", "note", "maintenance_linked"],
       issue_status: ["open", "in_progress", "resolved"],
+      maintenance_event_type: ["created", "assigned", "unassigned", "status_changed", "note_added"],
       maintenance_item_status: ["pendente", "em_andamento", "concluido", "cancelado"],
+      maintenance_priority: ["baixa", "media", "alta"],
       maintenance_status: ["scheduled", "completed", "cancelled"],
+      maintenance_type: [
+        "hidraulica",
+        "eletrica",
+        "climatizacao",
+        "estrutura",
+        "eletrodomesticos",
+        "outros",
+      ],
       notification_type: [
         "shopping_item_added",
         "shopping_item_purchased",
