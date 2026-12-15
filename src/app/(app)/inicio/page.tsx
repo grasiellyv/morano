@@ -16,7 +16,7 @@ import {
 import { requireUser } from "@/lib/auth/require-user";
 import { AccountButton } from "@/components/layout/account-button";
 import { ExpandableList } from "@/components/ui/expandable-list";
-import { QuickCommand } from "@/features/assistant/components/quick-command";
+import { AssistantEntry } from "@/features/assistant/components/assistant-entry";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 import { getHomeWithRooms } from "@/features/homes/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -322,7 +322,7 @@ export default async function Page() {
         <AccountButton name={fullName} />
       </div>
 
-      <QuickCommand />
+      <AssistantEntry />
 
       {/* ── HERO: OLÁ + RESUMO DA CASA (tom muda com a hora) ───── */}
       <section
