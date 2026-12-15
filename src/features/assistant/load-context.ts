@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { addDaysStr } from "@/lib/dates";
 import { formatContext, type ContextInput } from "./context";
+import type { HomeCounts } from "./schemas";
 
 /** Tetos por seção: contexto pequeno = menos tokens (e o modelo erra menos). */
 const LIMIT_SHOPPING = 60;
@@ -53,5 +54,13 @@ export async function loadContext(
       .map((r) => ({ id: r.id, label: r.task!.title })),
     maintenance: (maintenance.data ?? []).map((r) => ({ id: r.id, label: r.title })),
   };
-  return formatContext(input);
+  const { text, aliases } = formatContext(input);
+  // Contagens cruas (antes do LIMIT virar "s1, s2..."), reaproveitadas por ASK_ABOUT_HOME
+  // em execute.ts sem nenhuma query nova.
+  const counts: HomeCounts = {
+    shopping: input.shopping.length,
+    occurrences: input.occurrences.length,
+    maintenance: input.maintenance.length,
+  };
+  return { text, aliases, counts };
 }
