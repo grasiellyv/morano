@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export function RotinaHeader({ homeName, actions }: { homeName: string; actions?: React.ReactNode }) {
   return (
-    <header className="flex items-end justify-between gap-3 pb-3">
+    <header className="rotina-head flex items-end justify-between gap-3 pb-3">
       <div className="min-w-0">
         <p className="eyebrow truncate" style={{ marginBottom: 5 }}>{homeName}</p>
         <h1 className="h1">Rotina</h1>

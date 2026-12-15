@@ -415,17 +415,18 @@ strong{font-weight:650}
 .bandfocus:hover{background:var(--surface);color:var(--ink)}
 .band-add{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:44px;border-radius:999px;margin:6px 0 2px;background:rgba(255,255,255,.45);font-size:11.5px;font-weight:700;color:var(--ink-2)}
 .band-add:hover{background:rgba(255,255,255,.92)}
-.focuschip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.focuschip{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2)}
 
 /* Tarefa em pílula */
 .prow{border-radius:30px;background:rgba(255,255,255,.94);box-shadow:0 0 0 1px var(--line-soft);transition:opacity .25s}
-.prow[data-done="1"]{opacity:.62}
+/* Concluída: o texto segue legível (ink-2 + riscado); só o fundo esmaece. */
+.prow[data-done="1"]{background:rgba(255,255,255,.6)}
 .prow[data-selected="1"]{box-shadow:0 0 0 2px var(--magenta)}
 
 /* Tira da semana */
 .wk{display:flex;align-items:center;gap:4px}
 .wkd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;border-radius:999px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
-.wkd span{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.wkd span{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
 .wkd b{font-size:15px;font-weight:700;line-height:1}
 .wkd[data-today="1"]{border-color:var(--ink)}
 .wkd[data-on="1"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
@@ -434,7 +435,7 @@ strong{font-weight:650}
 
 /* Alternador com links (Dia / Semana / Mês) */
 .seg-links{margin-bottom:12px}
-.seg-links a{flex:1;display:flex;align-items:center;justify-content:center;height:40px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--ink-2);text-decoration:none}
+.seg-links a{position:relative;flex:1;display:flex;align-items:center;justify-content:center;height:40px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--ink-2);text-decoration:none}
 .seg-links a[aria-current="page"]{background:var(--ink);color:var(--paper)}
 
 /* Atrasadas e puladas */
@@ -448,7 +449,7 @@ strong{font-weight:650}
 .backlog-b{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px}
 .skipped-h{display:flex;justify-content:space-between;padding:0 6px 8px}
 .skipped-row{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink-2)}
-.skipped-resume{flex-shrink:0;height:32px;padding:0 10px;font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:underline}
+.skipped-resume{position:relative;flex-shrink:0;height:32px;padding:0 10px;font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:underline}
 
 /* Barra do modo de seleção, acima da barra de abas */
 .batchbar{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:40;width:min(380px,calc(100vw - 28px));display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px;background:var(--ink);color:var(--paper)}
@@ -461,6 +462,16 @@ strong{font-weight:650}
 .bandchev::after,.bandfocus::after{content:"";position:absolute;inset:-6px}
 .backlog-skip::after{content:"";position:absolute;inset:-6px 0}
 .batch-all::after,.batch-go::after,.batch-x::after{content:"";position:absolute;inset:-4px}
+.focuschip::after{content:"";position:absolute;inset:-6px 0}
+.skipped-resume::after{content:"";position:absolute;inset:-6px 0}
+.seg-links a::after{content:"";position:absolute;inset:-2px 0}
+
+/* Texto secundário da Rotina: ink-2 (ink-3 não chega a 4.5:1 sobre estes fundos). */
+.bandwrap .tiny,.skipped-h .tiny,.skipped-h .eyebrow,.rotina-head .eyebrow{color:var(--ink-2)}
+
+/* Foco visível nos controles da Rotina */
+.bandchev:focus-visible,.bandfocus:focus-visible,.band-add:focus-visible,.focuschip:focus-visible,.wkd:focus-visible,.wknav:focus-visible,.seg-links a:focus-visible,.backlog-toggle:focus-visible,.backlog-skip:focus-visible,.skipped-resume:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
+.batchbar button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
 
 /* ── Início "Flor" ────────────────────────────────────────────────────── */
 .hero-a{position:relative;overflow:hidden;border-radius:40px;padding:20px;background:linear-gradient(135deg,#F1F8F0,#BFE3CB);color:var(--ink)}
