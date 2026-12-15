@@ -58,6 +58,10 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
         />
       </label>
 
+      <p className="text-xs text-muted-foreground">
+        Essas preferências ainda não mudam a aparência do app — isso chega em uma atualização futura.
+      </p>
+
       {state.status === "error" && state.message ? (
         <p className="text-sm text-destructive">{state.message}</p>
       ) : null}

@@ -15,6 +15,8 @@ let homeRow: { id: string; name: string } | null = { id: "h1", name: "Casa da An
 let shoppingRows: Record<string, unknown>[] = [];
 let taskRows: Record<string, unknown>[] = [];
 let petRows: Record<string, unknown>[] = [];
+let eventTaskRows: Record<string, unknown>[] = [];
+let petCareItemRows: Record<string, unknown>[] = [];
 
 function fakeSupabase() {
   return {
@@ -26,7 +28,17 @@ function fakeSupabase() {
       b.order = self;
       b.range = async () => {
         const data =
-          table === "shopping_items" ? shoppingRows : table === "tasks" ? taskRows : table === "pets" ? petRows : [];
+          table === "shopping_items"
+            ? shoppingRows
+            : table === "tasks"
+              ? taskRows
+              : table === "pets"
+                ? petRows
+                : table === "event_tasks"
+                  ? eventTaskRows
+                  : table === "pet_care_items"
+                    ? petCareItemRows
+                    : [];
         return { data, error: null };
       };
       b.maybeSingle = async () => {
@@ -66,6 +78,8 @@ beforeEach(() => {
   shoppingRows = [];
   taskRows = [];
   petRows = [];
+  eventTaskRows = [];
+  petCareItemRows = [];
 });
 
 function preferencesForm(theme: string, largeText: string, highContrast: string) {
@@ -117,6 +131,8 @@ describe("exportAccountData", () => {
     shoppingRows = [{ id: "s1", name: "Leite" }];
     taskRows = [{ id: "t1", title: "Lavar louça" }];
     petRows = [{ id: "p1", name: "Rex" }];
+    eventTaskRows = [{ id: "e1", event_id: "ev1", title: "Comprar bolo" }];
+    petCareItemRows = [{ id: "c1", pet_id: "p1", kind: "remedio", name: "Vermífugo" }];
 
     const json = await exportAccountData();
     const data = JSON.parse(json);
@@ -128,6 +144,8 @@ describe("exportAccountData", () => {
     expect(data.shopping_items).toEqual(shoppingRows);
     expect(data.tasks).toEqual(taskRows);
     expect(data.pets).toEqual(petRows);
+    expect(data.event_tasks).toEqual(eventTaskRows);
+    expect(data.pet_care_items).toEqual(petCareItemRows);
   });
 
   it("sem casa configurada, exporta só o perfil (sem tentar ler dados de nenhuma casa)", async () => {
@@ -139,6 +157,8 @@ describe("exportAccountData", () => {
     expect(data.shopping_items).toEqual([]);
     expect(data.tasks).toEqual([]);
     expect(data.pets).toEqual([]);
+    expect(data.event_tasks).toEqual([]);
+    expect(data.pet_care_items).toEqual([]);
   });
 
   it("é JSON serializável e devolve uma string, não salva nada no banco", async () => {

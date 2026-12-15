@@ -217,12 +217,14 @@ export async function updatePreferences(_prev: FormState, formData: FormData): P
 /** Linhas por página ao montar o export: nenhuma query do export sai sem limite. */
 const EXPORT_PAGE_SIZE = 500;
 
-type ExportTable = "shopping_items" | "tasks" | "pets";
+type ExportTable = "shopping_items" | "tasks" | "pets" | "event_tasks" | "pet_care_items";
 
 const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
   shopping_items: "id, name, quantity, unit, is_purchased, priority, created_at",
   tasks: "id, title, priority, is_essential, status, created_at",
   pets: "id, name, species, notes, created_at",
+  event_tasks: "id, event_id, title, status, created_at",
+  pet_care_items: "id, pet_id, kind, name, dose, schedule, created_at",
 };
 
 /**
@@ -273,18 +275,25 @@ export async function exportAccountData(): Promise<string> {
   let shoppingItems: Record<string, unknown>[] = [];
   let tasks: Record<string, unknown>[] = [];
   let pets: Record<string, unknown>[] = [];
+  let eventTasks: Record<string, unknown>[] = [];
+  let petCareItems: Record<string, unknown>[] = [];
 
   if (homeId) {
-    const [homeResult, shoppingResult, tasksResult, petsResult] = await Promise.all([
-      supabase.from("homes").select("id, name").eq("id", homeId).maybeSingle(),
-      fetchAllRowsForExport(supabase, "shopping_items", homeId),
-      fetchAllRowsForExport(supabase, "tasks", homeId),
-      fetchAllRowsForExport(supabase, "pets", homeId),
-    ]);
+    const [homeResult, shoppingResult, tasksResult, petsResult, eventTasksResult, petCareItemsResult] =
+      await Promise.all([
+        supabase.from("homes").select("id, name").eq("id", homeId).maybeSingle(),
+        fetchAllRowsForExport(supabase, "shopping_items", homeId),
+        fetchAllRowsForExport(supabase, "tasks", homeId),
+        fetchAllRowsForExport(supabase, "pets", homeId),
+        fetchAllRowsForExport(supabase, "event_tasks", homeId),
+        fetchAllRowsForExport(supabase, "pet_care_items", homeId),
+      ]);
     home = homeResult.data;
     shoppingItems = shoppingResult;
     tasks = tasksResult;
     pets = petsResult;
+    eventTasks = eventTasksResult;
+    petCareItems = petCareItemsResult;
   }
 
   const exportData = {
@@ -301,6 +310,8 @@ export async function exportAccountData(): Promise<string> {
     shopping_items: shoppingItems,
     tasks,
     pets,
+    event_tasks: eventTasks,
+    pet_care_items: petCareItems,
   };
 
   return JSON.stringify(exportData, null, 2);

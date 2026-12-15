@@ -13,7 +13,7 @@ declare
   v_completed uuid[] := '{}';
   v_skipped uuid[] := '{}';
 begin
-  if cardinality(p_occurrence_ids) > 100 then
+  if p_occurrence_ids is null or cardinality(p_occurrence_ids) > 100 then
     raise exception using errcode = '22023', message = 'too_many_occurrence_ids';
   end if;
 
