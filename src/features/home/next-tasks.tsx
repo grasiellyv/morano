@@ -34,11 +34,11 @@ export function NextTasks({ tasks }: { tasks: NextTask[] }) {
                 <Gouache name={i === 0 ? "sol" : "nuvem"} size={64} />
               </span>
               {t.open(
-                <button type="button" className="next-open" aria-label={`Abrir tarefa: ${t.title}`}>
-                  <span className="pill" style={{ alignSelf: "flex-start", background: "rgba(255,255,255,.78)" }}>{t.when}</span>
+                <button type="button" className="next-open" aria-label={`Abrir tarefa: ${t.title}`} aria-describedby={`next-when-${t.id} next-meta-${t.id}`}>
+                  <span id={`next-when-${t.id}`} className="pill" style={{ alignSelf: "flex-start", background: "rgba(255,255,255,.78)" }}>{t.when}</span>
                   <span>
                     <span className="next-title">{t.title}</span>
-                    <span className="next-meta">{t.who ?? "Compartilhada"}</span>
+                    <span id={`next-meta-${t.id}`} className="next-meta">{t.who ?? "Compartilhada"}</span>
                   </span>
                 </button>,
               )}
