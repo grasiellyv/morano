@@ -104,8 +104,23 @@ export function AssistantTour() {
   const spotHeight = rect.height + pad * 2;
   const isLast = stepIndex === STEPS.length - 1;
 
+  // Faixas do "apagador" de dispensa ao redor do recorte (não sobre ele): tocar fora do
+  // elemento destacado fecha o tour; tocar DENTRO do recorte atravessa para o elemento real
+  // da página (ex.: um exemplo clicável) em vez de fechar o tour por cima dele.
+  const dismissBands = [
+    { top: 0, left: 0, right: 0, height: spotTop },
+    { top: spotTop + spotHeight, left: 0, right: 0, bottom: 0 },
+    { top: spotTop, left: 0, width: spotLeft, height: spotHeight },
+    { top: spotTop, left: spotLeft + spotWidth, right: 0, height: spotHeight },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Apresentação do assistente">
+    <div
+      className="pointer-events-none fixed inset-0 z-50"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Apresentação do assistente"
+    >
       {/* Recorte: fundo transparente + sombra gigante cobre o resto da tela. */}
       <div
         aria-hidden
@@ -118,15 +133,20 @@ export function AssistantTour() {
           boxShadow: "0 0 0 9999px rgba(20,16,12,0.6)",
         }}
       />
-      <button
-        type="button"
-        onClick={finish}
-        aria-label="Pular apresentação"
-        className="fixed inset-0 cursor-default"
-      />
+      {dismissBands.map((style, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={finish}
+          aria-hidden
+          tabIndex={-1}
+          className="pointer-events-auto fixed cursor-default"
+          style={style}
+        />
+      ))}
 
       <div
-        className="bg-card fixed inset-x-4 bottom-6 rounded-[16px] p-4"
+        className="bg-card pointer-events-auto fixed inset-x-4 bottom-6 rounded-[16px] p-4"
         style={{ boxShadow: "var(--shadow)" }}
       >
         <div className="flex items-start gap-2">
