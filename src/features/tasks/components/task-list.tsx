@@ -251,6 +251,7 @@ export function TaskList({
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(SHUT_KEY) ?? "[]");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- só na montagem: o valor salvo só existe no navegador
       if (Array.isArray(saved) && saved.length > 0) setShut(saved as DayPeriod[]);
     } catch {
       // sem armazenamento (modo privado): tudo aberto
@@ -349,7 +350,6 @@ export function TaskList({
 
   // ── Navegação ─────────────────────────────────────────────────────────────
   const isToday = selectedDate === currentDate;
-  const sel = parseISO(selectedDate);
   const tabHrefs = {
     dia: buildHref({ view: "dia", date: view === "dia" ? currentDate : selectedDate }),
     semana: buildHref({ view: "semana", date: selectedDate }),
