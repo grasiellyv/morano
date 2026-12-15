@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { getHomeWithRooms } from "@/features/homes/queries";
 import { createClient } from "@/lib/supabase/server";
 import { getPets } from "@/features/pets/queries";
+import { getCareItems } from "@/features/pets/care-items";
 import { PageHeader } from "@/components/feedback/page-header";
 import { Button } from "@/components/ui/button";
 import { AddPetForm } from "@/features/pets/components/add-pet-form";
@@ -20,6 +21,9 @@ export default async function Page() {
 
   const supabase = await createClient();
   const pets = await getPets(supabase, home.id);
+  const careItemsByPet = Object.fromEntries(
+    await Promise.all(pets.map(async (p) => [p.id, await getCareItems(supabase, p.id)] as const)),
+  );
 
   return (
     <>
@@ -58,7 +62,7 @@ export default async function Page() {
             </p>
           </div>
         ) : (
-          <PetList pets={pets} />
+          <PetList pets={pets} careItemsByPet={careItemsByPet} />
         )}
         <AddPetForm />
       </div>

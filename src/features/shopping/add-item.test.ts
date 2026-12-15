@@ -24,4 +24,16 @@ describe("addShoppingItem", () => {
     await addShoppingItem(client as never, base);
     expect(rpc.mock.calls[0]![1]).not.toHaveProperty("p_event_id");
   });
+
+  it("envia o cuidado de animal para a RPC", async () => {
+    const { client, rpc } = fakeSupabase();
+    await addShoppingItem(client as never, { ...base, petCareItemId: "pc1" });
+    expect(rpc).toHaveBeenCalledWith("add_shopping_item", expect.objectContaining({ p_pet_care_item_id: "pc1" }));
+  });
+
+  it("sem cuidado de animal omite p_pet_care_item_id (default null na função)", async () => {
+    const { client, rpc } = fakeSupabase();
+    await addShoppingItem(client as never, base);
+    expect(rpc.mock.calls[0]![1]).not.toHaveProperty("p_pet_care_item_id");
+  });
 });
