@@ -402,18 +402,18 @@ strong{font-weight:650}
 /* ── Rotina "Pílulas": blocos por período ─────────────────────────────── */
 .bandwrap{position:relative;border-radius:40px;padding:12px 10px 10px;box-shadow:0 0 0 1px rgba(255,255,255,.65) inset}
 .bandwrap[data-shut="1"]{padding:10px 12px}
-.bandhead{display:flex;align-items:center;gap:8px;padding:0 6px 8px}
+.bandhead{display:flex;align-items:center;gap:12px;padding:0 6px 8px}
 .bandwrap[data-shut="1"] .bandhead{padding:0}
 .bandhead .t{font-size:14px;font-weight:700;color:var(--ink);margin:0}
 .bandcount{background:rgba(255,255,255,.78);justify-content:center;min-width:30px}
 .bandlist{display:flex;flex-direction:column;gap:6px}
 .bandempty{padding:4px 12px 6px}
-.bandchev{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0;transition:transform .26s ease,background .18s}
+.bandchev{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0;transition:transform .26s ease,background .18s}
 .bandchev:hover{background:rgba(255,255,255,.6)}
 .bandchev[data-shut="1"]{transform:rotate(-90deg)}
-.bandfocus{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0;background:rgba(255,255,255,.5)}
+.bandfocus{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex-shrink:0;background:rgba(255,255,255,.5)}
 .bandfocus:hover{background:var(--surface);color:var(--ink)}
-.band-add{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:40px;border-radius:999px;margin:6px 0 2px;background:rgba(255,255,255,.45);font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.band-add{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:44px;border-radius:999px;margin:6px 0 2px;background:rgba(255,255,255,.45);font-size:11.5px;font-weight:700;color:var(--ink-2)}
 .band-add:hover{background:rgba(255,255,255,.92)}
 .focuschip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink-2)}
 
@@ -444,7 +444,7 @@ strong{font-weight:650}
 .backlog-ico{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:50%;background:rgba(255,255,255,.7)}
 .backlog-t{display:block;font-size:12.5px;font-weight:700;color:var(--ink)}
 .backlog-s{display:block;font-size:10.5px;color:var(--ink-2)}
-.backlog-skip{flex-shrink:0;height:32px;padding:0 12px;border-radius:999px;background:var(--surface);font-size:11px;font-weight:700;color:var(--ink)}
+.backlog-skip{position:relative;flex-shrink:0;height:32px;padding:0 12px;border-radius:999px;background:var(--surface);font-size:11px;font-weight:700;color:var(--ink)}
 .backlog-b{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px}
 .skipped-h{display:flex;justify-content:space-between;padding:0 6px 8px}
 .skipped-row{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink-2)}
@@ -452,11 +452,15 @@ strong{font-weight:650}
 
 /* Barra do modo de seleção, acima da barra de abas */
 .batchbar{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:40;width:min(380px,calc(100vw - 28px));display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px;background:var(--ink);color:var(--paper)}
-.batch-all{height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);font-size:12px;font-weight:700}
+.batch-all{position:relative;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);font-size:12px;font-weight:700}
 .batch-count{flex:1;min-width:0;font-size:12px;font-weight:650;opacity:.8}
-.batch-go{height:36px;padding:0 16px;border-radius:999px;background:var(--fog-mint);color:var(--ink);font-size:12.5px;font-weight:700}
+.batch-go{position:relative;height:36px;padding:0 16px;border-radius:999px;background:var(--fog-mint);color:var(--ink);font-size:12.5px;font-weight:700}
 .batch-go:disabled{opacity:.5}
-.batch-x{display:grid;place-items:center;width:36px;height:36px;border-radius:999px;opacity:.75}
+.batch-x{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;opacity:.75}
+/* Alvo de toque de 44px sem mudar o desenho: a área clicável passa um pouco da borda visível. */
+.bandchev::after,.bandfocus::after{content:"";position:absolute;inset:-6px}
+.backlog-skip::after{content:"";position:absolute;inset:-6px 0}
+.batch-all::after,.batch-go::after,.batch-x::after{content:"";position:absolute;inset:-4px}
 
 /* ── Início "Flor" ────────────────────────────────────────────────────── */
 .hero-a{position:relative;overflow:hidden;border-radius:40px;padding:20px;background:linear-gradient(135deg,#F1F8F0,#BFE3CB);color:var(--ink)}

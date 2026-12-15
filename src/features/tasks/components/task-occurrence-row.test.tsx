@@ -194,4 +194,11 @@ describe("TaskOccurrenceRow — pílula", () => {
     render(<TaskOccurrenceRow occurrence={pending} today="2026-11-23" canManage homeMembers={[{ id: "u2", name: "Rafa" }]} />);
     expect(screen.queryByText("R", { exact: true })).toBeNull();
   });
+
+  it("título longo quebra em até 2 linhas em vez de cortar numa só", () => {
+    render(<TaskOccurrenceRow occurrence={pending} today="2026-11-23" canManage />);
+    const title = screen.getByText("Lavar roupas", { selector: "span" });
+    expect(title.style.whiteSpace).not.toBe("nowrap");
+    expect(title).toHaveStyle({ WebkitLineClamp: "2" });
+  });
 });

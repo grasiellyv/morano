@@ -156,9 +156,13 @@ export function TaskOccurrenceRow({
               color: isCompleted ? "var(--muted-foreground)" : "var(--foreground)",
               textDecoration: isCompleted ? "line-through" : "none",
               textDecorationThickness: 1.5,
-              whiteSpace: "nowrap",
+              // Até 2 linhas: em 320px um título comum ("Trocar a roupa de cama") não cabe em 1.
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
               overflow: "hidden",
-              textOverflow: "ellipsis",
+              overflowWrap: "anywhere",
+              minWidth: 0,
             }}
           >
             {title}
