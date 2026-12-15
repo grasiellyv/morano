@@ -9,6 +9,7 @@ import {
   removeEventTask,
   type EventTaskResult,
 } from "@/features/events/actions-tasks";
+import { Button } from "@/components/ui/button";
 import {
   EVENT_TASK_STATUS_LABEL,
   MAX_EVENT_TASKS,
@@ -161,15 +162,16 @@ export function EventTasksSection({ eventId }: { eventId: string }) {
             }
           }}
         />
-        <button
+        <Button
           type="button"
-          className="btn btn-sm btn-add"
+          variant="add"
+          size="xs"
           onClick={add}
           disabled={pending || full || !title.trim()}
           aria-label="Adicionar tarefa"
         >
           <Plus size={16} strokeWidth={1.75} aria-hidden />
-        </button>
+        </Button>
       </div>
 
       {error ? (

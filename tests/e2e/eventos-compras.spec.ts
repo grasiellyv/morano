@@ -1,10 +1,10 @@
 /**
  * Validação funcional — Evento ↔ Compras: itens pedidos no evento entram na lista de
  * compras com o selo "Vinculado a"; remover o item na edição o tira da lista; excluir o
- * evento apaga os itens pendentes.
+ * evento apaga os itens pendentes e as tarefas provisórias do evento.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { ensureConfirmedUser } from "./helpers/admin";
+import { ensureConfirmedUser, createTestAdminClient } from "./helpers/admin";
 
 const PASSWORD = "Morano123";
 
@@ -115,4 +115,48 @@ test("3. excluir o evento apaga os itens pendentes da lista", async ({ page }) =
   await page.getByRole("button", { name: "Mercado" }).click();
   await expect(page.getByTestId("compras-mercado")).toBeVisible();
   await expect(page.getByText("Carvao")).toHaveCount(0);
+});
+
+test("4. excluir o evento remove as tarefas provisórias junto (cascade real)", async ({ page }) => {
+  const email = uniqueEmail("evc-4");
+  await ensureConfirmedUser(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await completeOnboarding(page);
+
+  const title = `Festa Surpresa ${Date.now()}`;
+  const taskTitle = "Montar a mesa";
+  await createEventWithItem(page, title, "Refrigerante");
+
+  // Abre o evento recém-criado e adiciona uma tarefa provisória a ele.
+  await page.goto("/rotina");
+  await page.getByRole("button", { name: new RegExp(title) }).click();
+  await page.getByLabel("Nova tarefa do evento").fill(taskTitle);
+  await page.getByRole("button", { name: "Adicionar tarefa" }).click();
+  await expect(page.getByText(taskTitle)).toBeVisible({ timeout: 10_000 });
+
+  // Confirma pelo banco (chave secreta, sem RLS) que a tarefa existe antes da exclusão —
+  // prova que o cascade do passo seguinte de fato removeu uma linha, e não que ela nunca existiu.
+  const admin = createTestAdminClient();
+  const { data: event } = await admin
+    .from("events")
+    .select("id")
+    .eq("title", title)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  expect(event?.id).toBeTruthy();
+  const eventId = event!.id as string;
+  const { data: tasksBefore } = await admin.from("event_tasks").select("id").eq("event_id", eventId);
+  expect(tasksBefore ?? []).toHaveLength(1);
+
+  // Exclui o evento pela UI.
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
+  await expect(page.getByText(title)).toHaveCount(0, { timeout: 10_000 });
+
+  // A tarefa não existe mais em lugar nenhum: nem na UI (evento sumiu da lista, não há onde
+  // reabri-lo) nem no banco — é o cascade real da FK, não só o estado em memória da tela.
+  await expect(page.getByText(taskTitle)).toHaveCount(0);
+  const { data: tasksAfter } = await admin.from("event_tasks").select("id").eq("event_id", eventId);
+  expect(tasksAfter ?? []).toHaveLength(0);
 });
