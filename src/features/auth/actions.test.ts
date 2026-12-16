@@ -18,6 +18,8 @@ let petRows: Record<string, unknown>[] = [];
 let eventTaskRows: Record<string, unknown>[] = [];
 let petCareItemRows: Record<string, unknown>[] = [];
 
+let extraRows: Record<string, unknown[]> = {};
+
 function fakeSupabase() {
   return {
     from(table: string) {
@@ -38,7 +40,7 @@ function fakeSupabase() {
                   ? eventTaskRows
                   : table === "pet_care_items"
                     ? petCareItemRows
-                    : [];
+                    : (extraRows[table] ?? []);
         return { data, error: null };
       };
       b.maybeSingle = async () => {
@@ -146,6 +148,21 @@ describe("exportAccountData", () => {
     expect(data.pets).toEqual(petRows);
     expect(data.event_tasks).toEqual(eventTaskRows);
     expect(data.pet_care_items).toEqual(petCareItemRows);
+  });
+
+  it("inclui equipamentos, consertos e a lista de anexos", async () => {
+    extraRows = {
+      appliances: [{ id: "a1", name: "Geladeira" }],
+      maintenance_items: [{ id: "m1", title: "Não gela" }],
+      attachments: [{ id: "f1", file_name: "nota.pdf" }],
+    };
+
+    const data = JSON.parse(await exportAccountData());
+    extraRows = {};
+
+    expect(data.appliances).toEqual([{ id: "a1", name: "Geladeira" }]);
+    expect(data.maintenance_items).toEqual([{ id: "m1", title: "Não gela" }]);
+    expect(data.attachments).toEqual([{ id: "f1", file_name: "nota.pdf" }]);
   });
 
   it("sem casa configurada, exporta só o perfil (sem tentar ler dados de nenhuma casa)", async () => {

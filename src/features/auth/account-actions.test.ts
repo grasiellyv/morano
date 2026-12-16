@@ -10,11 +10,11 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const collectHomeFiles = vi.fn();
+const collectHomeIds = vi.fn();
 const removeFilesOfDeletedHomes = vi.fn();
 vi.mock("./account-files", () => ({
-  collectHomeFiles: (id: string) => collectHomeFiles(id),
-  removeFilesOfDeletedHomes: (files: unknown) => removeFilesOfDeletedHomes(files),
+  collectHomeIds: (id: string) => collectHomeIds(id),
+  removeFilesOfDeletedHomes: (ids: unknown) => removeFilesOfDeletedHomes(ids),
 }));
 
 import { deleteAccount } from "./account-actions";
@@ -27,7 +27,7 @@ const form = (confirm: string) => {
 
 beforeEach(() => {
   rpc.mockReset();
-  collectHomeFiles.mockReset().mockResolvedValue([{ home_id: "h1", file_path: "h1/a/nota.pdf" }]);
+  collectHomeIds.mockReset().mockResolvedValue(["h1"]);
   removeFilesOfDeletedHomes.mockReset();
   signOut.mockReset().mockResolvedValue({ error: null });
 });
@@ -44,7 +44,7 @@ describe("deleteAccount", () => {
     await expect(deleteAccount({ status: "idle" }, form(" excluir "))).rejects.toThrow("REDIRECT:/");
     expect(rpc).toHaveBeenCalledWith("delete_my_account");
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(removeFilesOfDeletedHomes).toHaveBeenCalledWith([{ home_id: "h1", file_path: "h1/a/nota.pdf" }]);
+    expect(removeFilesOfDeletedHomes).toHaveBeenCalledWith(["h1"]);
   });
 
   it("se o banco falha, avisa e não desloga", async () => {

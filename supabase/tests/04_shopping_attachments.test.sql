@@ -137,8 +137,8 @@ select is(
 select is(
   (select count(*)::int from pg_catalog.pg_policies
    where schemaname = 'storage' and tablename = 'objects' and policyname like 'home_files_%'),
-  4,
-  'four home-files policies on storage.objects'
+  3,
+  'three home-files policies on storage.objects (no update: files are never overwritten or moved)'
 );
 
 -- storage_home_id
@@ -444,7 +444,7 @@ select is(
 );
 select is(
   tests.affected_rows($$ delete from public.attachments where file_name = 'nf.pdf' $$),
-  1, 'member can delete an attachment'
+  0, 'member cannot delete an attachment uploaded by someone else'
 );
 
 reset role;
@@ -522,22 +522,22 @@ select is(
 );
 
 -- mover objeto via update de name
-select throws_ok(
-  format($$ update storage.objects set name = %L where name = %L $$,
-         current_setting('t.home_b') || '/roubado.jpg',
-         current_setting('t.home_a') || '/att1/foto.jpg'),
-  '42501', null, 'storage: cannot move an object to a foreign home prefix'
+select is(
+  tests.affected_rows(format($$ update storage.objects set name = %L where name = %L $$,
+                             current_setting('t.home_b') || '/roubado.jpg',
+                             current_setting('t.home_a') || '/att1/foto.jpg')),
+  0, 'storage: cannot move an object to a foreign home prefix'
 );
-select throws_ok(
-  format($$ update storage.objects set name = %L where name = %L $$,
-         'lixo/malformado.jpg', current_setting('t.home_a') || '/att1/foto.jpg'),
-  '42501', null, 'storage: renaming an own object to a malformed name fails WITH CHECK'
+select is(
+  tests.affected_rows(format($$ update storage.objects set name = %L where name = %L $$,
+                             'lixo/malformado.jpg', current_setting('t.home_a') || '/att1/foto.jpg')),
+  0, 'storage: cannot rename an own object to a malformed name'
 );
 select is(
   tests.affected_rows(format($$ update storage.objects set name = %L where name = %L $$,
                              current_setting('t.home_a') || '/att1/renomeada.jpg',
                              current_setting('t.home_a') || '/att1/foto.jpg')),
-  1, 'storage: member can rename within own home'
+  0, 'storage: not even the uploader can rename or overwrite an object'
 );
 select is(
   tests.affected_rows(format($$ update storage.objects set name = %L where name = %L $$,
@@ -556,13 +556,13 @@ select is(
 reset role;
 select tests.authenticate_as(current_setting('t.m')::uuid);
 select is(
-  (select count(*)::int from storage.objects where name = current_setting('t.home_a') || '/att1/renomeada.jpg'),
+  (select count(*)::int from storage.objects where name = current_setting('t.home_a') || '/att1/foto.jpg'),
   1, 'storage: second member can read the home object'
 );
 select is(
   tests.affected_rows(format($$ delete from storage.objects where name = %L $$,
-                             current_setting('t.home_a') || '/att1/renomeada.jpg')),
-  1, 'storage: member can delete a home object'
+                             current_setting('t.home_a') || '/att1/foto.jpg')),
+  0, 'storage: member cannot delete an object uploaded by someone else'
 );
 
 reset role;

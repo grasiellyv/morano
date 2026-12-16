@@ -7,20 +7,40 @@ import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAttachment, startUpload } from "../actions";
 import type { ApplianceFile } from "../queries";
+import { PhotoMetadataError, stripPhotoMetadata } from "../photo";
 import { MAX_FILE_BYTES, MIME_TYPES } from "../schemas";
 
-export function FilesSection({ applianceId, files, allowed }: { applianceId: string; files: ApplianceFile[]; allowed: boolean }) {
+export function FilesSection({
+  applianceId,
+  files,
+  allowed,
+  userId,
+  manager,
+}: {
+  applianceId: string;
+  files: ApplianceFile[];
+  allowed: boolean;
+  userId: string;
+  manager: boolean;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function upload(file: File) {
+  async function upload(picked: File) {
     setError(null);
-    if (!(MIME_TYPES as readonly string[]).includes(file.type)) return setError("Envie uma foto (JPG, PNG, WebP, HEIC) ou um PDF.");
-    if (file.size > MAX_FILE_BYTES) return setError("O arquivo pode ter até 10 MB.");
+    if (!(MIME_TYPES as readonly string[]).includes(picked.type)) return setError("Envie uma foto (JPG, PNG, WebP, HEIC) ou um PDF.");
     setBusy(true);
     try {
+      let file: File;
+      try {
+        file = await stripPhotoMetadata(picked);
+      } catch (e) {
+        if (e instanceof PhotoMetadataError) return setError(e.message);
+        throw e;
+      }
+      if (file.size > MAX_FILE_BYTES) return setError("O arquivo pode ter até 10 MB.");
       const start = await startUpload({ applianceId, fileName: file.name, mimeType: file.type, size: file.size });
       if (!start.ok) return setError(start.message);
       const { error: uploadError } = await createClient().storage.from("home-files").upload(start.path, file, { contentType: file.type });
@@ -56,13 +76,10 @@ export function FilesSection({ applianceId, files, allowed }: { applianceId: str
               <span aria-hidden className="bg-secondary flex size-10 shrink-0 items-center justify-center rounded-[12px]">
                 {f.kind === "photo" ? <ImageIcon size={18} strokeWidth={1.75} /> : <FileText size={18} strokeWidth={1.75} />}
               </span>
-              {f.url ? (
-                <a href={f.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-center text-[14px] font-medium underline-offset-4 hover:underline">
-                  <span className="truncate">{f.name}</span>
-                </a>
-              ) : (
-                <span className="min-w-0 flex-1 truncate text-[14px]">{f.name}</span>
-              )}
+              <a href={`/casa/equipamentos/arquivo/${f.id}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-center text-[14px] font-medium underline-offset-4 hover:underline">
+                <span className="truncate">{f.name}</span>
+              </a>
+              {manager || f.uploadedBy === userId ? (
               <ConfirmDialog
                 trigger={
                   <button type="button" aria-label={`Apagar ${f.name}`} className="text-muted-foreground focus-visible:ring-ring flex size-11 shrink-0 items-center justify-center rounded-[12px] outline-none hover:bg-[#FEF3F2] hover:text-[#B42318] focus-visible:ring-2">
@@ -75,6 +92,7 @@ export function FilesSection({ applianceId, files, allowed }: { applianceId: str
                 destructive
                 onConfirm={() => remove(f.id)}
               />
+              ) : null}
             </li>
           ))}
         </ul>

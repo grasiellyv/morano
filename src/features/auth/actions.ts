@@ -217,7 +217,15 @@ export async function updatePreferences(_prev: FormState, formData: FormData): P
 /** Linhas por página ao montar o export: nenhuma query do export sai sem limite. */
 const EXPORT_PAGE_SIZE = 500;
 
-type ExportTable = "shopping_items" | "tasks" | "pets" | "event_tasks" | "pet_care_items";
+type ExportTable =
+  | "shopping_items"
+  | "tasks"
+  | "pets"
+  | "event_tasks"
+  | "pet_care_items"
+  | "appliances"
+  | "maintenance_items"
+  | "attachments";
 
 const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
   shopping_items: "id, name, quantity, unit, is_purchased, priority, created_at",
@@ -225,6 +233,10 @@ const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
   pets: "id, name, species, notes, created_at",
   event_tasks: "id, event_id, title, status, created_at",
   pet_care_items: "id, pet_id, kind, name, dose, schedule, created_at",
+  appliances:
+    "id, name, category, brand, model, serial_number, purchase_date, warranty_until, notes, created_at",
+  maintenance_items: "id, appliance_id, title, description, status, priority, type, created_at",
+  attachments: "id, appliance_id, kind, file_name, mime_type, size_bytes, created_at",
 };
 
 /**
@@ -255,7 +267,7 @@ async function fetchAllRowsForExport(
 
 /**
  * Monta um JSON com os dados que o próprio usuário pode ver (perfil + dados
- * da casa atual: compras, tarefas e pets) e devolve como string para
+ * da casa atual: compras, tarefas, pets, equipamentos, consertos e a lista de anexos) e devolve como string para
  * download no cliente. Não grava nada novo no banco.
  */
 export async function exportAccountData(): Promise<string> {
@@ -277,9 +289,22 @@ export async function exportAccountData(): Promise<string> {
   let pets: Record<string, unknown>[] = [];
   let eventTasks: Record<string, unknown>[] = [];
   let petCareItems: Record<string, unknown>[] = [];
+  let appliances: Record<string, unknown>[] = [];
+  let maintenanceItems: Record<string, unknown>[] = [];
+  let attachments: Record<string, unknown>[] = [];
 
   if (homeId) {
-    const [homeResult, shoppingResult, tasksResult, petsResult, eventTasksResult, petCareItemsResult] =
+    const [
+      homeResult,
+      shoppingResult,
+      tasksResult,
+      petsResult,
+      eventTasksResult,
+      petCareItemsResult,
+      appliancesResult,
+      maintenanceResult,
+      attachmentsResult,
+    ] =
       await Promise.all([
         supabase.from("homes").select("id, name").eq("id", homeId).maybeSingle(),
         fetchAllRowsForExport(supabase, "shopping_items", homeId),
@@ -287,7 +312,13 @@ export async function exportAccountData(): Promise<string> {
         fetchAllRowsForExport(supabase, "pets", homeId),
         fetchAllRowsForExport(supabase, "event_tasks", homeId),
         fetchAllRowsForExport(supabase, "pet_care_items", homeId),
+        fetchAllRowsForExport(supabase, "appliances", homeId),
+        fetchAllRowsForExport(supabase, "maintenance_items", homeId),
+        fetchAllRowsForExport(supabase, "attachments", homeId),
       ]);
+    appliances = appliancesResult;
+    maintenanceItems = maintenanceResult;
+    attachments = attachmentsResult;
     home = homeResult.data;
     shoppingItems = shoppingResult;
     tasks = tasksResult;
@@ -312,6 +343,9 @@ export async function exportAccountData(): Promise<string> {
     pets,
     event_tasks: eventTasks,
     pet_care_items: petCareItems,
+    appliances,
+    maintenance_items: maintenanceItems,
+    attachments,
   };
 
   return JSON.stringify(exportData, null, 2);

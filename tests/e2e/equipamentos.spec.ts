@@ -84,6 +84,44 @@ test.describe("equipamentos", () => {
     await expect(page.getByText("Nenhum equipamento ainda")).toBeVisible();
   });
 
+  test("foto com localização GPS sobe sem os metadados", async ({ page }) => {
+    const userId = await signInFresh(page, "pro");
+    await createAppliance(page, "Fogão", dateInDays(100));
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+
+    // JPEG gerado no próprio navegador, com um bloco EXIF contendo um marcador de GPS.
+    const bytes = await page.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 8;
+      canvas.height = 8;
+      const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), "image/jpeg"));
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    });
+    const payload = Buffer.concat([Buffer.from("Exif\0\0"), Buffer.from("II*\0\x08\0\0\0\0\0\0\0\0\0"), Buffer.from("GPS-23.5505,-46.6333")]);
+    const header = Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 0xff]);
+    const jpeg = Buffer.from(bytes);
+    const withGps = Buffer.concat([jpeg.subarray(0, 2), header, payload, jpeg.subarray(2)]);
+    expect(withGps.includes("GPS-23.5505")).toBe(true);
+
+    await page.getByLabel("Escolher arquivo").setInputFiles({ name: "etiqueta.jpg", mimeType: "image/jpeg", buffer: withGps });
+    await expect(page.getByRole("link", { name: "etiqueta.jpg" })).toBeVisible({ timeout: 30_000 });
+
+    const admin = createTestAdminClient();
+    const { data: row } = await admin.from("attachments").select("file_path").eq("uploaded_by", userId).single();
+    const path = row!.file_path as string;
+    const stored = Buffer.from(await (await admin.storage.from("home-files").download(path)).data!.arrayBuffer());
+    expect(stored.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    expect(stored.includes("GPS-23.5505")).toBe(false);
+
+    // O arquivo abre pela rota do app, com link assinado na hora.
+    const href = await page.getByRole("link", { name: "etiqueta.jpg" }).getAttribute("href");
+    const res = await page.request.get(href!, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    expect(res.headers()["location"]).toContain("/object/sign/home-files/");
+    await admin.storage.from("home-files").remove([path]);
+  });
+
   test("no PRO anexa um arquivo, e excluir a conta apaga o arquivo do Storage", async ({ page }) => {
     const userId = await signInFresh(page, "pro");
     const id = await createAppliance(page, "Ar da sala", dateInDays(200));

@@ -6,7 +6,7 @@ import { ApplianceIcon } from "@/features/appliances/components/category-icon";
 import { DeleteApplianceButton } from "@/features/appliances/components/delete-appliance-button";
 import { FilesSection } from "@/features/appliances/components/files-section";
 import { WarrantyBadge } from "@/features/appliances/components/warranty-badge";
-import { getAppliance, getApplianceFiles, getApplianceMaintenance, homeAllowsAttachments } from "@/features/appliances/queries";
+import { getAppliance, getApplianceFiles, getApplianceMaintenance, homeAllowsAttachments, isHomeManager } from "@/features/appliances/queries";
 import { CATEGORY_LABELS } from "@/features/appliances/schemas";
 import { formatDate, warrantyStatus } from "@/features/appliances/warranty";
 import { getHomeWithRooms } from "@/features/homes/queries";
@@ -37,11 +37,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const appliance = await getAppliance(supabase, home.id, id);
   if (!appliance) notFound();
 
-  const [files, maintenance, allowed] = await Promise.all([
+  const [files, maintenance, allowed, manager] = await Promise.all([
     getApplianceFiles(supabase, home.id, id),
     getApplianceMaintenance(supabase, home.id, id),
     homeAllowsAttachments(supabase, home.id),
+    isHomeManager(supabase, home.id, userId),
   ]);
+  const canDelete = manager || (appliance.created_by === userId && files.every((f) => f.uploadedBy === userId));
   const today = getLocalDateString(home.timezone);
   const status = warrantyStatus(appliance.warranty_until, today);
 
@@ -102,7 +104,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </section>
       ) : null}
 
-      <FilesSection applianceId={id} files={files} allowed={allowed} />
+      <FilesSection applianceId={id} files={files} allowed={allowed} userId={userId} manager={manager} />
 
       <section aria-labelledby="consertos" className="mt-8">
         <h2 id="consertos" className={eyebrow}>Consertos e manutenções</h2>
@@ -131,7 +133,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </Link>
       </section>
 
-      <DeleteApplianceButton id={id} name={appliance.name} />
+      {canDelete ? <DeleteApplianceButton id={id} name={appliance.name} /> : null}
     </div>
   );
 }

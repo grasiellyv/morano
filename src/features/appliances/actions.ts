@@ -75,13 +75,15 @@ export async function deleteAppliance(_: FormState, fd: FormData): Promise<FormS
   const { data: files, error: filesError } = await supabase.from("attachments").select("file_path").eq("home_id", homeId).eq("appliance_id", id.data);
   if (filesError) return { status: "error", message: "Não foi possível excluir. Tente novamente." };
 
+  // O equipamento sai primeiro: se o banco negar (não é de quem pediu), nenhum arquivo é tocado.
+  const { data, error } = await supabase.from("appliances").delete().eq("id", id.data).eq("home_id", homeId).select("id");
+  if (error) return { status: "error", message: "Não foi possível excluir. Tente novamente." };
+  if (!data?.length) return { status: "error", message: "Só quem cadastrou, o dono ou um admin da casa pode excluir este equipamento." };
+
   if (files?.length) {
     const { error: storageError } = await supabase.storage.from(BUCKET).remove(files.map((f) => f.file_path));
-    if (storageError) return { status: "error", message: "Não foi possível apagar os arquivos. Nada foi excluído." };
+    if (storageError) console.error("[equipamentos:apagar-arquivos]", storageError);
   }
-
-  const { data, error } = await supabase.from("appliances").delete().eq("id", id.data).eq("home_id", homeId).select("id");
-  if (error || !data?.length) return { status: "error", message: "Não foi possível excluir. Tente novamente." };
 
   revalidatePath("/casa/equipamentos");
   revalidatePath("/manutencao");
@@ -129,10 +131,13 @@ export async function deleteAttachment(attachmentId: string, applianceId: string
   const { data: row } = await supabase.from("attachments").select("file_path").eq("id", attachmentId).eq("home_id", homeId).maybeSingle();
   if (!row) return { ok: false, message: "Arquivo não encontrado." };
 
-  const { error: storageError } = await supabase.storage.from(BUCKET).remove([row.file_path]);
-  if (storageError) return { ok: false, message: "Não foi possível apagar o arquivo." };
-  const { error } = await supabase.from("attachments").delete().eq("id", attachmentId).eq("home_id", homeId);
+  // O registro sai primeiro: se o banco negar, o arquivo não é tocado.
+  const { data: deleted, error } = await supabase.from("attachments").delete().eq("id", attachmentId).eq("home_id", homeId).select("id");
   if (error) return { ok: false, message: "Não foi possível apagar o arquivo." };
+  if (!deleted?.length) return { ok: false, message: "Só quem enviou, o dono ou um admin da casa pode apagar este arquivo." };
+
+  const { error: storageError } = await supabase.storage.from(BUCKET).remove([row.file_path]);
+  if (storageError) console.error("[equipamentos:apagar-arquivo]", storageError);
 
   revalidatePath(`/casa/equipamentos/${applianceId}`);
   return { ok: true };

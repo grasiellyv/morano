@@ -48,6 +48,7 @@ export type Database = {
           brand: string | null;
           category: Database["public"]["Enums"]["appliance_category"];
           created_at: string;
+          created_by: string | null;
           home_id: string;
           id: string;
           model: string | null;
@@ -65,6 +66,7 @@ export type Database = {
           brand?: string | null;
           category?: Database["public"]["Enums"]["appliance_category"];
           created_at?: string;
+          created_by?: string | null;
           home_id: string;
           id?: string;
           model?: string | null;
@@ -81,6 +83,7 @@ export type Database = {
           brand?: string | null;
           category?: Database["public"]["Enums"]["appliance_category"];
           created_at?: string;
+          created_by?: string | null;
           home_id?: string;
           id?: string;
           model?: string | null;
@@ -93,6 +96,13 @@ export type Database = {
           warranty_until?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "appliances_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "appliances_home_id_fkey";
             columns: ["home_id"];
