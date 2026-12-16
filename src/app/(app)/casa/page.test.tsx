@@ -8,14 +8,14 @@ describe("ORGANIZATION — grid de organização da casa", () => {
     expect(manutencao?.title).toBe("Manutenção");
   });
 
-  it("mantém os 4 cards existentes", () => {
+  it("lista os cards de organização na ordem", () => {
     const hrefs = ORGANIZATION.map((item) => item.href);
     expect(hrefs).toEqual([
       "/casa/membros",
       "/casa/animais",
       "/casa/produtos",
       "/casa/historico",
-      "/manutencao",
+      "/receitas", "/manutencao",
     ]);
   });
 });
