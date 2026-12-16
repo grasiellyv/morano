@@ -22,8 +22,13 @@ export default function Page() {
             provedor de autenticação) e a data em que você aceitou os termos.
           </li>
           <li>
-            <strong>Sua casa:</strong> o que você cadastra — cômodos, tarefas e rotinas,
-            equipamentos, manutenções, problemas, listas de compras e anexos (fotos e PDFs).
+            <strong>Sua casa:</strong> o que você cadastra — cômodos, tarefas e rotinas, eventos,
+            animais, equipamentos, manutenções, problemas, listas de compras, receitas, estoque,
+            lembretes e anexos (fotos e PDFs).
+          </li>
+          <li>
+            <strong>Colabore:</strong> as sugestões e os relatos de problema que você envia pelo
+            app, com a sua conta e a casa em que estava.
           </li>
           <li>
             <strong>Uso do produto:</strong> registramos eventos-chave sem conteúdo pessoal (por
@@ -39,13 +44,32 @@ export default function Page() {
         </ul>
       </LegalSection>
 
+      <LegalSection title="Serviços de terceiros que usamos">
+        <ul>
+          <li>
+            <strong>Vercel:</strong> hospeda o app e recebe as requisições do seu navegador.
+          </li>
+          <li>
+            <strong>PostHog:</strong> mede o uso do app depois do login: telas visitadas, interações
+            e o identificador da sua conta, e pode gravar a sessão de uso com o conteúdo dos campos
+            de formulário mascarado. Para isso ele guarda cookies ou dados no seu navegador.
+          </li>
+          <li>
+            <strong>Sentry:</strong> recebe relatórios técnicos quando algo dá erro, que podem
+            incluir o endereço da página e informações do navegador.
+          </li>
+          <li>
+            <strong>Anthropic:</strong> processa o assistente por inteligência artificial. Quando
+            você envia uma frase ao assistente, essa frase vai para a Anthropic junto com os nomes
+            de tarefas, itens de compras e manutenções pendentes da sua casa, para que o pedido seja
+            entendido. Se você não usar o assistente, nada é enviado.
+          </li>
+        </ul>
+      </LegalSection>
+
       <LegalSection title="O que não fazemos">
         <ul>
           <li>Não vendemos nem compartilhamos seus dados para publicidade.</li>
-          <li>
-            Não usamos rastreadores nem cookies de terceiros. Os únicos cookies são os da sua sessão
-            de login.
-          </li>
         </ul>
       </LegalSection>
 
@@ -59,9 +83,9 @@ export default function Page() {
 
       <LegalSection title="Seus direitos (LGPD)">
         <p>
-          Você poderá exportar todos os seus dados (em JSON) e excluir sua conta de verdade, direto
-          em Minha conta. Essas opções estão sendo construídas e estarão disponíveis antes do
-          lançamento.
+          Em Perfil você pode corrigir o seu nome, exportar os seus dados (em JSON) e excluir a sua
+          conta. O que você criou em uma casa que continua com outros moradores permanece na casa,
+          sem vínculo com você.
         </p>
       </LegalSection>
     </article>
