@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(12);
 
 do $$
 begin
@@ -46,6 +46,13 @@ select results_eq(
 select tests.clear_authentication(); reset role;
 select tests.authenticate_as(current_setting('t.c')::uuid);
 select is((select count(*)::int from public.notifications where type = 'reminder_due'), 0, 'e não aparecem para a outra moradora');
+
+select throws_ok(
+  format($q$insert into public.notifications (home_id, actor_id, type, entity_id, target_user_id, title)
+    values (%L, null, 'reminder_due', gen_random_uuid(), %L, 'Sua conta será bloqueada')$q$,
+    current_setting('t.home'), current_setting('t.a')),
+  '42501', null, 'morador não consegue forjar um aviso de lembrete para outra pessoa'
+);
 
 -- Tarefa vinculada já concluída no dia do lembrete.
 select tests.clear_authentication(); reset role;
