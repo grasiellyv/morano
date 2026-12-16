@@ -98,6 +98,8 @@ export function ShoppingList({ pending, purchased, categories, rooms, lists, mem
                 <Plus size={18} strokeWidth={2.2} aria-hidden />
               </SheetTrigger>
               <SheetContent aria-describedby={undefined}>
+                {/* A gaveta fica aberta depois de cada item: o formulário limpa e devolve o foco ao
+                    nome, para adicionar vários seguidos. Fecha só pelo X ou fora dela. */}
                 {/* Título acessível para leitor de tela — Dialog.Content do Radix precisa de
                     um Dialog.Title para anunciar o que o sheet é; visualmente oculto porque o
                     campo de nome do AddItemForm já comunica isso para quem vê a tela. */}
@@ -107,7 +109,6 @@ export function ShoppingList({ pending, purchased, categories, rooms, lists, mem
                   rooms={rooms}
                   sources={sources}
                   pendingItems={pending}
-                  onSuccess={() => setSheetOpen(false)}
                 />
               </SheetContent>
             </Sheet>
