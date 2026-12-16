@@ -3,6 +3,11 @@ import { createTestAdminClient, ensureConfirmedUser } from "./helpers/admin";
 
 const PASSWORD = "Morano123";
 
+// O tour do assistente abre por cima do Início na primeira visita e bloquearia os cliques.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("assistant-tour-seen", "1"));
+});
+
 function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@morano.test`;
 }

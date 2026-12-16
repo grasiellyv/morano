@@ -126,12 +126,24 @@ export default async function Page() {
     assigneeName,
   });
 
+  function describeTask(o: (typeof pendingTasks)[number]) {
+    const check = checklistCount(o);
+    return [
+      o.task.priority === "alta" ? "Prioridade alta" : null,
+      [assigneeName(o.assigned_to), formatHourShort(o.task.due_time)].filter(Boolean).join(", ") || null,
+      check ? `Checklist: ${check.done} de ${check.total} feitos` : null,
+    ]
+      .filter(Boolean)
+      .join(". ");
+  }
+
   const nextTasks = pendingTasks.slice(0, 2).map((o) => ({
     id: o.id,
     title: o.task.title,
     when: formatHourShort(o.task.due_time) ?? PERIOD_LABEL[periodOf(o.task.due_time)],
     who: assigneeName(o.assigned_to),
     checklist: checklistCount(o),
+    description: describeTask(o),
     open: (trigger: React.ReactElement) => (
       <TaskSheet
         occurrence={o}

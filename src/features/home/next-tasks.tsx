@@ -9,6 +9,8 @@ export type NextTask = {
   when: string;
   who: string | null;
   checklist: { done: number; total: number } | null;
+  /** O que o leitor de tela ouve depois do título: prioridade, responsável, horário e checklist. */
+  description?: string;
   /** Folha da tarefa; recebe o botão que a abre. */
   open: (trigger: React.ReactElement) => React.ReactNode;
 };
@@ -34,12 +36,15 @@ export function NextTasks({ tasks }: { tasks: NextTask[] }) {
                 <Gouache name={i === 0 ? "sol" : "nuvem"} size={64} />
               </span>
               {t.open(
-                <button type="button" className="next-open" aria-label={`Abrir tarefa: ${t.title}`} aria-describedby={`next-when-${t.id} next-meta-${t.id}`}>
+                <button type="button" className="next-open" aria-label={`Abrir tarefa: ${t.title}`} aria-describedby={t.description ? `next-desc-${t.id}` : `next-when-${t.id} next-meta-${t.id}`}>
                   <span id={`next-when-${t.id}`} className="pill" style={{ alignSelf: "flex-start", background: "rgba(255,255,255,.78)" }}>{t.when}</span>
                   <span>
                     <span className="next-title">{t.title}</span>
                     <span id={`next-meta-${t.id}`} className="next-meta">{t.who ?? "Compartilhada"}</span>
                   </span>
+                  {t.description ? (
+                    <span id={`next-desc-${t.id}`} className="sr-only">{t.description}</span>
+                  ) : null}
                 </button>,
               )}
               <div className="next-foot">
