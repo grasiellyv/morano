@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(12);
 
 do $$
 declare
@@ -123,6 +123,12 @@ select throws_ok(
   '22023',
   'too_many_occurrence_ids',
   'mais de 100 ids no lote é rejeitado'
+);
+select throws_ok(
+  $sql$select public.complete_task_occurrences_bulk(null::uuid[])$sql$,
+  '22023',
+  'too_many_occurrence_ids',
+  'array nulo é rejeitado em vez de cair no foreach com erro genérico'
 );
 select tests.clear_authentication(); reset role;
 

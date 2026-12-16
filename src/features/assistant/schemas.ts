@@ -6,6 +6,8 @@ export const ACTION_TYPES = [
   "COMPLETE_MAINTENANCE",
   "CREATE_SHOPPING_ITEM",
   "CREATE_MAINTENANCE",
+  /** Pergunta informativa sobre o estado da casa: só leitura, sem efeito colateral. */
+  "ASK_ABOUT_HOME",
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -42,7 +44,16 @@ export const assistantRequestSchema = z.union([
   z.object({ confirm: z.array(resolvedActionSchema).min(1).max(MAX_ACTIONS) }),
 ]);
 
-export type ActionOutcome = { action: ResolvedAction; ok: boolean; error?: string };
+export type ActionOutcome = {
+  action: ResolvedAction;
+  ok: boolean;
+  error?: string;
+  /** Resposta calculada para ASK_ABOUT_HOME (ignorado por qualquer outra ação). */
+  answer?: string;
+};
+
+/** Contagens de abertos que `loadContext` já carrega; reaproveitadas por ASK_ABOUT_HOME. */
+export type HomeCounts = { shopping: number; occurrences: number; maintenance: number };
 
 export type AssistantErrorCode =
   | "unauthenticated"

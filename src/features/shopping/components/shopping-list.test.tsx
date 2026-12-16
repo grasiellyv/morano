@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +18,7 @@ vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 
+import { addItem } from "@/features/shopping/actions";
 import { ShoppingList } from "./shopping-list";
 import type { ShoppingItem } from "@/features/shopping/queries";
 
@@ -83,6 +84,23 @@ describe("ShoppingList (shell)", () => {
     await user.click(screen.getByRole("button", { name: "Adicionar item" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByPlaceholderText("Nome do produto…")).toBeInTheDocument();
+  });
+
+  it("depois de adicionar um item o sheet continua aberto, com o nome limpo e em foco, para adicionar o próximo", async () => {
+    vi.mocked(addItem).mockResolvedValue({ status: "success", message: "Item adicionado." });
+    const user = userEvent.setup();
+    renderList();
+    await user.click(screen.getByRole("button", { name: "Adicionar item" }));
+    const dialog = await screen.findByRole("dialog");
+    const name = within(dialog).getByPlaceholderText("Nome do produto…");
+
+    await user.type(name, "Café");
+    await user.click(within(dialog).getByRole("button", { name: "Adicionar à lista" }));
+
+    await waitFor(() => expect(addItem).toHaveBeenCalledTimes(1));
+    const after = within(screen.getByRole("dialog")).getByPlaceholderText("Nome do produto…");
+    await waitFor(() => expect(after).toHaveValue(""));
+    await waitFor(() => expect(after).toHaveFocus());
   });
 
   it("trocar de Mercado para Listas e de volta desmonta o segmento anterior (filtro de missão não persiste)", async () => {

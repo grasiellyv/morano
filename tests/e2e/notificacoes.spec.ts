@@ -99,7 +99,7 @@ async function addSecondMemberToHome(ownerUserId: string, memberUserId: string):
 
 /**
  * Abre o formulário de produto (se ainda fechado), adiciona e aguarda
- * aparecer na lista. O clique em "Adicionar produto" é repetido algumas
+ * aparecer na lista. O clique em "Adicionar item" é repetido algumas
  * vezes se o campo não aparecer: sob carga (dev server ainda compilando a
  * rota/bundle na 1ª visita), um clique pode chegar antes da hidratação do
  * React terminar e não ter efeito nenhum — reenviar o clique até o campo
@@ -108,7 +108,7 @@ async function addSecondMemberToHome(ownerUserId: string, memberUserId: string):
 async function addShoppingItem(page: Page, name: string) {
   await page.goto("/compras");
   const nameField = page.getByLabel("Nome do produto", { exact: true });
-  const toggle = page.getByRole("button", { name: "Adicionar produto" });
+  const toggle = page.getByRole("button", { name: "Adicionar item" });
 
   for (let attempt = 0; attempt < 5; attempt++) {
     if (await nameField.isVisible().catch(() => false)) break;
@@ -121,6 +121,10 @@ async function addShoppingItem(page: Page, name: string) {
 
   await nameField.fill(name);
   await page.getByRole("button", { name: "Adicionar à lista" }).click();
+  // A gaveta fica aberta depois de adicionar; os itens aparecem na aba Mercado.
+  await page.keyboard.press("Escape");
+  const mercado = page.getByRole("button", { name: "Mercado" });
+  if ((await mercado.getAttribute("aria-pressed")) !== "true") await mercado.click();
   await expect(page.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
 }
 

@@ -10,6 +10,7 @@ import {
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { toast } from "sonner";
 import { EventItemsField } from "@/features/events/components/event-items-field";
+import { EventTasksSection } from "@/features/events/components/event-tasks-section";
 import { pendingCountText, type LinkedEventItem } from "@/features/events/event-items";
 
 // 4 tipos que mapeiam para valores de event_type no banco
@@ -236,6 +237,7 @@ export function EventForm({
             error={state.fieldErrors?.items}
             removeAction={removeItemAction}
             canRemove={canRemoveItems}
+            eventType={selectedType}
           />
         ) : null}
 
@@ -260,6 +262,8 @@ export function EventForm({
           </p>
         ) : null}
       </form>
+
+      {mode === "edit" && initialValues?.id ? <EventTasksSection eventId={initialValues.id} /> : null}
 
       {deleteState.message && deleteState.status === "error" ? (
         <p className="field-error ev-delete-error">{deleteState.message}</p>

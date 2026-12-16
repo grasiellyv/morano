@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Users, ShoppingBag, Wrench } from "lucide-react";
 import { requireUser } from "@/lib/auth/require-user";
 import { AccountButton } from "@/components/layout/account-button";
-import { QuickCommand } from "@/features/assistant/components/quick-command";
+import { AssistantEntry } from "@/features/assistant/components/assistant-entry";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 import { getHomeWithRooms } from "@/features/homes/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -195,7 +195,7 @@ export default async function Page() {
 
       <NextTasks tasks={nextTasks} />
 
-      <QuickCommand variant="card" />
+      <AssistantEntry variant="card" />
     </div>
   );
 }

@@ -39,6 +39,17 @@ async function completeOnboarding(page: Page) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: 20_000 });
 }
 
+/** Fecha a gaveta de "Novo item" (se aberta) e abre a aba Mercado, onde a lista de itens aparece. */
+async function showMercado(page: Page) {
+  const dialog = page.getByRole("dialog");
+  if (await dialog.isVisible().catch(() => false)) {
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+  const mercado = page.getByRole("button", { name: "Mercado" });
+  if ((await mercado.getAttribute("aria-pressed")) !== "true") await mercado.click();
+}
+
 async function addProduct(page: Page, name: string, quantity = "1") {
   await page.getByLabel("Nome do produto", { exact: true }).fill(name);
   await page.getByLabel("Quantidade").fill(quantity);
@@ -55,10 +66,11 @@ test("compras: duplicado soma, link público só leitura, revogar e tempo real",
   await expect(page.getByRole("heading", { level: 1, name: "Lista da casa" })).toBeVisible();
 
   // ── Adicionar sem sair da lista; o formulário continua aberto
-  await page.getByRole("button", { name: "Adicionar produto" }).click();
+  await page.getByRole("button", { name: "Adicionar item" }).click();
   await addProduct(page, "Leite", "1");
-  await expect(page.getByText("Leite", { exact: true })).toBeVisible({ timeout: 10_000 });
+  // A gaveta continua aberta, com o nome limpo, para adicionar o próximo item em seguida.
   await expect(page.getByLabel("Nome do produto", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue("");
 
   // ── Duplicado: mesmo nome (outra caixa/acento) soma a quantidade, sem segunda linha
   await page.getByLabel("Nome do produto", { exact: true }).fill("leite");
@@ -66,6 +78,7 @@ test("compras: duplicado soma, link público só leitura, revogar e tempo real",
   await page.getByLabel("Quantidade").fill("2");
   await page.getByRole("button", { name: "Adicionar à lista" }).click();
   await expect(page.getByText(/quantidade somada \(3 un\)/)).toBeVisible({ timeout: 10_000 });
+  await showMercado(page);
   await expect(page.getByText("Leite", { exact: true })).toHaveCount(1);
   await expect(page.getByText("3 un").first()).toBeVisible();
 
@@ -90,8 +103,9 @@ test("compras: duplicado soma, link público só leitura, revogar e tempo real",
   // ── Tempo real: outra sessão do mesmo usuário adiciona; a primeira vê sem recarregar
   const second = await page.context().newPage();
   await second.goto("/compras");
-  await second.getByRole("button", { name: "Adicionar produto" }).click();
+  await second.getByRole("button", { name: "Adicionar item" }).click();
   await addProduct(second, "Café", "1");
+  await showMercado(second);
   await expect(second.getByText("Café", { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Café", { exact: true })).toBeVisible({ timeout: 15_000 });
 
