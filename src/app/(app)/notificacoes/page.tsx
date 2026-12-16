@@ -9,6 +9,7 @@ import {
   getLastReadAt,
   getNotifications,
 } from "@/features/notifications/queries";
+import { dispatchMyDueReminders } from "@/features/reminders/cron";
 import { groupByDay } from "@/features/notifications/group-by-day";
 import { NotificationsList } from "@/features/notifications/components/notifications-list";
 
@@ -24,7 +25,10 @@ export default async function Page() {
 
   // Idempotente: garante que ocorrências pendentes de hoje/atrasadas já tenham
   // sua notificação `task_due_today` antes de montar a lista.
-  await backfillDueTodayNotifications(supabase, home.id, today);
+  await Promise.all([
+    backfillDueTodayNotifications(supabase, home.id, today),
+    dispatchMyDueReminders(supabase),
+  ]);
 
   const [notifications, lastReadAt] = await Promise.all([
     getNotifications(supabase, home.id, userId),

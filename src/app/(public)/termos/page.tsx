@@ -31,8 +31,9 @@ export default function Page() {
 
       <LegalSection title="Planos">
         <p>
-          Durante o beta, novas contas recebem o plano PRO sem custo. Avisaremos com antecedência
-          antes de qualquer cobrança; nada será cobrado sem a sua confirmação.
+          Novas contas começam no plano grátis. O plano PRO ainda não é vendido e, durante o beta,
+          pode ser liberado sem custo para pessoas convidadas. Avisaremos com antecedência antes de
+          qualquer cobrança; nada será cobrado sem a sua confirmação.
         </p>
       </LegalSection>
 

@@ -11,6 +11,8 @@ export function hrefForType(type: NotificationType): string {
       return "/manutencao";
     case "task_due_today":
       return "/rotina";
+    case "reminder_due":
+      return "/lembretes";
   }
 }
 

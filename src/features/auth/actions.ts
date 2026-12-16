@@ -223,6 +223,10 @@ type ExportTable =
   | "pets"
   | "event_tasks"
   | "pet_care_items"
+  | "recipes"
+  | "pantry_items"
+  | "reminders"
+  | "feedback_submissions"
   | "appliances"
   | "maintenance_items"
   | "attachments";
@@ -233,6 +237,10 @@ const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
   pets: "id, name, species, notes, created_at",
   event_tasks: "id, event_id, title, status, created_at",
   pet_care_items: "id, pet_id, kind, name, dose, schedule, created_at",
+  recipes: "id, title, favorite, created_at, recipe_steps(position, text), recipe_ingredients(position, name, quantity, unit)",
+  pantry_items: "id, name, quantity, unit, low_threshold, created_at",
+  reminders: "id, title, kind, due_at, lead_minutes, repeat_rule, created_at",
+  feedback_submissions: "id, ticket_number, message, status, created_at",
   appliances:
     "id, name, category, brand, model, serial_number, purchase_date, warranty_until, notes, created_at",
   maintenance_items: "id, appliance_id, title, description, status, priority, type, created_at",
@@ -247,14 +255,19 @@ const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
 async function fetchAllRowsForExport(
   supabase: Awaited<ReturnType<typeof createClient>>,
   table: ExportTable,
-  homeId: string,
+  /** Dados da casa filtram pela casa; dados pessoais, pela pessoa; receitas, pelas duas. */
+  scope: { homeId: string } | { userId: string } | { or: string },
 ): Promise<Record<string, unknown>[]> {
   const rows: Record<string, unknown>[] = [];
   for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from(table)
-      .select(EXPORT_TABLE_SELECT[table])
-      .eq("home_id", homeId)
+    const base = supabase.from(table).select(EXPORT_TABLE_SELECT[table]);
+    const scoped =
+      "or" in scope
+        ? base.or(scope.or)
+        : "userId" in scope
+          ? base.eq("user_id" as never, scope.userId as never)
+          : base.eq("home_id" as never, scope.homeId as never);
+    const { data, error } = await scoped
       .order("created_at", { ascending: true })
       .range(offset, offset + EXPORT_PAGE_SIZE - 1);
     if (error) throw error;
@@ -284,6 +297,14 @@ export async function exportAccountData(): Promise<string> {
   const homeId = profile?.current_home_id ?? null;
 
   let home: { id: string; name: string } | null = null;
+  let pantryItems: Record<string, unknown>[] = [];
+  const [recipes, reminders, feedback] = await Promise.all([
+    fetchAllRowsForExport(supabase, "recipes", {
+      or: homeId ? `home_id.eq.${homeId},author_id.eq.${userId}` : `author_id.eq.${userId}`,
+    }),
+    fetchAllRowsForExport(supabase, "reminders", { userId }),
+    fetchAllRowsForExport(supabase, "feedback_submissions", { userId }),
+  ]);
   let shoppingItems: Record<string, unknown>[] = [];
   let tasks: Record<string, unknown>[] = [];
   let pets: Record<string, unknown>[] = [];
@@ -294,6 +315,7 @@ export async function exportAccountData(): Promise<string> {
   let attachments: Record<string, unknown>[] = [];
 
   if (homeId) {
+    pantryItems = await fetchAllRowsForExport(supabase, "pantry_items", { homeId });
     const [
       homeResult,
       shoppingResult,
@@ -304,17 +326,16 @@ export async function exportAccountData(): Promise<string> {
       appliancesResult,
       maintenanceResult,
       attachmentsResult,
-    ] =
-      await Promise.all([
+    ] = await Promise.all([
         supabase.from("homes").select("id, name").eq("id", homeId).maybeSingle(),
-        fetchAllRowsForExport(supabase, "shopping_items", homeId),
-        fetchAllRowsForExport(supabase, "tasks", homeId),
-        fetchAllRowsForExport(supabase, "pets", homeId),
-        fetchAllRowsForExport(supabase, "event_tasks", homeId),
-        fetchAllRowsForExport(supabase, "pet_care_items", homeId),
-        fetchAllRowsForExport(supabase, "appliances", homeId),
-        fetchAllRowsForExport(supabase, "maintenance_items", homeId),
-        fetchAllRowsForExport(supabase, "attachments", homeId),
+        fetchAllRowsForExport(supabase, "shopping_items", { homeId }),
+        fetchAllRowsForExport(supabase, "tasks", { homeId }),
+        fetchAllRowsForExport(supabase, "pets", { homeId }),
+        fetchAllRowsForExport(supabase, "event_tasks", { homeId }),
+        fetchAllRowsForExport(supabase, "pet_care_items", { homeId }),
+        fetchAllRowsForExport(supabase, "appliances", { homeId }),
+        fetchAllRowsForExport(supabase, "maintenance_items", { homeId }),
+        fetchAllRowsForExport(supabase, "attachments", { homeId }),
       ]);
     appliances = appliancesResult;
     maintenanceItems = maintenanceResult;
@@ -343,6 +364,10 @@ export async function exportAccountData(): Promise<string> {
     pets,
     event_tasks: eventTasks,
     pet_care_items: petCareItems,
+    pantry_items: pantryItems,
+    recipes,
+    reminders,
+    feedback_submissions: feedback,
     appliances,
     maintenance_items: maintenanceItems,
     attachments,

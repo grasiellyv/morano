@@ -17,8 +17,9 @@ let taskRows: Record<string, unknown>[] = [];
 let petRows: Record<string, unknown>[] = [];
 let eventTaskRows: Record<string, unknown>[] = [];
 let petCareItemRows: Record<string, unknown>[] = [];
+const extraRows: Record<string, Record<string, unknown>[]> = {};
 
-let extraRows: Record<string, unknown[]> = {};
+
 
 function fakeSupabase() {
   return {
@@ -27,6 +28,7 @@ function fakeSupabase() {
       const self = () => b;
       b.select = self;
       b.eq = self;
+      b.or = self;
       b.order = self;
       b.range = async () => {
         const data =
@@ -151,18 +153,29 @@ describe("exportAccountData", () => {
   });
 
   it("inclui equipamentos, consertos e a lista de anexos", async () => {
-    extraRows = {
-      appliances: [{ id: "a1", name: "Geladeira" }],
-      maintenance_items: [{ id: "m1", title: "Não gela" }],
-      attachments: [{ id: "f1", file_name: "nota.pdf" }],
-    };
+    extraRows.appliances = [{ id: "a1", name: "Geladeira" }];
+    extraRows.maintenance_items = [{ id: "m1", title: "Não gela" }];
+    extraRows.attachments = [{ id: "f1", file_name: "nota.pdf" }];
 
     const data = JSON.parse(await exportAccountData());
-    extraRows = {};
 
-    expect(data.appliances).toEqual([{ id: "a1", name: "Geladeira" }]);
-    expect(data.maintenance_items).toEqual([{ id: "m1", title: "Não gela" }]);
-    expect(data.attachments).toEqual([{ id: "f1", file_name: "nota.pdf" }]);
+    expect(data.appliances).toEqual(extraRows.appliances);
+    expect(data.maintenance_items).toEqual(extraRows.maintenance_items);
+    expect(data.attachments).toEqual(extraRows.attachments);
+  });
+
+  it("inclui receitas, estoque, lembretes e mensagens do Colabore", async () => {
+    extraRows.recipes = [{ id: "r1", title: "Bolo" }];
+    extraRows.pantry_items = [{ id: "d1", name: "Arroz" }];
+    extraRows.reminders = [{ id: "l1", title: "Pagar" }];
+    extraRows.feedback_submissions = [{ id: "f1", message: "oi" }];
+
+    const data = JSON.parse(await exportAccountData());
+
+    expect(data.recipes).toEqual(extraRows.recipes);
+    expect(data.pantry_items).toEqual(extraRows.pantry_items);
+    expect(data.reminders).toEqual(extraRows.reminders);
+    expect(data.feedback_submissions).toEqual(extraRows.feedback_submissions);
   });
 
   it("sem casa configurada, exporta só o perfil (sem tentar ler dados de nenhuma casa)", async () => {

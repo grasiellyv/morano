@@ -49,6 +49,12 @@ export function planActions(output: ModelOutput, aliases: AliasMap): Plan {
       }
       // O nome mostrado vem do banco, não do modelo.
       resolved = { type: a.type, targetId: entry.id, label: entry.label };
+    } else if (a.type === "CREATE_REMINDER") {
+      if (!a.when || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(a.when)) {
+        plan.unresolved.push(a.label);
+        continue;
+      }
+      resolved = { type: a.type, targetId: null, label: a.label, when: a.when };
     } else {
       resolved = { type: a.type, targetId: null, label: a.label };
     }

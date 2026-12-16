@@ -78,7 +78,13 @@ export async function POST(request: Request) {
 
   let raw: string;
   try {
-    raw = await callParser(body.data.text, contextText);
+    const now = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: home?.timezone ?? "America/Sao_Paulo",
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date());
+    raw = await callParser(body.data.text, [`Agora: ${today} (${now})`, contextText].filter(Boolean).join("\n"));
   } catch (e) {
     if (e instanceof LlmNotConfiguredError) {
       return fail(503, "not_configured", "O assistente ainda não está ativado neste ambiente.");

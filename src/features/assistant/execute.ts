@@ -3,6 +3,7 @@ import type { FormState } from "@/features/auth/form-state";
 import { addItem, togglePurchased } from "@/features/shopping/actions";
 import { completeOccurrence } from "@/features/tasks/actions";
 import { createMaintenanceItem, updateMaintenanceStatus } from "@/features/manutencao/actions";
+import { createReminder } from "@/features/reminders/actions";
 import type { ActionOutcome, ActionType, HomeCounts, ResolvedAction } from "./schemas";
 
 function form(fields: Record<string, string>): FormData {
@@ -48,6 +49,17 @@ async function run(action: ExecutableAction): Promise<FormState> {
       return addItem(IDLE, form({ name: action.label }));
     case "CREATE_MAINTENANCE":
       return createMaintenanceItem(IDLE, form({ title: action.label }));
+    case "CREATE_REMINDER": {
+      const res = await createReminder({
+        title: action.label,
+        kind: "livre",
+        taskId: null,
+        dueLocal: action.when ?? "",
+        leadMinutes: 0,
+        repeat: "nenhuma",
+      });
+      return res.ok ? { status: "success" } : { status: "error", message: res.message };
+    }
   }
 }
 

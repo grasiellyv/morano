@@ -6,6 +6,7 @@ export const ACTION_TYPES = [
   "COMPLETE_MAINTENANCE",
   "CREATE_SHOPPING_ITEM",
   "CREATE_MAINTENANCE",
+  "CREATE_REMINDER",
   /** Pergunta informativa sobre o estado da casa: só leitura, sem efeito colateral. */
   "ASK_ABOUT_HOME",
 ] as const;
@@ -23,6 +24,8 @@ export const modelActionSchema = z.object({
   targetId: z.string().max(12).nullish(),
   label: z.string().trim().min(1).max(120),
   confidence: z.number().min(0).max(1),
+  /** Só em CREATE_REMINDER: data e hora locais da casa, "yyyy-MM-ddTHH:mm". Validado em plan.ts. */
+  when: z.string().max(40).nullish(),
 });
 
 export const modelOutputSchema = z.object({
@@ -36,6 +39,7 @@ export const resolvedActionSchema = z.object({
   type: z.enum(ACTION_TYPES),
   targetId: z.uuid().nullable(),
   label: z.string().trim().min(1).max(120),
+  when: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional(),
 });
 export type ResolvedAction = z.infer<typeof resolvedActionSchema>;
 

@@ -315,6 +315,52 @@ export type Database = {
           },
         ];
       };
+      feedback_submissions: {
+        Row: {
+          created_at: string;
+          home_id: string | null;
+          id: string;
+          message: string;
+          status: string;
+          ticket_number: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          home_id?: string | null;
+          id?: string;
+          message: string;
+          status?: string;
+          ticket_number?: never;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          home_id?: string | null;
+          id?: string;
+          message?: string;
+          status?: string;
+          ticket_number?: never;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feedback_submissions_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "feedback_submissions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       home_invites: {
         Row: {
           created_at: string;
@@ -881,6 +927,45 @@ export type Database = {
           },
         ];
       };
+      pantry_items: {
+        Row: {
+          created_at: string;
+          home_id: string;
+          id: string;
+          low_threshold: number;
+          name: string;
+          quantity: number;
+          unit: Database["public"]["Enums"]["shopping_unit"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          home_id: string;
+          id?: string;
+          low_threshold?: number;
+          name: string;
+          quantity?: number;
+          unit: Database["public"]["Enums"]["shopping_unit"];
+        };
+        Update: {
+          created_at?: string;
+          home_id?: string;
+          id?: string;
+          low_threshold?: number;
+          name?: string;
+          quantity?: number;
+          unit?: Database["public"]["Enums"]["shopping_unit"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pantry_items_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pet_care_items: {
         Row: {
           created_at: string;
@@ -1147,6 +1232,193 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "push_subscriptions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recipe_ingredients: {
+        Row: {
+          id: string;
+          name: string;
+          position: number;
+          quantity: number | null;
+          recipe_id: string;
+          unit: Database["public"]["Enums"]["shopping_unit"] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          name: string;
+          position: number;
+          quantity?: number | null;
+          recipe_id: string;
+          unit?: Database["public"]["Enums"]["shopping_unit"] | null;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          position?: number;
+          quantity?: number | null;
+          recipe_id?: string;
+          unit?: Database["public"]["Enums"]["shopping_unit"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey";
+            columns: ["recipe_id"];
+            isOneToOne: false;
+            referencedRelation: "recipes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recipe_steps: {
+        Row: {
+          id: string;
+          position: number;
+          recipe_id: string;
+          text: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          position: number;
+          recipe_id: string;
+          text: string;
+        };
+        Update: {
+          id?: string;
+          position?: number;
+          recipe_id?: string;
+          text?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipe_steps_recipe_id_fkey";
+            columns: ["recipe_id"];
+            isOneToOne: false;
+            referencedRelation: "recipes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recipes: {
+        Row: {
+          author_id: string | null;
+          created_at: string;
+          event_id: string | null;
+          favorite: boolean;
+          home_id: string | null;
+          id: string;
+          photo_url: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          created_at?: string;
+          event_id?: string | null;
+          favorite?: boolean;
+          home_id?: string | null;
+          id?: string;
+          photo_url?: string | null;
+          title: string;
+        };
+        Update: {
+          author_id?: string | null;
+          created_at?: string;
+          event_id?: string | null;
+          favorite?: boolean;
+          home_id?: string | null;
+          id?: string;
+          photo_url?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipes_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recipes_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recipes_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reminders: {
+        Row: {
+          created_at: string;
+          due_at: string;
+          home_id: string;
+          id: string;
+          kind: string;
+          lead_minutes: number;
+          notified_at: string | null;
+          repeat_rule: string;
+          task_id: string | null;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          due_at: string;
+          home_id: string;
+          id?: string;
+          kind: string;
+          lead_minutes?: number;
+          notified_at?: string | null;
+          repeat_rule?: string;
+          task_id?: string | null;
+          title: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          due_at?: string;
+          home_id?: string;
+          id?: string;
+          kind?: string;
+          lead_minutes?: number;
+          notified_at?: string | null;
+          repeat_rule?: string;
+          task_id?: string | null;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminders_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminders_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminders_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -2009,6 +2281,8 @@ export type Database = {
         Returns: Database["public"]["Enums"]["subscription_plan"];
       };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      dispatch_due_reminders: { Args: { p_user?: string }; Returns: number };
+      dispatch_my_due_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       ensure_same_home: {
         Args: { p_home_id: string; p_id: string; p_table: unknown };
         Returns: undefined;
@@ -2095,6 +2369,16 @@ export type Database = {
       };
       remove_member: { Args: { p_user_id: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      save_recipe: {
+        Args: {
+          p_id: string;
+          p_ingredients: Json;
+          p_personal: boolean;
+          p_steps: Json;
+          p_title: string;
+        };
+        Returns: string;
+      };
       seed_shopping_categories_for_home: { Args: { p_home_id: string }; Returns: undefined };
       set_checklist_item_state: {
         Args: { p_item_id: string; p_occurrence_id: string; p_status: string };
@@ -2161,7 +2445,8 @@ export type Database = {
         | "shopping_item_added"
         | "shopping_item_purchased"
         | "maintenance_registered"
-        | "task_due_today";
+        | "task_due_today"
+        | "reminder_due";
       occurrence_status: "pending" | "completed" | "skipped" | "missed";
       ownership_type: "proprio" | "alugado" | "outro";
       property_type: "apartamento" | "casa" | "sobrado" | "studio_kitnet" | "outro";
@@ -2341,6 +2626,7 @@ export const Constants = {
         "shopping_item_purchased",
         "maintenance_registered",
         "task_due_today",
+        "reminder_due",
       ],
       occurrence_status: ["pending", "completed", "skipped", "missed"],
       ownership_type: ["proprio", "alugado", "outro"],

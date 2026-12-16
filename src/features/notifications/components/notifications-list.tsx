@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarClock, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { markAllNotificationsRead } from "@/features/notifications/actions";
 import { hrefForType, type NotificationType } from "@/features/notifications/display";
@@ -11,6 +11,7 @@ const ICON_FOR_TYPE: Record<NotificationType, LucideIcon> = {
   shopping_item_added: ShoppingBag,
   shopping_item_purchased: ShoppingBag,
   maintenance_registered: Wrench,
+  reminder_due: BellRing,
   task_due_today: CalendarClock,
 };
 

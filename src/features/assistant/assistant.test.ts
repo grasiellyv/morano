@@ -95,6 +95,32 @@ describe("planActions", () => {
   });
 });
 
+describe("CREATE_REMINDER", () => {
+  const out = (a: object) => parseModelOutput(JSON.stringify({ actions: [{ type: "CREATE_REMINDER", label: "pagar o condomínio", confidence: 0.9, ...a }] }))!;
+
+  it("leva a data e a hora até a ação resolvida", () => {
+    expect(planActions(out({ when: "2026-12-17T09:00" }), aliases).auto).toEqual([
+      { type: "CREATE_REMINDER", targetId: null, label: "pagar o condomínio", when: "2026-12-17T09:00" },
+    ]);
+  });
+
+  it("sem data válida não vira ação: cai em não entendi", () => {
+    for (const when of [null, "amanhã"]) {
+      const plan = planActions(out({ when }), aliases);
+      expect(plan.auto).toEqual([]);
+      expect(plan.confirm).toEqual([]);
+      expect(plan.unresolved).toEqual(["pagar o condomínio"]);
+    }
+  });
+
+  it("a mensagem diz para quando ficou", () => {
+    const action = { type: "CREATE_REMINDER" as const, targetId: null, label: "pagar o condomínio", when: "2026-12-17T09:00" };
+    expect(buildMessage({ done: [{ action, ok: true }], pendingCount: 0, unrecognized: null })).toBe(
+      "Atualizado: Pagar o condomínio nos lembretes (17/12 às 09:00).",
+    );
+  });
+});
+
 describe("buildAskAboutHomeAnswer", () => {
   it("monta a contagem agregada por categoria, com plural correto", () => {
     expect(buildAskAboutHomeAnswer({ shopping: 2, occurrences: 1, maintenance: 0 })).toBe(

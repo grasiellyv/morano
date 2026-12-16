@@ -11,7 +11,7 @@ export type EmitArgs = {
   supabase: SupabaseClient<Database>;
   homeId: string;
   actorId: string;
-  type: Exclude<NotificationType, "task_due_today">;
+  type: Exclude<NotificationType, "task_due_today" | "reminder_due">;
   entityId: string;
   title: string;
   meta?: string;
