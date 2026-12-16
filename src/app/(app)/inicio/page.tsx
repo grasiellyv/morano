@@ -26,7 +26,7 @@ import { getReorderSuggestions } from "@/features/shopping/queries-lists";
 import { getMaintenanceItems } from "@/features/manutencao/queries";
 import { backfillDueTodayNotifications, getNotifications, getUnreadCount } from "@/features/notifications/queries";
 import { hrefForType } from "@/features/notifications/display";
-import { buildAttention } from "@/features/home/attention";
+import { buildAttention, homeNoticeNotifications } from "@/features/home/attention";
 import { HomeHero } from "@/features/home/home-hero";
 import { HomeNotices } from "@/features/home/home-notices";
 import { NextTasks } from "@/features/home/next-tasks";
@@ -185,7 +185,7 @@ export default async function Page() {
 
       <HomeNotices
         attention={attention}
-        notifications={notifications.map((n) => ({
+        notifications={homeNoticeNotifications(notifications).map((n) => ({
           id: n.id,
           href: hrefForType(n.type),
           title: n.title,

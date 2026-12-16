@@ -9,7 +9,7 @@ vi.mock("next/link", () => ({
 
 import { HomeHero } from "./home-hero";
 import { HomeNotices } from "./home-notices";
-import type { AttentionItem } from "./attention";
+import { homeNoticeNotifications, type AttentionItem } from "./attention";
 
 const members = [{ name: "Ana" }, { name: "Bia" }, { name: "Caio" }, { name: "Duda" }, { name: "Eli" }];
 
@@ -60,5 +60,15 @@ describe("HomeNotices", () => {
   it("sem nada, diz que está tudo em dia", () => {
     render(<HomeNotices attention={[]} notifications={[]} />);
     expect(screen.getByText("Nada pedindo atenção agora.")).toBeTruthy();
+  });
+});
+
+describe("homeNoticeNotifications", () => {
+  it("tira a notificação automática de tarefa (a tarefa já aparece no Início) e mantém as outras", () => {
+    const rows = [
+      { id: "a", type: "task_due_today" },
+      { id: "b", type: "shopping_item_added" },
+    ];
+    expect(homeNoticeNotifications(rows).map((n) => n.id)).toEqual(["b"]);
   });
 });

@@ -75,3 +75,12 @@ export function buildAttention({
       })),
   ];
 }
+
+/**
+ * Notificações que podem completar a lista de Avisos. `task_due_today` fica de fora: é gerada a
+ * partir de uma tarefa que o Início já mostra (em Avisos se atrasada, em Hoje se é do dia), então
+ * só repetiria a mesma coisa. Ela continua em /notificacoes.
+ */
+export function homeNoticeNotifications<T extends { type: string }>(notifications: T[]): T[] {
+  return notifications.filter((n) => n.type !== "task_due_today");
+}

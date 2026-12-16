@@ -16,8 +16,10 @@ export function AssistantEntry({ variant = "bar" }: { variant?: "bar" | "card" }
 
   return (
     <>
-      <CommandCategories onPickExample={setText} />
-      <QuickCommand variant={variant} value={text} onValueChange={setText} />
+      <div>
+        <QuickCommand variant={variant} value={text} onValueChange={setText} />
+        <CommandCategories onPickExample={setText} />
+      </div>
       <AssistantTour />
     </>
   );

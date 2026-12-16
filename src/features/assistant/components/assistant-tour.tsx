@@ -10,14 +10,14 @@ type Step = { selector: string; title: string; body: string };
 
 const STEPS: Step[] = [
   {
-    selector: '[data-tour="categories"]',
-    title: "Exemplos por categoria",
-    body: "Toque num exemplo para preencher o comando. Nada é enviado sozinho — você decide quando mandar.",
-  },
-  {
     selector: '[data-tour="quick-command"]',
     title: "Comando rápido",
     body: "Escreva (ou fale, pelo microfone) o que mudou na casa e envie aqui.",
+  },
+  {
+    selector: '[data-tour="categories"]',
+    title: "Exemplos por categoria",
+    body: "Sem ideia do que escrever? Abra os exemplos e toque em um para preencher o comando. Nada é enviado sozinho.",
   },
 ];
 
@@ -65,6 +65,8 @@ export function AssistantTour() {
       finish();
       return;
     }
+    // O alvo pode estar abaixo da dobra, e o scroll fica travado durante o tour.
+    el.scrollIntoView?.({ block: "center" });
     const update = () => setRect(el.getBoundingClientRect());
     update();
     window.addEventListener("resize", update);
