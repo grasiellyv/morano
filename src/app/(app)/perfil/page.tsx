@@ -172,7 +172,7 @@ export default async function Page() {
         <SignOutButton />
         <Link
           href="/perfil/excluir"
-          className="text-destructive flex min-h-11 items-center justify-center text-[13px] font-medium underline-offset-4 hover:underline"
+          className="flex min-h-11 items-center justify-center text-[13px] font-medium text-[#B42318] underline-offset-4 hover:underline"
         >
           Excluir minha conta
         </Link>
