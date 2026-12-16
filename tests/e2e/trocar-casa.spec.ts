@@ -79,14 +79,11 @@ async function itemsInMercado(page: Page) {
   return page.getByTestId("compras-mercado");
 }
 
-test("com uma casa só não há seletor; com duas, a troca muda a casa e as compras", async ({ page }) => {
+test("com duas casas, a troca muda a casa e as compras", async ({ page }) => {
   test.setTimeout(120_000);
   const email = uniqueEmail("troca");
   await ensureConfirmedUser(email, PASSWORD);
   await signInAndOnboard(page, email);
-
-  await expect(page.getByText("Apartamento E2E")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Trocar de casa/ })).toHaveCount(0);
 
   const item = `Protetor solar ${Date.now()}`;
   await seedSecondHome(email, item);
@@ -106,4 +103,55 @@ test("com uma casa só não há seletor; com duas, a troca muda a casa e as comp
   await expect(page.getByRole("button", { name: "Casa atual: Apartamento E2E. Trocar de casa" })).toBeVisible({ timeout: 20_000 });
 
   await expect((await itemsInMercado(page)).getByText(item)).toHaveCount(0);
+});
+
+test("criar outra casa: avisa no plano grátis e cria no plano de teste", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = uniqueEmail("troca-criar");
+  await ensureConfirmedUser(email, PASSWORD);
+  await signInAndOnboard(page, email);
+  const userId = await findUserId(email);
+  const admin = createTestAdminClient();
+  const setPlan = async (plan: "free" | "pro") => {
+    const { error } = await admin.from("subscriptions").update({ plan }).eq("user_id", userId);
+    if (error) throw error;
+  };
+
+  await setPlan("free");
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Casa atual: Apartamento E2E. Trocar de casa" }).click();
+  await page.getByRole("link", { name: "Criar outra casa" }).click();
+  await expect(page.getByText("No plano grátis você pode criar uma casa.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Nome da casa")).toHaveCount(0);
+
+  await setPlan("pro");
+  await page.reload();
+  await page.getByLabel("Nome da casa").fill("Casa dos pais E2E");
+  await page.getByRole("button", { name: "Criar casa" }).click();
+  await expect(page.getByRole("button", { name: "Casa atual: Casa dos pais E2E. Trocar de casa" })).toBeVisible({ timeout: 30_000 });
+});
+
+test("removido da casa aberta vai para a outra; sem nenhuma, vê a tela de criar", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = uniqueEmail("troca-removido");
+  await ensureConfirmedUser(email, PASSWORD);
+  await signInAndOnboard(page, email);
+  await seedSecondHome(email, `Item ${Date.now()}`);
+  const userId = await findUserId(email);
+  const admin = createTestAdminClient();
+
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Casa atual: Apartamento E2E. Trocar de casa" }).click();
+  await page.getByRole("button", { name: /Casa da praia E2E/ }).click();
+  await expect(page.getByRole("button", { name: "Casa atual: Casa da praia E2E. Trocar de casa" })).toBeVisible({ timeout: 20_000 });
+
+  const { data: profile } = await admin.from("profiles").select("current_home_id").eq("id", userId).single();
+  await admin.from("home_members").delete().eq("user_id", userId).eq("home_id", profile!.current_home_id as string);
+  await page.goto("/inicio");
+  await expect(page.getByRole("button", { name: "Casa atual: Apartamento E2E. Trocar de casa" })).toBeVisible({ timeout: 20_000 });
+
+  await admin.from("home_members").delete().eq("user_id", userId);
+  await page.goto("/inicio");
+  await expect(page).toHaveURL(/\/casa\/nova$/, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Você está sem casa" })).toBeVisible();
 });

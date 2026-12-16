@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, ChevronDown, House } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronDown, House, Plus } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { initialFormState } from "@/features/auth/form-state";
 import { switchCurrentHome } from "@/features/homes/actions";
@@ -14,16 +15,14 @@ const ROLE_LABEL: Record<UserHome["role"], string> = {
 };
 
 /**
- * Nome da casa no cabeçalho do Início. Com uma casa só é texto; com mais de uma, abre a lista
- * para trocar. A troca recarrega o app inteiro de propósito: caches do cliente (autocomplete de
+ * Nome da casa no cabeçalho do Início. Abre a lista das casas da pessoa, para trocar de casa ou
+ * criar outra. A troca recarrega o app inteiro de propósito: caches do cliente (autocomplete de
  * produtos, por exemplo) são da casa anterior.
  */
 export function HomeSwitcher({ homes, homeName }: { homes: UserHome[]; homeName: string }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  if (homes.length <= 1) return <p className="tiny truncate">{homeName}</p>;
 
   function choose(home: UserHome) {
     if (home.isCurrent) {
@@ -60,7 +59,7 @@ export function HomeSwitcher({ homes, homeName }: { homes: UserHome[]; homeName:
         <ChevronDown aria-hidden size={14} strokeWidth={1.75} className="shrink-0" />
       </SheetTrigger>
       <SheetContent aria-describedby={undefined}>
-        <SheetTitle className="h2 mb-3">Trocar de casa</SheetTitle>
+        <SheetTitle className="h2 mb-3">{homes.length > 1 ? "Trocar de casa" : "Sua casa"}</SheetTitle>
         <ul className="flex flex-col gap-2">
           {homes.map((home) => (
             <li key={home.id}>
@@ -83,6 +82,14 @@ export function HomeSwitcher({ homes, homeName }: { homes: UserHome[]; homeName:
             </li>
           ))}
         </ul>
+        <Link
+          href="/casa/nova"
+          onClick={() => setOpen(false)}
+          className="border-border focus-visible:ring-ring mt-2 flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-dashed text-[14px] font-semibold outline-none focus-visible:ring-2"
+        >
+          <Plus aria-hidden size={18} strokeWidth={1.75} />
+          Criar outra casa
+        </Link>
         {error ? (
           <p role="alert" className="text-destructive mt-3 text-[13px]">
             {error}

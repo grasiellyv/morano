@@ -21,7 +21,8 @@ function from(table: string) {
 const supabase = { from } as never;
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from }) }));
+const rpc = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from, rpc }) }));
 vi.mock("@/lib/auth/require-user", () => ({ requireUser: async () => ({ id: "u1" }) }));
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
@@ -32,7 +33,7 @@ vi.mock("@/features/members/permissions", () => ({
 }));
 
 import { getUserHomes } from "./queries";
-import { switchCurrentHome } from "./actions";
+import { createHome, switchCurrentHome } from "./actions";
 import { getHomeInvites } from "@/features/members/queries";
 import { getOccurrenceDetail, getTaskWithRoutine } from "@/features/tasks/queries";
 import { updateTask } from "@/features/tasks/actions";
@@ -53,6 +54,7 @@ beforeEach(() => {
   calls = [];
   results = {};
   revalidatePath.mockClear();
+  rpc.mockReset();
 });
 
 describe("getUserHomes", () => {
@@ -138,5 +140,26 @@ describe("com duas casas, nada vaza de uma para a outra", () => {
     );
     expect(filteredBy("tasks", B)).toBe(true);
     expect(state.status).toBe("error");
+  });
+});
+
+describe("createHome", () => {
+  it("cria a casa com o nome informado", async () => {
+    rpc.mockResolvedValue({ data: A, error: null });
+    const state = await createHome({ status: "idle" }, form({ name: "  Casa dos pais  " }));
+    expect(state.status).toBe("success");
+    expect(rpc).toHaveBeenCalledWith("onboarding_create_home", expect.objectContaining({ p_name: "Casa dos pais" }));
+  });
+
+  it("no limite do plano, explica em vez de mostrar erro genérico", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "plan_limit_homes" } });
+    const state = await createHome({ status: "idle" }, form({ name: "Outra" }));
+    expect(state).toEqual({ status: "error", message: expect.stringContaining("plano grátis") });
+  });
+
+  it("nome vazio não chega ao banco", async () => {
+    const state = await createHome({ status: "idle" }, form({ name: "   " }));
+    expect(state.status).toBe("error");
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
