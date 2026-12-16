@@ -277,7 +277,7 @@ export type Database = {
       events: {
         Row: {
           created_at: string;
-          created_by: string;
+          created_by: string | null;
           description: string | null;
           end_date: string | null;
           end_time: string | null;
@@ -291,7 +291,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
           description?: string | null;
           end_date?: string | null;
           end_time?: string | null;
@@ -304,7 +304,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
           description?: string | null;
           end_date?: string | null;
           end_time?: string | null;
@@ -331,7 +331,7 @@ export type Database = {
           expires_at: string;
           home_id: string;
           id: string;
-          invited_by: string;
+          invited_by: string | null;
           invited_email: string;
           role: Database["public"]["Enums"]["home_role"];
           status: Database["public"]["Enums"]["invite_status"];
@@ -343,7 +343,7 @@ export type Database = {
           expires_at?: string;
           home_id: string;
           id?: string;
-          invited_by: string;
+          invited_by?: string | null;
           invited_email: string;
           role?: Database["public"]["Enums"]["home_role"];
           status?: Database["public"]["Enums"]["invite_status"];
@@ -354,7 +354,7 @@ export type Database = {
           expires_at?: string;
           home_id?: string;
           id?: string;
-          invited_by?: string;
+          invited_by?: string | null;
           invited_email?: string;
           role?: Database["public"]["Enums"]["home_role"];
           status?: Database["public"]["Enums"]["invite_status"];
@@ -1758,7 +1758,7 @@ export type Database = {
       shopping_sessions: {
         Row: {
           finished_at: string;
-          finished_by: string;
+          finished_by: string | null;
           home_id: string;
           id: string;
           items: NonNullable<Json>;
@@ -1767,7 +1767,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           finished_at?: string;
-          finished_by: string;
+          finished_by?: string | null;
           home_id: string;
           id?: string;
           items?: NonNullable<Json>;
@@ -1775,7 +1775,7 @@ export type Database = {
         };
         Update: {
           finished_at?: string;
-          finished_by?: string;
+          finished_by?: string | null;
           home_id?: string;
           id?: string;
           items?: NonNullable<Json>;
@@ -2239,6 +2239,7 @@ export type Database = {
         Args: { p_user_id: string };
         Returns: Database["public"]["Enums"]["subscription_plan"];
       };
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       ensure_same_home: {
         Args: { p_home_id: string; p_id: string; p_table: unknown };
         Returns: undefined;

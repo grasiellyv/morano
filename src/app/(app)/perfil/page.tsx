@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Bell, KeyRound, Plane, Sliders } from "lucide-react";
 import { requireUser } from "@/lib/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
@@ -167,8 +168,14 @@ export default async function Page() {
         </div>
       </section>
 
-      <section>
+      <section className="space-y-2">
         <SignOutButton />
+        <Link
+          href="/perfil/excluir"
+          className="text-destructive flex min-h-11 items-center justify-center text-[13px] font-medium underline-offset-4 hover:underline"
+        >
+          Excluir minha conta
+        </Link>
       </section>
     </>
   );
