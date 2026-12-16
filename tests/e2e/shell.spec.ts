@@ -3,6 +3,11 @@ import { expect, test } from "@playwright/test";
 const LABELS = ["Início", "Rotina", "Compras", "Casa", "Perfil"];
 const ROUTES = ["/inicio", "/rotina", "/casa", "/manutencao", "/compras", "/perfil"];
 
+// O tour do assistente abre por cima do Início na primeira visita e bloquearia cliques e foco.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("assistant-tour-seen", "1"));
+});
+
 test("root redirects to /inicio when logged in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/inicio$/);
@@ -33,7 +38,7 @@ test("desktop: sidebar shows nav and settings", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop");
   await page.goto("/inicio");
   await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Minha conta" }).first()).toBeVisible();
 });
 
 test("/configuracoes antiga redireciona para Minha conta", async ({ page }) => {
@@ -95,12 +100,14 @@ test("focus ring visible on nav link", async ({ page }) => {
     const s = getComputedStyle(el);
     return { boxShadow: s.boxShadow, outlineStyle: s.outlineStyle };
   });
-  expect(style.boxShadow).toMatch(/rgba?\((?!\s*0,\s*0,\s*0,\s*0\))/);
+  // O indicador de foco pode ser anel (box-shadow) ou contorno (outline); precisa haver um dos dois.
+  const hasRing = /rgba?\((?!\s*0,\s*0,\s*0,\s*0\))/.test(style.boxShadow);
+  expect(hasRing || style.outlineStyle !== "none", JSON.stringify(style)).toBe(true);
 });
 
 test("/estilo shows DEMONSTRAÇÃO badge in dev", async ({ page }) => {
   await page.goto("/estilo");
-  await expect(page.getByText("DEMONSTRAÇÃO")).toBeVisible();
+  await expect(page.getByText("DEMONSTRAÇÃO").first()).toBeVisible();
 });
 
 test("skip link is the first focusable element and jumps to main content", async ({ page }) => {
@@ -117,5 +124,5 @@ test("skip link is the first focusable element and jumps to main content", async
 test("authenticated user is not bounced to /entrar", async ({ page }) => {
   await page.goto("/inicio");
   await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Avisos" })).toBeVisible();
 });

@@ -62,13 +62,14 @@ async function createTaskViaUI(
   options: { frequency?: string } = {},
 ) {
   await page.goto("/rotina");
-  await page.getByRole("button", { name: "Nova tarefa" }).click();
+  await page.getByRole("button", { name: "Criar tarefa ou compromisso" }).click();
+  await page.getByRole("menuitem", { name: /Nova tarefa/ }).click();
   await page.getByLabel("Título").fill(title);
   if (options.frequency) {
     await page.getByLabel("Frequência").selectOption(options.frequency);
   }
-  await page.getByRole("button", { name: "Criar tarefa" }).click();
-  await expect(page.getByRole("button", { name: "Nova tarefa" })).toBeVisible({
+  await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Criar tarefa ou compromisso" })).toBeVisible({
     timeout: 10_000,
   });
 }
@@ -125,7 +126,7 @@ test("1. sem ausência — rotina funciona normalmente", async ({ page }) => {
   await page.goto("/rotina");
   await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
   // Sem banner de ausência
-  await expect(page.getByRole("alert")).not.toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /ausência/i })).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------
@@ -177,7 +178,7 @@ test("4. banner de ausência aparece na rotina", async ({ page }) => {
   await setAbsenceViaAdmin(email, today(), dateOffset(7));
 
   await page.goto("/rotina");
-  const banner = page.getByRole("alert");
+  const banner = page.getByRole("alert").filter({ hasText: /ausência/i });
   await expect(banner).toBeVisible({ timeout: 10_000 });
   await expect(banner).toContainText(/ausência/i);
   await expect(banner).toContainText("Encerrar ausência");
@@ -221,7 +222,7 @@ test("6. progresso não contabiliza tarefas ocultadas", async ({ page }) => {
 
   // Captura texto da barra antes da ausência (formato: "N de M tarefa(s) concluída(s)")
   await page.goto("/rotina");
-  const progressText = page.getByText(/\d+ de \d+ tarefa/i);
+  const progressText = page.getByText(/\d+ de \d+ feitas?/i);
   await expect(progressText).toBeVisible({ timeout: 10_000 });
   const textBefore = await progressText.textContent();
 
@@ -231,11 +232,11 @@ test("6. progresso não contabiliza tarefas ocultadas", async ({ page }) => {
 
   // Com ausência, total=0, então a barra desaparece (DailyProgressBar retorna null)
   // Verifica que a página renderizou sem crashes
-  await expect(page.locator("h2")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Rotina" })).toBeVisible({ timeout: 10_000 });
   // Barra de progresso não deve estar visível (nenhuma tarefa no denominador)
   await expect(progressText).not.toBeVisible({ timeout: 5_000 });
   // O texto antes da ausência deve ser diferente (havia tarefas)
-  expect(textBefore).toMatch(/\d+ de \d+ tarefa/i);
+  expect(textBefore).toMatch(/\d+ de \d+ feitas?/i);
 });
 
 // ---------------------------------------------------------------------------
@@ -252,16 +253,18 @@ test("7. tarefas concluídas continuam visíveis durante ausência", async ({ pa
 
   // Conclui a tarefa (cada task card tem classe bg-card)
   await page.goto("/rotina");
-  const row = page.locator(".bg-card").filter({ hasText: title });
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  const row = page.getByRole("button", { name: `Concluir: ${title}` });
+  await row.click();
+  // A concluída sai da lista de pendentes (vai para "Concluídas", que vem recolhida).
+  await expect(row).toHaveCount(0, { timeout: 10_000 });
 
   // Define ausência cobrindo hoje
   await setAbsenceViaAdmin(email, today(), dateOffset(7));
 
   await page.goto("/rotina");
   // Tarefa concluída deve continuar visível (Strategy C: completed sempre passa)
-  await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
+  await page.getByText("Concluídas", { exact: true }).click();
+  await expect(page.getByText(title).first()).toBeVisible({ timeout: 10_000 });
 });
 
 // ---------------------------------------------------------------------------
@@ -278,16 +281,17 @@ test("8. calendário exibe visão coletiva sem filtro de ausência", async ({ pa
 
   // Conclui a tarefa para ter algo no calendário
   await page.goto("/rotina");
-  const row = page.locator(".bg-card").filter({ hasText: title });
-  await row.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  const row = page.getByRole("button", { name: `Concluir: ${title}` });
+  await row.click();
+  // A concluída sai da lista de pendentes (vai para "Concluídas", que vem recolhida).
+  await expect(row).toHaveCount(0, { timeout: 10_000 });
 
   // Define ausência cobrindo hoje
   await setAbsenceViaAdmin(email, today(), dateOffset(7));
 
   // Calendário não deve ter banner de ausência
   await page.goto("/rotina/calendario");
-  await expect(page.getByRole("heading", { name: "Calendário" })).toBeVisible({
+  await expect(page.getByRole("link", { name: "Mês anterior" })).toBeVisible({
     timeout: 10_000,
   });
 
@@ -357,9 +361,10 @@ test("9. outro membro da residência executa tarefas normalmente", async ({
   ).not.toBeVisible();
 
   // Usuário 2 consegue concluir a tarefa
-  const row2 = page.locator(".bg-card").filter({ hasText: title });
-  await row2.getByRole("button", { name: "Marcar como concluída" }).click();
-  await expect(row2.getByLabel("Concluída")).toBeVisible({ timeout: 10_000 });
+  const row2 = page.getByRole("button", { name: `Concluir: ${title}` });
+  await row2.click();
+  // A concluída sai da lista de pendentes (vai para "Concluídas", que vem recolhida).
+  await expect(row2).toHaveCount(0, { timeout: 10_000 });
 });
 
 // ---------------------------------------------------------------------------
@@ -394,7 +399,7 @@ test("10. alterar data final restaura tarefas quando ausência termina", async (
   await page.goto("/rotina");
   await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
   // Sem banner (ausência no passado)
-  await expect(page.getByRole("alert")).not.toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /ausência/i })).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------
@@ -415,7 +420,7 @@ test("11. encerrar ausência pelo banner restaura visualização", async ({ page
   await page.goto("/rotina");
   // Tarefa oculta e banner visível
   await expect(page.getByText(title)).not.toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("alert").filter({ hasText: /ausência/i })).toBeVisible({ timeout: 10_000 });
 
   // Clica "Encerrar ausência" no banner
   await page.getByRole("button", { name: "Encerrar ausência" }).click();
@@ -446,5 +451,5 @@ test("12. ausência passada não interfere em datas futuras", async ({ page }) =
   // Tarefa de hoje deve aparecer (ausência terminou ontem)
   await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
   // Sem banner (ausência no passado)
-  await expect(page.getByRole("alert")).not.toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /ausência/i })).toHaveCount(0);
 });

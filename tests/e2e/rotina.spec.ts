@@ -288,8 +288,9 @@ test("tarefa arquivada some de /rotina e aparece em /historico como arquivada", 
   // Descontinuar pela folha: Descontinuar → confirmação → Descontinuar
   const sheet = await openSheet(page, title);
   await sheet.getByRole("button", { name: "Descontinuar" }).click();
-  await expect(sheet.getByText("Descontinuar esta tarefa?")).toBeVisible();
-  await sheet.getByRole("button", { name: "Descontinuar" }).click();
+  // Na confirmação, a pergunta passa a ser o nome acessível da folha.
+  const confirm = page.getByRole("dialog", { name: "Descontinuar esta tarefa?" });
+  await confirm.getByRole("button", { name: "Descontinuar" }).click();
   await expect(sheet).toBeHidden({ timeout: 10_000 });
   await expect(page.getByText(`“${title}” descontinuada. O histórico fica guardado.`)).toBeVisible({ timeout: 10_000 });
 

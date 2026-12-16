@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ensureConfirmedUser, createTestAdminClient } from "./helpers/admin";
+import { ensureConfirmedUser, ensureOnboardedUser, createTestAdminClient } from "./helpers/admin";
 
 const PASSWORD = "Morano123";
 
@@ -8,10 +8,13 @@ function uniqueEmail(prefix: string) {
 }
 
 async function signIn(page: Page, email: string, password: string) {
+  await page.context().clearCookies();
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
+  // Espera o login terminar: um goto logo em seguida cancelaria a gravação da sessão.
+  await expect(page).not.toHaveURL(/\/entrar/, { timeout: 15_000 });
 }
 
 /** Busca o id do usuário pelo e-mail usando o cliente admin. */
@@ -65,7 +68,8 @@ test("fluxo completo de onboarding aterra em /inicio", async ({ page }) => {
   await expect(page).toHaveURL(/\/onboarding\/comodos$/);
 
   // Seleciona a Sala usando o chip (aria-pressed)
-  await page.getByRole("button", { name: "Sala" }).click();
+  const sala = page.getByRole("button", { name: "Sala", exact: true });
+  if ((await sala.getAttribute("aria-pressed")) !== "true") await sala.click();
   await page.getByRole("button", { name: "Continuar" }).click();
 
   // — Passo 3: Rotina —
@@ -92,16 +96,7 @@ test("usuário com onboarding concluído não é redirecionado ao acessar /inici
   page,
 }) => {
   const email = uniqueEmail("onb-done");
-  await ensureConfirmedUser(email, PASSWORD);
-  const userId = await getUserId(email);
-
-  // Marca onboarding como concluído diretamente no banco
-  const admin = createTestAdminClient();
-  const { error: updateError } = await admin
-    .from("profiles")
-    .update({ onboarding_completed: true })
-    .eq("id", userId);
-  expect(updateError).toBeNull();
+  await ensureOnboardedUser(email, PASSWORD);
 
   await signIn(page, email, PASSWORD);
   // Deve ir direto para /inicio, sem passar por /onboarding
@@ -150,7 +145,8 @@ test("página /casa exibe o nome da residência após onboarding", async ({ page
 
   // Passo 2
   await expect(page).toHaveURL(/\/onboarding\/comodos$/);
-  await page.getByRole("button", { name: "Sala" }).click();
+  const sala = page.getByRole("button", { name: "Sala", exact: true });
+  if ((await sala.getAttribute("aria-pressed")) !== "true") await sala.click();
   await page.getByRole("button", { name: "Continuar" }).click();
 
   // Passo 3
@@ -187,7 +183,8 @@ test("adicionar cômodo em /casa/comodos aparece na lista", async ({ page }) => 
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page).toHaveURL(/\/onboarding\/comodos$/);
-  await page.getByRole("button", { name: "Sala" }).click();
+  const sala = page.getByRole("button", { name: "Sala", exact: true });
+  if ((await sala.getAttribute("aria-pressed")) !== "true") await sala.click();
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page).toHaveURL(/\/onboarding\/rotina$/);

@@ -1,8 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ensureConfirmedUser } from "./helpers/admin";
+import { ensureConfirmedUser, ensureOnboardedUser } from "./helpers/admin";
 import { latestLinkFor, pathOf } from "./helpers/mailpit";
 
 const PASSWORD = "Morano123";
+
+// O tour do assistente abre por cima do Início na primeira visita e bloquearia os cliques.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("assistant-tour-seen", "1"));
+});
 
 function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@morano.test`;
@@ -35,7 +40,7 @@ test("sign up, confirm by email, land in app", async ({ page }) => {
   await expect(page).toHaveURL(/\/cadastro\/confirme$/);
   const link = await latestLinkFor(email);
   await page.goto(pathOf(link));
-  await expect(page).toHaveURL(/\/inicio$/);
+  await expect(page).toHaveURL(/\/onboarding\/residencia$/);
 });
 
 test("unconfirmed user cannot enter app", async ({ page }) => {
@@ -60,7 +65,7 @@ test("wrong password shows friendly error", async ({ page }) => {
 
 test("open redirect blocked", async ({ page }) => {
   const email = uniqueEmail("redirect");
-  await ensureConfirmedUser(email, PASSWORD);
+  await ensureOnboardedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD, "/entrar?next=https://evil.com");
   await expect(page).toHaveURL(/localhost:3100\/inicio$/);
 });
@@ -68,7 +73,7 @@ test("open redirect blocked", async ({ page }) => {
 test("forgot password flow", async ({ page }) => {
   const email = uniqueEmail("recuperar");
   const newPassword = "NovaSenha456";
-  await ensureConfirmedUser(email, PASSWORD);
+  await ensureOnboardedUser(email, PASSWORD);
 
   await page.goto("/recuperar-senha");
   await page.getByLabel("E-mail").fill(email);
@@ -85,7 +90,8 @@ test("forgot password flow", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar nova senha" }).click();
   await expect(page).toHaveURL(/\/inicio$/);
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  // Pelo teclado: o botão fica no canto inferior esquerdo, onde o indicador de dev do Next o cobre.
+  await page.getByRole("button", { name: "Sair" }).press("Enter");
   await expect(page).toHaveURL(/\/entrar$/);
   await signIn(page, email, newPassword);
   await expect(page).toHaveURL(/\/inicio$/);
@@ -93,10 +99,11 @@ test("forgot password flow", async ({ page }) => {
 
 test("sign out returns to /entrar and protects routes again", async ({ page }) => {
   const email = uniqueEmail("sair");
-  await ensureConfirmedUser(email, PASSWORD);
+  await ensureOnboardedUser(email, PASSWORD);
   await signIn(page, email, PASSWORD);
   await expect(page).toHaveURL(/\/inicio$/);
-  await page.getByRole("button", { name: "Sair" }).click();
+  // Pelo teclado: o botão fica no canto inferior esquerdo, onde o indicador de dev do Next o cobre.
+  await page.getByRole("button", { name: "Sair" }).press("Enter");
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto("/casa");
   await expect(page).toHaveURL(/\/entrar\?next=%2Fcasa$/);
@@ -116,4 +123,21 @@ test("terms checkbox required", async ({ page }) => {
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByText("Aceite os termos para continuar.")).toBeVisible();
   await expect(page).toHaveURL(/\/cadastro$/);
+});
+
+test("link de confirmação funciona em outro navegador (cadastro no computador, e-mail no celular)", async ({ page, browser }) => {
+  const email = uniqueEmail("outro-navegador");
+  await signUp(page, email);
+  await expect(page).toHaveURL(/\/cadastro\/confirme$/);
+  const link = await latestLinkFor(email);
+
+  // Contexto novo: nenhum cookie do cadastro.
+  const other = await browser.newContext({ baseURL: "http://localhost:3100", storageState: { cookies: [], origins: [] } });
+  try {
+    const phone = await other.newPage();
+    await phone.goto(pathOf(link));
+    await expect(phone).toHaveURL(/\/onboarding\/residencia$/, { timeout: 15_000 });
+  } finally {
+    await other.close();
+  }
 });

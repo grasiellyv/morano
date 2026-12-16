@@ -49,3 +49,25 @@ export async function ensureConfirmedUser(email: string, password: string) {
   }
   throw new Error(`Não foi possível reutilizar o usuário ${email}.`);
 }
+
+/**
+ * Usuário confirmado que já tem uma casa e terminou o onboarding, para os testes que não são
+ * sobre o onboarding. Idempotente.
+ */
+export async function ensureOnboardedUser(email: string, password: string) {
+  const user = await ensureConfirmedUser(email, password);
+  const admin = createTestAdminClient();
+  const { data: profile, error } = await admin.from("profiles").select("current_home_id").eq("id", user.id).single();
+  if (error) throw error;
+  if (!profile.current_home_id) {
+    // O gatilho de criação de casa torna o criador dono e a define como casa atual.
+    const { error: homeError } = await admin.from("homes").insert({ name: "Casa E2E", created_by: user.id });
+    if (homeError) throw homeError;
+  }
+  const { error: updateError } = await admin
+    .from("profiles")
+    .update({ onboarding_completed: true, onboarding_step: 4 })
+    .eq("id", user.id);
+  if (updateError) throw updateError;
+  return user;
+}
