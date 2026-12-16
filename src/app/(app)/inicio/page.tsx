@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/auth/require-user";
 import { AccountButton } from "@/components/layout/account-button";
 import { AssistantEntry } from "@/features/assistant/components/assistant-entry";
 import { NotificationBell } from "@/features/notifications/notification-bell";
-import { getHomeWithRooms } from "@/features/homes/queries";
+import { getHomeWithRooms, getUserHomes } from "@/features/homes/queries";
+import { HomeSwitcher } from "@/features/homes/components/home-switcher";
 import { createClient } from "@/lib/supabase/server";
 import { getLocalDateString } from "@/lib/dates";
 import { formatHourShort } from "@/lib/day-period";
@@ -72,7 +73,7 @@ export default async function Page() {
   // o sininho antigo, calculado no cliente, que sempre refletia atrasos.
   await backfillDueTodayNotifications(supabase, home.id, today);
 
-  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds, notifications] =
+  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds, notifications, userHomes] =
     await Promise.all([
       getTodayOccurrences(supabase, home.id, today),
       getOverdueOccurrences(supabase, home.id, today),
@@ -86,6 +87,7 @@ export default async function Page() {
       getRotations(supabase, home.id),
       getAbsentMemberIds(supabase, home.id, today),
       getNotifications(supabase, home.id, userId),
+      getUserHomes(userId),
     ]);
 
   const fullName = profileResult.data?.full_name ?? null;
@@ -171,7 +173,7 @@ export default async function Page() {
         <AccountButton name={fullName} />
         <div className="min-w-0 text-center">
           <h1 className="truncate text-[14px] font-bold">{firstName ? `Olá, ${firstName}` : "Olá"}</h1>
-          <p className="tiny truncate">{home.name}</p>
+          <HomeSwitcher homes={userHomes} homeName={home.name} />
         </div>
         <NotificationBell unreadCount={unreadCount} />
       </header>

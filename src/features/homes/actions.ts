@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/require-user";
 import {
@@ -172,5 +173,73 @@ export async function deleteRoom(_: FormState, formData: FormData): Promise<Form
 
   revalidatePath("/casa");
   revalidatePath("/casa/comodos");
+  return { status: "success" };
+}
+
+/**
+ * Troca a casa ativa. A RLS de `profiles` já recusa apontar para uma casa de que o usuário não é
+ * membro; a checagem aqui existe para devolver uma mensagem clara (ex.: foi removido da casa
+ * entre abrir o seletor e tocar nela).
+ */
+export async function switchCurrentHome(_: FormState, formData: FormData): Promise<FormState> {
+  const { id: userId } = await requireUser();
+
+  const parsed = z.uuid().safeParse(textField(formData, "homeId"));
+  if (!parsed.success) return { status: "error", message: "Casa inválida." };
+  const homeId = parsed.data;
+
+  const supabase = await createClient();
+  const { data: membership, error: membershipError } = await supabase
+    .from("home_members")
+    .select("home_id")
+    .eq("home_id", homeId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (membershipError) return { status: "error", message: "Não foi possível trocar de casa. Tente novamente." };
+  if (!membership) return { status: "error", message: "Você não faz mais parte dessa casa." };
+
+  const { data: updated, error } = await supabase
+    .from("profiles")
+    .update({ current_home_id: homeId })
+    .eq("id", userId)
+    .select("id");
+  if (error || !updated?.length) return { status: "error", message: "Não foi possível trocar de casa. Tente novamente." };
+
+  revalidatePath("/", "layout");
+  return { status: "success" };
+}
+
+/** Cria mais uma casa para o usuário e já a torna a atual. O limite do plano é do banco. */
+export async function createHome(_: FormState, formData: FormData): Promise<FormState> {
+  await requireUser();
+
+  const parsed = z
+    .string()
+    .trim()
+    .min(1, { error: "Dê um nome à casa" })
+    .max(80, { error: "Máximo de 80 caracteres" })
+    .safeParse(textField(formData, "name"));
+  if (!parsed.success) return { status: "error", fieldErrors: { name: parsed.error.issues[0]!.message } };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("onboarding_create_home", {
+    p_name: parsed.data,
+    p_property_type: "outro",
+    p_ownership_type: "outro",
+    p_household_type: "outro",
+    p_resident_count: 1,
+    p_timezone: "America/Sao_Paulo",
+  });
+  if (error) {
+    return {
+      status: "error",
+      message:
+        error.message === "plan_limit_homes"
+          ? "No plano grátis você pode criar uma casa. Você ainda pode participar de outras por convite."
+          : "Não foi possível criar a casa. Tente novamente.",
+    };
+  }
+
+  revalidatePath("/", "layout");
   return { status: "success" };
 }

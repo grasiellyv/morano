@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const supabase = await createClient();
   const [task, rotations, homeMembers] = await Promise.all([
-    getTaskWithRoutine(supabase, taskId),
+    getTaskWithRoutine(supabase, taskId, home.id),
     getRotations(supabase, home.id),
     getHomeMembers(supabase),
   ]);

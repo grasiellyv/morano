@@ -89,3 +89,53 @@ export async function getRoutinesCount(homeId: string): Promise<number> {
   if (error) return 0;
   return count ?? 0;
 }
+
+export type UserHome = {
+  id: string;
+  name: string;
+  role: "owner" | "admin" | "member";
+  isCurrent: boolean;
+};
+
+/** As casas de que o usuário é membro, com o papel em cada uma. A atual vem primeiro. */
+export async function getUserHomes(userId: string): Promise<UserHome[]> {
+  const supabase = await createClient();
+  const [profile, memberships] = await Promise.all([
+    supabase.from("profiles").select("current_home_id").eq("id", userId).maybeSingle(),
+    supabase.from("home_members").select("role, home:homes(id, name)").eq("user_id", userId),
+  ]);
+  if (profile.error) throw profile.error;
+  if (memberships.error) throw memberships.error;
+
+  const currentId = profile.data?.current_home_id ?? null;
+  const rows = (memberships.data ?? []) as unknown as {
+    role: UserHome["role"];
+    home: { id: string; name: string } | null;
+  }[];
+
+  return rows
+    .flatMap((r) => (r.home ? [{ id: r.home.id, name: r.home.name, role: r.role, isCurrent: r.home.id === currentId }] : []))
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || a.name.localeCompare(b.name, "pt"));
+}
+
+/**
+ * O usuário ainda pode criar uma casa pelo plano dele? Só decide o que a tela mostra: quem
+ * garante o limite é o gatilho `plan_limit` no banco.
+ */
+export async function canCreateHome(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data: plan, error: planError } = await supabase.rpc("current_plan", { p_user_id: userId });
+  if (planError || !plan) throw planError ?? new Error("plano indisponível");
+
+  const { data: limits, error: limitsError } = await supabase.rpc("plan_limits", { p_plan: plan });
+  if (limitsError) throw limitsError;
+  const max = limits?.[0]?.max_homes ?? null;
+  if (max === null) return true;
+
+  const { count, error } = await supabase
+    .from("homes")
+    .select("id", { count: "exact", head: true })
+    .eq("created_by", userId);
+  if (error) throw error;
+  return (count ?? 0) < max;
+}

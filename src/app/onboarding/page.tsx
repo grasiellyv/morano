@@ -8,7 +8,7 @@ export default async function OnboardingPage() {
   const supabase = await createClient();
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("onboarding_completed, onboarding_step")
+    .select("onboarding_completed, onboarding_step, current_home_id")
     .eq("id", user.id)
     .single();
 
@@ -19,7 +19,8 @@ export default async function OnboardingPage() {
   }
 
   if (profile.onboarding_completed) {
-    redirect("/inicio");
+    // Sem casa nenhuma (saiu ou foi removido de todas): /inicio mandaria de volta para cá, em círculo.
+    redirect(profile.current_home_id === null ? "/casa/nova" : "/inicio");
   }
 
   const step = profile.onboarding_step ?? 0;

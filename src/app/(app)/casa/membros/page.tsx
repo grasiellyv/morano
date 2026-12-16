@@ -35,7 +35,7 @@ export default async function Page({
   }
 
   // A RLS só devolve convites a dono/admin; para os demais a lista vem vazia.
-  const [members, invites] = await Promise.all([getHomeMembers(supabase), getHomeInvites(supabase)]);
+  const [members, invites] = await Promise.all([getHomeMembers(supabase), getHomeInvites(supabase, profile.current_home_id)]);
   const myMember = members.find((m) => m.user_id === user.id);
   const isAdminOrOwner = myMember?.role === "owner" || myMember?.role === "admin";
 

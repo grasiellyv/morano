@@ -547,7 +547,9 @@ export async function updateTask(_: FormState, fd: FormData): Promise<FormState>
     }
   }
 
-  const { error } = await supabase
+  // O filtro por casa impede que uma aba aberta antes de trocar de casa grave na casa antiga
+  // com a permissão conferida na nova.
+  const { data: updatedRows, error } = await supabase
     .from("tasks")
     .update({
       title: parsed.data.title,
@@ -558,10 +560,15 @@ export async function updateTask(_: FormState, fd: FormData): Promise<FormState>
       room_id: parsed.data.room_id ?? null,
       due_time: parsed.data.due_time ?? null,
     })
-    .eq("id", parsed.data.id);
+    .eq("id", parsed.data.id)
+    .eq("home_id", homeId)
+    .select("id");
 
   if (error) {
     return { status: "error", message: "Erro ao atualizar tarefa. Tente novamente." };
+  }
+  if (!updatedRows?.length) {
+    return { status: "error", message: "Essa tarefa não é da casa atual. Volte para a Rotina." };
   }
 
   revalidatePath("/rotina");
