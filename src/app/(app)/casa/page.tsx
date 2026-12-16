@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ChartNoAxesColumn,
+  ChefHat,
   ChevronRight,
   Package,
   PawPrint,
@@ -60,6 +61,7 @@ export const ORGANIZATION: Array<{ href: string; title: string; hint: string; Ic
   { href: "/casa/animais", title: "Animais", hint: "Cuidados e necessidades", Icon: PawPrint },
   { href: "/casa/produtos", title: "Produtos", hint: "Itens recorrentes", Icon: Package },
   { href: "/casa/historico", title: "Histórico", hint: "Atividades da casa", Icon: ChartNoAxesColumn },
+  { href: "/receitas", title: "Receitas", hint: "Caderno da casa", Icon: ChefHat },
   { href: "/manutencao", title: "Manutenção", hint: "Reparos e cuidados", Icon: Wrench },
 ];
 

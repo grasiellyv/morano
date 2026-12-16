@@ -1385,6 +1385,128 @@ export type Database = {
           },
         ];
       };
+      recipe_ingredients: {
+        Row: {
+          id: string;
+          name: string;
+          position: number;
+          quantity: number | null;
+          recipe_id: string;
+          unit: Database["public"]["Enums"]["shopping_unit"] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          name: string;
+          position: number;
+          quantity?: number | null;
+          recipe_id: string;
+          unit?: Database["public"]["Enums"]["shopping_unit"] | null;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          position?: number;
+          quantity?: number | null;
+          recipe_id?: string;
+          unit?: Database["public"]["Enums"]["shopping_unit"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey";
+            columns: ["recipe_id"];
+            isOneToOne: false;
+            referencedRelation: "recipes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recipe_steps: {
+        Row: {
+          id: string;
+          position: number;
+          recipe_id: string;
+          text: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          position: number;
+          recipe_id: string;
+          text: string;
+        };
+        Update: {
+          id?: string;
+          position?: number;
+          recipe_id?: string;
+          text?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipe_steps_recipe_id_fkey";
+            columns: ["recipe_id"];
+            isOneToOne: false;
+            referencedRelation: "recipes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recipes: {
+        Row: {
+          author_id: string | null;
+          created_at: string;
+          event_id: string | null;
+          favorite: boolean;
+          home_id: string | null;
+          id: string;
+          photo_url: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          created_at?: string;
+          event_id?: string | null;
+          favorite?: boolean;
+          home_id?: string | null;
+          id?: string;
+          photo_url?: string | null;
+          title: string;
+        };
+        Update: {
+          author_id?: string | null;
+          created_at?: string;
+          event_id?: string | null;
+          favorite?: boolean;
+          home_id?: string | null;
+          id?: string;
+          photo_url?: string | null;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipes_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recipes_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recipes_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       rooms: {
         Row: {
           created_at: string;
@@ -2326,6 +2448,16 @@ export type Database = {
       };
       remove_member: { Args: { p_user_id: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      save_recipe: {
+        Args: {
+          p_id: string;
+          p_ingredients: Json;
+          p_personal: boolean;
+          p_steps: Json;
+          p_title: string;
+        };
+        Returns: string;
+      };
       seed_shopping_categories_for_home: { Args: { p_home_id: string }; Returns: undefined };
       set_checklist_item_state: {
         Args: { p_item_id: string; p_occurrence_id: string; p_status: string };

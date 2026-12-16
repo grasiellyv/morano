@@ -217,7 +217,7 @@ export async function updatePreferences(_prev: FormState, formData: FormData): P
 /** Linhas por página ao montar o export: nenhuma query do export sai sem limite. */
 const EXPORT_PAGE_SIZE = 500;
 
-type ExportTable = "shopping_items" | "tasks" | "pets" | "event_tasks" | "pet_care_items";
+type ExportTable = "shopping_items" | "tasks" | "pets" | "event_tasks" | "pet_care_items" | "recipes";
 
 const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
   shopping_items: "id, name, quantity, unit, is_purchased, priority, created_at",
@@ -225,6 +225,7 @@ const EXPORT_TABLE_SELECT: Record<ExportTable, string> = {
   pets: "id, name, species, notes, created_at",
   event_tasks: "id, event_id, title, status, created_at",
   pet_care_items: "id, pet_id, kind, name, dose, schedule, created_at",
+  recipes: "id, title, favorite, created_at, recipe_steps(position, text), recipe_ingredients(position, name, quantity, unit)",
 };
 
 /**

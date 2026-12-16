@@ -15,7 +15,7 @@ export function BottomNav() {
   const activeHref =
     TAB_BAR_NAV.find(({ href }) => isNavItemActive(pathname, href))?.href ??
     // Manutenção vive dentro do hub de Casa — sem isso, nenhuma aba fica ativa lá.
-    (isNavItemActive(pathname, "/manutencao") ? "/casa" : "");
+    (["/manutencao", "/receitas"].some((p) => isNavItemActive(pathname, p)) ? "/casa" : "");
   const items = TAB_BAR_NAV.map(({ href, label, icon: Icon }) => ({
     id: href,
     label,
