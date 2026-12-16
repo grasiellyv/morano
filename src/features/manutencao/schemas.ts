@@ -13,6 +13,7 @@ export const createMaintenanceSchema = z.object({
     .enum(["hidraulica", "eletrica", "climatizacao", "estrutura", "eletrodomesticos", "outros"])
     .default("outros"),
   assigned_to: z.string().uuid().optional(),
+  appliance_id: z.string().uuid().optional(),
 });
 
 export const updateMaintenanceSchema = createMaintenanceSchema.extend({

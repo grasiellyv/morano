@@ -50,6 +50,7 @@ export async function createMaintenanceItem(
     priority: textField(fd, "priority") || undefined,
     type: textField(fd, "type") || undefined,
     assigned_to: textField(fd, "assigned_to") || undefined,
+    appliance_id: textField(fd, "appliance_id") || undefined,
   });
 
   if (!parsed.success) {
@@ -79,6 +80,8 @@ export async function createMaintenanceItem(
       priority: parsed.data.priority,
       type: parsed.data.type,
       assigned_to: parsed.data.assigned_to ?? null,
+      // Só vai quando escolhido: o código continua funcionando antes de a migration chegar ao banco.
+      ...(parsed.data.appliance_id ? { appliance_id: parsed.data.appliance_id } : {}),
     })
     .select("id")
     .maybeSingle();

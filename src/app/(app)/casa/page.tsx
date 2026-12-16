@@ -7,6 +7,7 @@ import {
   Package,
   PawPrint,
   Plus,
+  Refrigerator,
   Users,
   Wrench,
   type LucideIcon,
@@ -61,6 +62,7 @@ export const ORGANIZATION: Array<{ href: string; title: string; hint: string; Ic
   { href: "/casa/produtos", title: "Produtos", hint: "Itens recorrentes", Icon: Package },
   { href: "/casa/historico", title: "Histórico", hint: "Atividades da casa", Icon: ChartNoAxesColumn },
   { href: "/manutencao", title: "Manutenção", hint: "Reparos e cuidados", Icon: Wrench },
+  { href: "/casa/equipamentos", title: "Equipamentos", hint: "Garantias e notas fiscais", Icon: Refrigerator },
 ];
 
 function isAbsentToday(m: HomeMember, today: string): boolean {

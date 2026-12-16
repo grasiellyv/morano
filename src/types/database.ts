@@ -605,6 +605,7 @@ export type Database = {
       };
       maintenance_items: {
         Row: {
+          appliance_id: string | null;
           assigned_to: string | null;
           created_at: string;
           created_by: string | null;
@@ -621,6 +622,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          appliance_id?: string | null;
           assigned_to?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -636,6 +638,7 @@ export type Database = {
           type?: Database["public"]["Enums"]["maintenance_type"];
         };
         Update: {
+          appliance_id?: string | null;
           assigned_to?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -651,6 +654,13 @@ export type Database = {
           type?: Database["public"]["Enums"]["maintenance_type"];
         };
         Relationships: [
+          {
+            foreignKeyName: "maintenance_items_appliance_id_fkey";
+            columns: ["appliance_id"];
+            isOneToOne: false;
+            referencedRelation: "appliances";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "maintenance_items_assigned_to_fkey";
             columns: ["assigned_to"];

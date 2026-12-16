@@ -9,7 +9,12 @@ import { PageHeader } from "@/components/feedback/page-header";
 
 export const metadata: Metadata = { title: "Manutenção" };
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ equipamento?: string | string[] }>;
+}) {
+  const { equipamento } = await searchParams;
   const { id: userId } = await requireUser();
   const supabase = await createClient();
   const { data: profile } = await supabase
@@ -28,14 +33,32 @@ export default async function Page() {
       ])
     : [{ data: [] }, []];
   const rooms = (roomsResult as { data: Array<{ id: string; name: string }> | null }).data ?? [];
-  const items = homeId ? await getMaintenanceItems(supabase, homeId, members) : [];
+  const [items, appliances] = homeId
+    ? await Promise.all([
+        getMaintenanceItems(supabase, homeId, members),
+        supabase
+          .from("appliances")
+          .select("id, name")
+          .eq("home_id", homeId)
+          .order("name")
+          .then((r) => r.data ?? []),
+      ])
+    : [[], []];
+  const initialApplianceId = appliances.find((a) => a.id === equipamento)?.id ?? null;
 
   return (
     <>
       <PageHeader
         title="Manutenção"
       />
-      <MaintenanceList items={items} rooms={rooms} members={members} />
+      <MaintenanceList
+        key={initialApplianceId ?? "todos"}
+        items={items}
+        rooms={rooms}
+        members={members}
+        appliances={appliances}
+        initialApplianceId={initialApplianceId}
+      />
     </>
   );
 }

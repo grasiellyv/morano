@@ -1,10 +1,11 @@
+import { formatDate, warrantyStatus } from "@/features/appliances/warranty";
 import { formatShortDate } from "@/features/tasks/rotina-format";
 import { MISSION_LABELS, type Mission } from "@/features/shopping/schemas";
 
 /** O que pede atenção no Início: atrasadas, compras urgentes, reposições vencendo, manutenção. */
 export type AttentionItem = {
   key: string;
-  kind: "task" | "shopping" | "reorder" | "maintenance";
+  kind: "task" | "shopping" | "reorder" | "maintenance" | "warranty";
   href: string;
   title: string;
   meta: string;
@@ -17,9 +18,11 @@ export function buildAttention({
   shoppingPending,
   reorder,
   maintenance,
+  appliances = [],
   today,
   assigneeName,
 }: {
+  appliances?: Array<{ id: string; name: string; warranty_until: string | null }>;
   overdue: Array<{ id: string; assigned_to: string | null; scheduled_for: string; task: { title: string } }>;
   shoppingPending: Array<{ id: string; name: string; priority: string | null; mission: string | null }>;
   reorder: Array<{ id: string; name: string; list_name: string; due_date: string; overdue: boolean }>;
@@ -73,6 +76,20 @@ export function buildAttention({
         badge: "Pendente",
         tone: "neutral",
       })),
+    ...appliances.flatMap((a): AttentionItem[] => {
+      if (!a.warranty_until || warrantyStatus(a.warranty_until, today).kind !== "expiring") return [];
+      return [
+        {
+          key: `w-${a.id}`,
+          kind: "warranty",
+          href: `/casa/equipamentos/${a.id}`,
+          title: a.name,
+          meta: `Garantia até ${formatDate(a.warranty_until)}`,
+          badge: "Garantia",
+          tone: "amber",
+        },
+      ];
+    }),
   ];
 }
 

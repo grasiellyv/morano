@@ -25,6 +25,7 @@ import { PERIOD_LABEL, periodOf, timeSortKey } from "@/features/tasks/rotina-for
 import { getShoppingItems } from "@/features/shopping/queries";
 import { getReorderSuggestions } from "@/features/shopping/queries-lists";
 import { getMaintenanceItems } from "@/features/manutencao/queries";
+import { getAppliances } from "@/features/appliances/queries";
 import { backfillDueTodayNotifications, getNotifications, getUnreadCount } from "@/features/notifications/queries";
 import { hrefForType } from "@/features/notifications/display";
 import { buildAttention, homeNoticeNotifications } from "@/features/home/attention";
@@ -73,7 +74,7 @@ export default async function Page() {
   // o sininho antigo, calculado no cliente, que sempre refletia atrasos.
   await backfillDueTodayNotifications(supabase, home.id, today);
 
-  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds, notifications, userHomes] =
+  const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds, notifications, userHomes, appliances] =
     await Promise.all([
       getTodayOccurrences(supabase, home.id, today),
       getOverdueOccurrences(supabase, home.id, today),
@@ -88,6 +89,8 @@ export default async function Page() {
       getAbsentMemberIds(supabase, home.id, today),
       getNotifications(supabase, home.id, userId),
       getUserHomes(userId),
+      // O aviso de garantia é acessório: se falhar, o Início continua abrindo.
+      getAppliances(supabase, home.id).catch(() => []),
     ]);
 
   const fullName = profileResult.data?.full_name ?? null;
@@ -124,6 +127,7 @@ export default async function Page() {
     shoppingPending: shopping.pending,
     reorder: reorderSuggestions,
     maintenance,
+    appliances,
     today,
     assigneeName,
   });

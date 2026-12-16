@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, CalendarClock, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
+import { Bell, CalendarClock, ShieldAlert, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
 import { ExpandableList } from "@/components/ui/expandable-list";
 import type { AttentionItem } from "./attention";
 
@@ -8,6 +8,7 @@ const ICON: Record<AttentionItem["kind"], LucideIcon> = {
   shopping: ShoppingBag,
   reorder: ShoppingBag,
   maintenance: Wrench,
+  warranty: ShieldAlert,
 };
 const VISIBLE = 3;
 const MIN_ROWS = 2;

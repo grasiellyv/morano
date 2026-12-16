@@ -22,13 +22,17 @@ type Priority = (typeof PRIORITIES)[number];
 type Props = {
   rooms: Array<{ id: string; name: string }>;
   members: Array<{ user_id: string; full_name: string | null }>;
+  appliances?: Array<{ id: string; name: string }>;
+  /** Vindo da ficha de um equipamento: já abre as opções com ele escolhido. */
+  initialApplianceId?: string | null;
 };
 
-export function AddMaintenanceForm({ rooms, members }: Props) {
+export function AddMaintenanceForm({ rooms, members, appliances = [], initialApplianceId = null }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const [titleValue, setTitleValue] = useState("");
-  const [showExtras, setShowExtras] = useState(false);
+  const [showExtras, setShowExtras] = useState(!!initialApplianceId);
+  const [applianceId, setApplianceId] = useState(initialApplianceId ?? "");
   const [showItems, setShowItems] = useState(false);
   const [priority, setPriority] = useState<Priority>("media");
 
@@ -39,6 +43,7 @@ export function AddMaintenanceForm({ rooms, members }: Props) {
       setShowExtras(false);
       setShowItems(false);
       setPriority("media");
+      setApplianceId("");
       toast.success("Item adicionado.");
     }
     return result;
@@ -109,6 +114,28 @@ export function AddMaintenanceForm({ rooms, members }: Props) {
               ))}
             </select>
           </div>
+          {appliances.length > 0 ? (
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground" htmlFor="maintenance-appliance">
+                Equipamento
+              </label>
+              <select
+                id="maintenance-appliance"
+                name="appliance_id"
+                value={applianceId}
+                onChange={(e) => setApplianceId(e.target.value)}
+                disabled={pending}
+                className={selectClass}
+              >
+                <option value="">Nenhum</option>
+                {appliances.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
           <div>
             <input type="hidden" name="priority" value={priority} />
             <p id="maintenance-priority-label" className="mb-1 block text-xs text-muted-foreground">

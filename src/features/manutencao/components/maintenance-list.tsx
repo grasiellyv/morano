@@ -22,9 +22,11 @@ type Props = {
   items: MaintenanceItem[];
   rooms: Array<{ id: string; name: string }>;
   members: Array<{ user_id: string; full_name: string | null }>;
+  appliances?: Array<{ id: string; name: string }>;
+  initialApplianceId?: string | null;
 };
 
-export function MaintenanceList({ items, rooms, members }: Props) {
+export function MaintenanceList({ items, rooms, members, appliances, initialApplianceId }: Props) {
   const [celebrationItemId, setCelebrationItemId] = useState<string | null>(null);
   const [filterRoomId, setFilterRoomId] = useState<string | null>(null);
 
@@ -70,7 +72,7 @@ export function MaintenanceList({ items, rooms, members }: Props) {
       {/* Add form */}
       <section>
         <div className="rounded-xl border border-border bg-card p-4">
-          <AddMaintenanceForm rooms={rooms} members={members} />
+          <AddMaintenanceForm rooms={rooms} members={members} appliances={appliances} initialApplianceId={initialApplianceId} />
         </div>
       </section>
 

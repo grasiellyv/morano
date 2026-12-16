@@ -8,7 +8,7 @@ describe("ORGANIZATION — grid de organização da casa", () => {
     expect(manutencao?.title).toBe("Manutenção");
   });
 
-  it("mantém os 4 cards existentes", () => {
+  it("mantém a ordem dos cards, com Equipamentos depois de Manutenção", () => {
     const hrefs = ORGANIZATION.map((item) => item.href);
     expect(hrefs).toEqual([
       "/casa/membros",
@@ -16,6 +16,7 @@ describe("ORGANIZATION — grid de organização da casa", () => {
       "/casa/produtos",
       "/casa/historico",
       "/manutencao",
+      "/casa/equipamentos",
     ]);
   });
 });
