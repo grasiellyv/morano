@@ -375,6 +375,7 @@ export async function getActiveTasks(
 export async function getTaskWithRoutine(
   supabase: SupabaseClient,
   taskId: string,
+  homeId: string,
 ): Promise<TaskWithRoutine | null> {
   const { data, error } = await supabase
     .from("tasks")
@@ -382,6 +383,7 @@ export async function getTaskWithRoutine(
       "id, title, description, priority, is_essential, instructions, room_id, rotation_id, status, due_time, routine:routines(frequency_type, interval_value, interval_unit, weekdays, month_day, start_date, end_date)",
     )
     .eq("id", taskId)
+    .eq("home_id", homeId)
     .maybeSingle();
 
   if (error || !data) return null;
@@ -412,6 +414,7 @@ export type OccurrenceDetail = OccurrenceWithTask & {
 export async function getOccurrenceDetail(
   supabase: SupabaseClient,
   occurrenceId: string,
+  homeId: string,
 ): Promise<OccurrenceDetail | null> {
   const { data, error } = await supabase
     .from("task_occurrences")
@@ -419,6 +422,7 @@ export async function getOccurrenceDetail(
       "id, task_id, original_date, scheduled_for, status, completed_at, assigned_to, notes, task:tasks(id, title, description, priority, is_essential, instructions, room_id, rotation_id, status, due_time, room:rooms(name), routine:routines(frequency_type, interval_value, interval_unit, weekdays, month_day, start_date, end_date), checklist:task_checklist_items(id, title, position)), checklist_states:occurrence_checklist_states(item_id, status)",
     )
     .eq("id", occurrenceId)
+    .eq("home_id", homeId)
     .maybeSingle();
 
   if (error || !data) return null;

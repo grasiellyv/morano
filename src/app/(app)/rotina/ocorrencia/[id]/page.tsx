@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const supabase = await createClient();
   const [occurrence, members] = await Promise.all([
-    getOccurrenceDetail(supabase, id),
+    getOccurrenceDetail(supabase, id, home.id),
     getHomeMembers(supabase),
   ]);
   if (!occurrence || occurrence.task.status === "archived") notFound();

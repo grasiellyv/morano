@@ -32,10 +32,12 @@ export async function getHomeMembers(
 
 export async function getPendingInvites(
   supabase: SupabaseClient<Database>,
+  homeId: string,
 ): Promise<PendingInvite[]> {
   const { data, error } = await supabase
     .from("home_invites")
     .select("id, invited_email, role, invited_by, expires_at, created_at")
+    .eq("home_id", homeId)
     .eq("status", "pending")
     .order("created_at", { ascending: false });
 
@@ -44,16 +46,19 @@ export async function getPendingInvites(
 }
 
 /**
- * Convites da casa em qualquer status (a RLS só deixa dono/admin ler). Uma consulta só:
+ * Convites da casa em qualquer status (a RLS só deixa dono/admin ler). O filtro por casa é
+ * obrigatório: a RLS libera os convites de TODA casa em que a pessoa é admin. Uma consulta só:
  * `splitInvites` separa pendentes de histórico e trata o pendente vencido como expirado.
  */
 export async function getHomeInvites(
   supabase: SupabaseClient<Database>,
+  homeId: string,
   limit = 100,
 ): Promise<InviteRecord[]> {
   const { data, error } = await supabase
     .from("home_invites")
     .select("id, invited_email, role, status, expires_at, created_at")
+    .eq("home_id", homeId)
     .order("created_at", { ascending: false })
     .limit(limit);
 

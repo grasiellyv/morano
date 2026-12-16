@@ -89,3 +89,31 @@ export async function getRoutinesCount(homeId: string): Promise<number> {
   if (error) return 0;
   return count ?? 0;
 }
+
+export type UserHome = {
+  id: string;
+  name: string;
+  role: "owner" | "admin" | "member";
+  isCurrent: boolean;
+};
+
+/** As casas de que o usuário é membro, com o papel em cada uma. A atual vem primeiro. */
+export async function getUserHomes(userId: string): Promise<UserHome[]> {
+  const supabase = await createClient();
+  const [profile, memberships] = await Promise.all([
+    supabase.from("profiles").select("current_home_id").eq("id", userId).maybeSingle(),
+    supabase.from("home_members").select("role, home:homes(id, name)").eq("user_id", userId),
+  ]);
+  if (profile.error) throw profile.error;
+  if (memberships.error) throw memberships.error;
+
+  const currentId = profile.data?.current_home_id ?? null;
+  const rows = (memberships.data ?? []) as unknown as {
+    role: UserHome["role"];
+    home: { id: string; name: string } | null;
+  }[];
+
+  return rows
+    .flatMap((r) => (r.home ? [{ id: r.home.id, name: r.home.name, role: r.role, isCurrent: r.home.id === currentId }] : []))
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || a.name.localeCompare(b.name, "pt"));
+}
