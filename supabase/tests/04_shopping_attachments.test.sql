@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(104);
+select plan(99);
 
 -- -----------------------------------------------------------------------------
 -- Setup (postgres)
@@ -32,19 +32,10 @@ begin
   perform set_config('t.app_a', gen_random_uuid()::text, true);
   perform set_config('t.app_a2', gen_random_uuid()::text, true);
   perform set_config('t.app_b', gen_random_uuid()::text, true);
-  perform set_config('t.issue_a', gen_random_uuid()::text, true);
-  perform set_config('t.issue_b', gen_random_uuid()::text, true);
-  perform set_config('t.maint_a', gen_random_uuid()::text, true);
   insert into public.appliances (id, home_id, name) values
     (current_setting('t.app_a')::uuid, current_setting('t.home_a')::uuid, 'Geladeira A'),
     (current_setting('t.app_a2')::uuid, current_setting('t.home_a2')::uuid, 'Forno A2'),
     (current_setting('t.app_b')::uuid, current_setting('t.home_b')::uuid, 'Geladeira B');
-  insert into public.home_issues (id, home_id, title) values
-    (current_setting('t.issue_a')::uuid, current_setting('t.home_a')::uuid, 'Problema A'),
-    (current_setting('t.issue_b')::uuid, current_setting('t.home_b')::uuid, 'Problema B');
-  insert into public.maintenance_records (id, home_id, title)
-  values (current_setting('t.maint_a')::uuid, current_setting('t.home_a')::uuid, 'Manutenção A');
-
   -- Objeto e anexo da casa B (isolamento)
   perform set_config('t.att_b', gen_random_uuid()::text, true);
   insert into storage.objects (bucket_id, name, owner_id)
@@ -85,9 +76,9 @@ select is(
 select is(
   (select count(*)::int from pg_catalog.pg_trigger
    where tgname = 'check_same_home' and not tgisinternal
-     and tgrelid in ('public.shopping_items'::regclass, 'public.attachments'::regclass)),
-  2,
-  'same-home triggers on shopping_items and attachments'
+     and tgrelid = 'public.attachments'::regclass),
+  1,
+  'same-home trigger on attachments'
 );
 select is(
   (select count(*)::int from pg_catalog.pg_trigger
@@ -100,11 +91,10 @@ select has_column('public', 'attachments', 'updated_at', 'attachments has update
 select is(
   (select count(*)::int from pg_catalog.pg_constraint
    where conrelid = 'public.attachments'::regclass and contype = 'f'
-     and confrelid in ('public.appliances'::regclass, 'public.maintenance_records'::regclass,
-                       'public.home_issues'::regclass)
+     and confrelid = 'public.appliances'::regclass
      and confdeltype = 'c'),
-  3,
-  'attachments FKs to appliance/maintenance/issue cascade'
+  1,
+  'attachments FK to appliance cascades'
 );
 select ok(
   exists (select 1 from pg_catalog.pg_indexes
@@ -212,17 +202,17 @@ select lives_ok(
   'member can insert a shopping item with defaults'
 );
 select results_eq(
-  $$ select quantity, unit::text, category::text, is_purchased, purchased_at is null,
+  $$ select quantity, unit::text, category_id is null, is_purchased, purchased_at is null,
             purchased_by is null, created_by = (select auth.uid()) from public.shopping_items
      where name = 'Detergente' $$,
-  $$ values (1.00::numeric, 'un', 'outros', false, true, true, true) $$,
-  'defaults: quantity 1, unit un, category outros, not purchased, created_by = auth.uid()'
+  $$ values (1.00::numeric, 'un', true, false, true, true, true) $$,
+  'defaults: quantity 1, unit un, no category, not purchased, created_by = auth.uid()'
 );
 select lives_ok(
-  format($$ insert into public.shopping_items (home_id, name, category, quantity, unit, issue_id)
-            values (%L, 'Arroz', 'alimentacao', 2.5, 'kg', %L) $$,
-         current_setting('t.home_a'), current_setting('t.issue_a')),
-  'member can insert an item with category, unit and issue'
+  format($$ insert into public.shopping_items (home_id, name, quantity, unit)
+            values (%L, 'Arroz', 2.5, 'kg') $$,
+         current_setting('t.home_a')),
+  'member can insert an item with quantity and unit'
 );
 select throws_ok(
   format($$ insert into public.shopping_items (home_id, name, quantity) values (%L, 'Zero', 0) $$,
@@ -244,17 +234,6 @@ select throws_ok(
          current_setting('t.home_b')),
   '42501', null, 'cannot insert an item into a foreign home'
 );
-select throws_ok(
-  format($$ insert into public.shopping_items (home_id, name, issue_id) values (%L, 'Cruzado', %L) $$,
-         current_setting('t.home_a'), current_setting('t.issue_b')),
-  'P0001', 'cross_home_reference', 'cross-home FK rejected: issue_id from another home'
-);
-select throws_ok(
-  format($$ insert into public.shopping_items (home_id, name, issue_id) values (%L, 'Cruzado', %L) $$,
-         current_setting('t.home_a'), gen_random_uuid()),
-  'P0001', 'cross_home_reference', 'nonexistent issue_id rejected'
-);
-
 -- comprado: trigger preenche purchased_at/by e limpa ao desmarcar
 select is(
   tests.affected_rows(format($$ update public.shopping_items set is_purchased = true
@@ -281,11 +260,6 @@ select throws_ok(
   format($$ update public.shopping_items set home_id = %L where name = 'Arroz' $$, current_setting('t.home_a2')),
   '42501', null, 'home_id is not updatable'
 );
-select throws_ok(
-  format($$ update public.shopping_items set issue_id = %L where name = 'Arroz' $$, current_setting('t.issue_b')),
-  'P0001', 'cross_home_reference', 'cannot repoint issue_id to a foreign home'
-);
-
 reset role;
 select tests.authenticate_as(current_setting('t.m')::uuid);
 select is(
@@ -324,18 +298,18 @@ select lives_ok(
   'attachment on an appliance'
 );
 select lives_ok(
-  format($$ insert into public.attachments (id, home_id, maintenance_id, kind, file_path, file_name, mime_type, size_bytes)
+  format($$ insert into public.attachments (id, home_id, appliance_id, kind, file_path, file_name, mime_type, size_bytes)
             values ('00000000-0000-4000-8000-0000000000f3', %L, %L, 'document', %L, 'nf.pdf', 'application/pdf', 4096) $$,
-         current_setting('t.home_a'), current_setting('t.maint_a'),
+         current_setting('t.home_a'), current_setting('t.app_a'),
          current_setting('t.home_a') || '/00000000-0000-4000-8000-0000000000f3/nf.pdf'),
-  'attachment on a maintenance record'
+  'second attachment on the appliance'
 );
 select lives_ok(
-  format($$ insert into public.attachments (id, home_id, issue_id, kind, file_path, file_name, mime_type, size_bytes)
+  format($$ insert into public.attachments (id, home_id, appliance_id, kind, file_path, file_name, mime_type, size_bytes)
             values ('00000000-0000-4000-8000-0000000000f4', %L, %L, 'photo', %L, 'mofo.webp', 'image/webp', 4096) $$,
-         current_setting('t.home_a'), current_setting('t.issue_a'),
+         current_setting('t.home_a'), current_setting('t.app_a'),
          current_setting('t.home_a') || '/00000000-0000-4000-8000-0000000000f4/mofo.webp'),
-  'attachment on an issue'
+  'webp attachment on the appliance'
 );
 select results_eq(
   $$ select uploaded_by = (select auth.uid()) from public.attachments where file_name = 'nota.jpg' $$,
@@ -348,16 +322,8 @@ select throws_ok(
   format($$ insert into public.attachments (id, home_id, kind, file_path, file_name, mime_type, size_bytes)
             values ('00000000-0000-4000-8000-0000000000f1', %L, 'photo', %L, 'x.jpg', 'image/jpeg', 10) $$,
          current_setting('t.home_a'), current_setting('t.home_a') || '/00000000-0000-4000-8000-0000000000f1/x.jpg'),
-  '23514', null, 'attachment requires exactly one parent (none)'
+  '23502', null, 'attachment requires an appliance'
 );
-select throws_ok(
-  format($$ insert into public.attachments (id, home_id, appliance_id, issue_id, kind, file_path, file_name, mime_type, size_bytes)
-            values ('00000000-0000-4000-8000-0000000000f1', %L, %L, %L, 'photo', %L, 'x.jpg', 'image/jpeg', 10) $$,
-         current_setting('t.home_a'), current_setting('t.app_a'), current_setting('t.issue_a'),
-         current_setting('t.home_a') || '/00000000-0000-4000-8000-0000000000f1/x.jpg'),
-  '23514', null, 'attachment requires exactly one parent (two)'
-);
-
 -- mesma casa
 select throws_ok(
   format($$ insert into public.attachments (id, home_id, appliance_id, kind, file_path, file_name, mime_type, size_bytes)
@@ -372,24 +338,18 @@ select throws_ok(
   'P0001', 'cross_home_reference', 'attachment parent must be same home (own other home appliance)'
 );
 select throws_ok(
-  format($$ insert into public.attachments (id, home_id, issue_id, kind, file_path, file_name, mime_type, size_bytes)
-            values ('00000000-0000-4000-8000-0000000000f1', %L, %L, 'photo', %L, 'x.jpg', 'image/jpeg', 10) $$,
-         current_setting('t.home_a'), current_setting('t.issue_b'), current_setting('t.home_a') || '/00000000-0000-4000-8000-0000000000f1/x.jpg'),
-  'P0001', 'cross_home_reference', 'attachment issue parent must be same home'
-);
-select throws_ok(
   format($$ insert into public.attachments (id, home_id, appliance_id, kind, file_path, file_name, mime_type, size_bytes)
             values ('00000000-0000-4000-8000-0000000000f1', %L, %L, 'photo', %L, 'x.jpg', 'image/jpeg', 10) $$,
          current_setting('t.home_b'), current_setting('t.app_b'), current_setting('t.home_b') || '/00000000-0000-4000-8000-0000000000f1/x.jpg'),
   'P0001', 'cross_home_reference', 'cannot attach into a foreign home (denied by the same-home trigger before RLS)'
 );
 select throws_ok(
-  format($$ update public.attachments set appliance_id = %L, issue_id = null
+  format($$ update public.attachments set appliance_id = %L
             where file_name = 'mofo.webp' $$, current_setting('t.app_b')),
   'P0001', 'cross_home_reference', 're-parenting to a foreign appliance rejected'
 );
 select lives_ok(
-  format($$ update public.attachments set appliance_id = %L, issue_id = null
+  format($$ update public.attachments set appliance_id = %L
             where file_name = 'mofo.webp' $$, current_setting('t.app_a')),
   're-parenting within the same home works'
 );

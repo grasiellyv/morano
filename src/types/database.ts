@@ -138,15 +138,13 @@ export type Database = {
       };
       attachments: {
         Row: {
-          appliance_id: string | null;
+          appliance_id: string;
           created_at: string;
           file_name: string;
           file_path: string;
           home_id: string;
           id: string;
-          issue_id: string | null;
           kind: Database["public"]["Enums"]["attachment_kind"];
-          maintenance_id: string | null;
           mime_type: string;
           size_bytes: number;
           updated_at: string;
@@ -154,30 +152,26 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          appliance_id?: string | null;
+          appliance_id: string;
           created_at?: string;
           file_name: string;
           file_path: string;
           home_id: string;
           id?: string;
-          issue_id?: string | null;
           kind: Database["public"]["Enums"]["attachment_kind"];
-          maintenance_id?: string | null;
           mime_type: string;
           size_bytes: number;
           updated_at?: string;
           uploaded_by?: string | null;
         };
         Update: {
-          appliance_id?: string | null;
+          appliance_id?: string;
           created_at?: string;
           file_name?: string;
           file_path?: string;
           home_id?: string;
           id?: string;
-          issue_id?: string | null;
           kind?: Database["public"]["Enums"]["attachment_kind"];
-          maintenance_id?: string | null;
           mime_type?: string;
           size_bytes?: number;
           updated_at?: string;
@@ -196,20 +190,6 @@ export type Database = {
             columns: ["home_id"];
             isOneToOne: false;
             referencedRelation: "homes";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "attachments_issue_id_fkey";
-            columns: ["issue_id"];
-            isOneToOne: false;
-            referencedRelation: "home_issues";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "attachments_maintenance_id_fkey";
-            columns: ["maintenance_id"];
-            isOneToOne: false;
-            referencedRelation: "maintenance_records";
             referencedColumns: ["id"];
           },
           {
@@ -366,84 +346,6 @@ export type Database = {
             columns: ["home_id"];
             isOneToOne: false;
             referencedRelation: "homes";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      home_issues: {
-        Row: {
-          appliance_id: string | null;
-          created_at: string;
-          created_by: string | null;
-          description: string | null;
-          home_id: string;
-          id: string;
-          notify_landlord: boolean;
-          reported_at: string;
-          resolved_at: string | null;
-          room_id: string | null;
-          status: Database["public"]["Enums"]["issue_status"];
-          title: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          appliance_id?: string | null;
-          created_at?: string;
-          created_by?: string | null;
-          description?: string | null;
-          home_id: string;
-          id?: string;
-          notify_landlord?: boolean;
-          reported_at?: string;
-          resolved_at?: string | null;
-          room_id?: string | null;
-          status?: Database["public"]["Enums"]["issue_status"];
-          title: string;
-          updated_at?: string;
-        };
-        Update: {
-          appliance_id?: string | null;
-          created_at?: string;
-          created_by?: string | null;
-          description?: string | null;
-          home_id?: string;
-          id?: string;
-          notify_landlord?: boolean;
-          reported_at?: string;
-          resolved_at?: string | null;
-          room_id?: string | null;
-          status?: Database["public"]["Enums"]["issue_status"];
-          title?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "home_issues_appliance_id_fkey";
-            columns: ["appliance_id"];
-            isOneToOne: false;
-            referencedRelation: "appliances";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "home_issues_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "home_issues_home_id_fkey";
-            columns: ["home_id"];
-            isOneToOne: false;
-            referencedRelation: "homes";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "home_issues_room_id_fkey";
-            columns: ["room_id"];
-            isOneToOne: false;
-            referencedRelation: "rooms";
             referencedColumns: ["id"];
           },
         ];
@@ -648,65 +550,6 @@ export type Database = {
           },
         ];
       };
-      issue_events: {
-        Row: {
-          created_at: string;
-          created_by: string | null;
-          event_type: Database["public"]["Enums"]["issue_event_type"];
-          from_status: Database["public"]["Enums"]["issue_status"] | null;
-          home_id: string;
-          id: string;
-          issue_id: string;
-          note: string | null;
-          to_status: Database["public"]["Enums"]["issue_status"] | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          created_by?: string | null;
-          event_type: Database["public"]["Enums"]["issue_event_type"];
-          from_status?: Database["public"]["Enums"]["issue_status"] | null;
-          home_id: string;
-          id?: string;
-          issue_id: string;
-          note?: string | null;
-          to_status?: Database["public"]["Enums"]["issue_status"] | null;
-        };
-        Update: {
-          created_at?: string;
-          created_by?: string | null;
-          event_type?: Database["public"]["Enums"]["issue_event_type"];
-          from_status?: Database["public"]["Enums"]["issue_status"] | null;
-          home_id?: string;
-          id?: string;
-          issue_id?: string;
-          note?: string | null;
-          to_status?: Database["public"]["Enums"]["issue_status"] | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "issue_events_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "issue_events_home_id_fkey";
-            columns: ["home_id"];
-            isOneToOne: false;
-            referencedRelation: "homes";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "issue_events_issue_id_fkey";
-            columns: ["issue_id"];
-            isOneToOne: false;
-            referencedRelation: "home_issues";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       maintenance_events: {
         Row: {
           actor_id: string | null;
@@ -831,100 +674,6 @@ export type Database = {
           },
           {
             foreignKeyName: "maintenance_items_room_id_fkey";
-            columns: ["room_id"];
-            isOneToOne: false;
-            referencedRelation: "rooms";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      maintenance_records: {
-        Row: {
-          appliance_id: string | null;
-          completed_at: string | null;
-          cost_cents: number | null;
-          created_at: string;
-          created_by: string | null;
-          description: string | null;
-          home_id: string;
-          id: string;
-          issue_id: string | null;
-          notes: string | null;
-          provider_name: string | null;
-          room_id: string | null;
-          scheduled_for: string | null;
-          status: Database["public"]["Enums"]["maintenance_status"];
-          title: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          appliance_id?: string | null;
-          completed_at?: string | null;
-          cost_cents?: number | null;
-          created_at?: string;
-          created_by?: string | null;
-          description?: string | null;
-          home_id: string;
-          id?: string;
-          issue_id?: string | null;
-          notes?: string | null;
-          provider_name?: string | null;
-          room_id?: string | null;
-          scheduled_for?: string | null;
-          status?: Database["public"]["Enums"]["maintenance_status"];
-          title: string;
-          updated_at?: string;
-        };
-        Update: {
-          appliance_id?: string | null;
-          completed_at?: string | null;
-          cost_cents?: number | null;
-          created_at?: string;
-          created_by?: string | null;
-          description?: string | null;
-          home_id?: string;
-          id?: string;
-          issue_id?: string | null;
-          notes?: string | null;
-          provider_name?: string | null;
-          room_id?: string | null;
-          scheduled_for?: string | null;
-          status?: Database["public"]["Enums"]["maintenance_status"];
-          title?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "maintenance_records_appliance_id_fkey";
-            columns: ["appliance_id"];
-            isOneToOne: false;
-            referencedRelation: "appliances";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "maintenance_records_created_by_fkey";
-            columns: ["created_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "maintenance_records_home_id_fkey";
-            columns: ["home_id"];
-            isOneToOne: false;
-            referencedRelation: "homes";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "maintenance_records_issue_id_fkey";
-            columns: ["issue_id"];
-            isOneToOne: false;
-            referencedRelation: "home_issues";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "maintenance_records_room_id_fkey";
             columns: ["room_id"];
             isOneToOne: false;
             referencedRelation: "rooms";
@@ -2382,13 +2131,10 @@ export type Database = {
       household_type: "sozinho" | "casal" | "familia" | "compartilhada" | "outro";
       interval_unit: "day" | "week" | "month";
       invite_status: "pending" | "accepted" | "revoked" | "expired";
-      issue_event_type: "created" | "status_changed" | "note" | "maintenance_linked";
-      issue_status: "open" | "in_progress" | "resolved";
       maintenance_event_type:
         "created" | "assigned" | "unassigned" | "status_changed" | "note_added";
       maintenance_item_status: "pendente" | "em_andamento" | "concluido" | "cancelado";
       maintenance_priority: "baixa" | "media" | "alta";
-      maintenance_status: "scheduled" | "completed" | "cancelled";
       maintenance_type:
         "hidraulica" | "eletrica" | "climatizacao" | "estrutura" | "eletrodomesticos" | "outros";
       notification_type:
@@ -2559,12 +2305,9 @@ export const Constants = {
       household_type: ["sozinho", "casal", "familia", "compartilhada", "outro"],
       interval_unit: ["day", "week", "month"],
       invite_status: ["pending", "accepted", "revoked", "expired"],
-      issue_event_type: ["created", "status_changed", "note", "maintenance_linked"],
-      issue_status: ["open", "in_progress", "resolved"],
       maintenance_event_type: ["created", "assigned", "unassigned", "status_changed", "note_added"],
       maintenance_item_status: ["pendente", "em_andamento", "concluido", "cancelado"],
       maintenance_priority: ["baixa", "media", "alta"],
-      maintenance_status: ["scheduled", "completed", "cancelled"],
       maintenance_type: [
         "hidraulica",
         "eletrica",
