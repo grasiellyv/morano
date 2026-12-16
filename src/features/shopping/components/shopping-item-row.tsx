@@ -39,7 +39,11 @@ export function ShoppingItemRow({ item, categories }: Props) {
   useEffect(() => {
     if (!menuOpen) return;
     function handlePointer(e: PointerEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      const target = e.target as Element;
+      // O diálogo de confirmação ("Excluir item") é renderizado fora do menu (portal). Tocar nele
+      // não pode fechar o menu: o menu leva o diálogo junto e o clique de confirmar se perde.
+      if (target.closest?.('[role="alertdialog"]')) return;
+      if (menuRef.current && !menuRef.current.contains(target)) setMenuOpen(false);
     }
     function handleKey(e: KeyboardEvent) {
       if (e.key === "Escape") setMenuOpen(false);
@@ -153,6 +157,7 @@ export function ShoppingItemRow({ item, categories }: Props) {
 
   return (
     <div
+      data-testid="shopping-item-row"
       style={{
         display: "flex", alignItems: "center", gap: 12,
         borderRadius: 14, border: "1px solid var(--border)", background: "var(--card)",
