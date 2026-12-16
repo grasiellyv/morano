@@ -136,6 +136,7 @@ export default async function Page({
     (o) => o.scheduled_for === selectedDate && (o.status === "pending" || o.status === "completed"),
   );
   const overdue = filterAbsenceOccurrences(overdueOcc, absenceRange);
+  const skipped = activeWeek.filter((o) => o.scheduled_for === selectedDate && o.status === "skipped");
 
   const isAbsent =
     absence !== null &&
@@ -151,6 +152,7 @@ export default async function Page({
       view={view}
       today={dayOcc}
       overdue={overdue}
+      skipped={skipped}
       week={activeWeek}
       weekDates={weekDates}
       currentDate={currentDate}
@@ -174,6 +176,7 @@ export default async function Page({
       homeMembers={homeMembers.map((m) => ({ id: m.user_id, name: m.full_name }))}
       canManageTasks={perms.bypass || perms.can_manage_tasks}
       hasTasks={hasTasks}
+      homeName={home.name}
     />
   );
 }

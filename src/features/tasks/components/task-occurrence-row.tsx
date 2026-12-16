@@ -8,6 +8,7 @@ import type { OccurrenceWithTask } from "@/features/tasks/queries";
 import type { RotationInfo } from "@/features/tasks/queries-rotations";
 import { FREQUENCY_SHORT, formatTime, formatShortDate, firstName } from "@/features/tasks/rotina-format";
 import { checklistProgress } from "@/features/tasks/components/checklist-list";
+import { AVATAR_PALETTE, getInitial } from "@/features/members/avatar-palette";
 import { TaskSheet } from "@/features/tasks/components/task-sheet";
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -64,6 +65,10 @@ export function TaskOccurrenceRow({
     occurrence.assigned_to && homeMembers
       ? (homeMembers.find((m) => m.id === occurrence.assigned_to) ?? null)
       : null;
+
+  // Mesma cor por morador em todas as linhas (posição na lista da casa).
+  const memberIndex = homeMembers?.findIndex((m) => m.id === occurrence.assigned_to) ?? -1;
+  const avatar = AVATAR_PALETTE[Math.max(memberIndex, 0) % AVATAR_PALETTE.length]!;
 
   const describedBy = useId();
 
@@ -151,9 +156,13 @@ export function TaskOccurrenceRow({
               color: isCompleted ? "var(--muted-foreground)" : "var(--foreground)",
               textDecoration: isCompleted ? "line-through" : "none",
               textDecorationThickness: 1.5,
-              whiteSpace: "nowrap",
+              // Até 2 linhas: em 320px um título comum ("Trocar a roupa de cama") não cabe em 1.
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
               overflow: "hidden",
-              textOverflow: "ellipsis",
+              overflowWrap: "anywhere",
+              minWidth: 0,
             }}
           >
             {title}
@@ -196,6 +205,15 @@ export function TaskOccurrenceRow({
           ) : null}
         </span>
       </span>
+      {assignedMember ? (
+        <span
+          aria-hidden="true"
+          className="flex shrink-0 items-center justify-center rounded-full"
+          style={{ width: 28, height: 28, fontSize: 11, fontWeight: 700, background: avatar.bg, color: avatar.color }}
+        >
+          {getInitial(assignedMember.name)}
+        </span>
+      ) : null}
       {/* Progresso das subtarefas (abre a folha, onde se marcam os itens) */}
       {checklist.length > 0 ? (
         <span
@@ -216,13 +234,7 @@ export function TaskOccurrenceRow({
   );
 
   return (
-    <div
-      style={{
-        borderRadius: 14,
-        border: "1px solid var(--border)",
-        background: "var(--card)",
-      }}
-    >
+    <div className="prow" data-done={isCompleted ? "1" : "0"} data-selected={selected ? "1" : "0"}>
       <div style={{ minHeight: 58, display: "flex", alignItems: "center", gap: 4, padding: "0 4px 0 2px" }}>
         {/* Concluir / desfazer — área de toque 44, bolinha visual 24. Em modo de seleção vira caixa
             de seleção (não conclui): o toque único (sem seleção) continua concluindo como antes. */}

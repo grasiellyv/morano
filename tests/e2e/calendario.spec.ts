@@ -76,7 +76,10 @@ test("1. calendário carrega com o mês atual", async ({ page }) => {
   await completeOnboarding(page);
 
   await page.goto("/rotina/calendario");
-  await expect(page.getByRole("heading", { name: "Calendário" })).toBeVisible({ timeout: 10_000 });
+  // A visão de mês é a aba "Mês" das visões da Rotina.
+  await expect(
+    page.getByRole("navigation", { name: "Visões da rotina" }).getByRole("link", { name: "Mês" }),
+  ).toHaveAttribute("aria-current", "page", { timeout: 10_000 });
 
   // O label do mês atual deve estar visível na view de mês (desktop) ou semana (mobile)
   await expect(page.getByText(currentMonthLabel())).toBeVisible({ timeout: 5_000 });
@@ -94,9 +97,8 @@ test("2. navegar para o próximo mês atualiza o label", async ({ page }) => {
   await page.goto("/rotina/calendario");
   await expect(page.getByText(currentMonthLabel())).toBeVisible({ timeout: 10_000 });
 
-  // Clica no link "›" (próximo mês) — só visível em md+ (month view)
-  // A página usa <Link href="?year=...&month=..."> com texto ›
-  await page.getByRole("link", { name: "›" }).first().click();
+  // Link com ícone de seta e nome acessível "Próximo mês"
+  await page.getByRole("link", { name: "Próximo mês" }).click();
 
   await expect(page.getByText(nextMonthLabel())).toBeVisible({ timeout: 10_000 });
 });
@@ -113,8 +115,7 @@ test("3. navegar para o mês anterior atualiza o label", async ({ page }) => {
   await page.goto("/rotina/calendario");
   await expect(page.getByText(currentMonthLabel())).toBeVisible({ timeout: 10_000 });
 
-  // Clica no link "‹" (mês anterior)
-  await page.getByRole("link", { name: "‹" }).first().click();
+  await page.getByRole("link", { name: "Mês anterior" }).click();
 
   await expect(page.getByText(prevMonthLabel())).toBeVisible({ timeout: 10_000 });
 });

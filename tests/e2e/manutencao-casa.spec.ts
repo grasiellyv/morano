@@ -70,7 +70,7 @@ test("manutenção roda na primeira visita e não se repete na segunda", async (
   expect(first).not.toBeNull();
 
   await page.goto("/inicio");
-  await expect(page.getByText("Resumo da casa")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Avisos" })).toBeVisible({ timeout: 15_000 });
   await page.goto("/rotina");
   await expect(page.getByRole("heading", { name: "Rotina" }).first()).toBeVisible({ timeout: 15_000 });
   expect(await ranAt(email)).toBe(first);

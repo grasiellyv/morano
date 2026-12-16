@@ -11,13 +11,15 @@ import { AssistantTour } from "./assistant-tour";
  * O texto é levantado para cá porque os exemplos escrevem no mesmo campo que o
  * `QuickCommand` usa para enviar.
  */
-export function AssistantEntry() {
+export function AssistantEntry({ variant = "bar" }: { variant?: "bar" | "card" }) {
   const [text, setText] = useState("");
 
   return (
     <>
-      <CommandCategories onPickExample={setText} />
-      <QuickCommand value={text} onValueChange={setText} />
+      <div>
+        <QuickCommand variant={variant} value={text} onValueChange={setText} />
+        <CommandCategories onPickExample={setText} />
+      </div>
       <AssistantTour />
     </>
   );

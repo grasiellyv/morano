@@ -1,8 +1,9 @@
 "use client";
 
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, Eye, ListChecks, Pause, Plus, X } from "lucide-react";
 import { useState, useRef, useEffect, useCallback, useMemo, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
 import { addDaysStr } from "@/lib/dates";
 import type { OccurrenceWithTask } from "@/features/tasks/queries";
@@ -22,6 +23,10 @@ import { EventForm } from "@/features/events/components/event-form";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import type { LinkedEventItem } from "@/features/events/event-items";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { PeriodBand } from "@/features/tasks/components/period-band";
+import { DayStrip } from "@/features/tasks/components/day-strip";
+import { BacklogCard } from "@/features/tasks/components/backlog-card";
+import { SkippedSection } from "@/features/tasks/components/skipped-section";
 import {
   RotinaHeader,
   RotinaTabs,
@@ -30,7 +35,6 @@ import {
   FilterIcon,
 } from "@/features/tasks/components/rotina-chrome";
 import {
-  PERIOD_LABEL,
   PERIOD_ORDER,
   WEEKDAY_INITIAL,
   WEEKDAY_SHORT,
@@ -100,9 +104,17 @@ type Props = {
   canManageTasks: boolean;
   /** A casa tem alguma tarefa ativa/pausada? false = casa vazia (estado de tela cheia). */
   hasTasks: boolean;
+  /** Nome da casa, acima do título. */
+  homeName: string;
+  /** Puladas do dia aberto (não entram no total). */
+  skipped?: OccurrenceWithTask[];
 };
 
+const NO_OCCURRENCES: OccurrenceWithTask[] = [];
 const NO_FILTERS: RotinaFilters = { member: null, room: null, essential: false };
+
+const SHUT_KEY = "rotina:periodos-recolhidos";
+const BAND_TIME: Record<DayPeriod, string | undefined> = { manha: "08:00", tarde: "14:00", noite: "19:00", livre: undefined };
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
@@ -133,6 +145,8 @@ export function TaskList({
   homeMembers = [],
   canManageTasks,
   hasTasks,
+  homeName,
+  skipped: skippedProp = NO_OCCURRENCES,
 }: Props) {
   // Concluir/desfazer é otimista: o que a pessoa fez aparece na hora, sem esperar o servidor nem
   // reler a página. Os overrides valem até chegarem dados novos do servidor (outra ação que
@@ -141,20 +155,30 @@ export function TaskList({
     today: OccurrenceWithTask[];
     overdue: OccurrenceWithTask[];
     week: OccurrenceWithTask[];
+    skipped: OccurrenceWithTask[];
     map: StatusOverrides;
-  }>({ today: todayProp, overdue: overdueProp, week: weekProp, map: {} });
+  }>({ today: todayProp, overdue: overdueProp, week: weekProp, skipped: skippedProp, map: {} });
   // Seleção múltipla (visão Dia): mesmo padrão — zera quando dados novos chegam do servidor
   // (outro dia/semana aberto, ou revalidação), já que os ids selecionados não valem mais.
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   let overrides = optimistic.map;
-  if (optimistic.today !== todayProp || optimistic.overdue !== overdueProp || optimistic.week !== weekProp) {
+  if (optimistic.today !== todayProp || optimistic.overdue !== overdueProp || optimistic.week !== weekProp || optimistic.skipped !== skippedProp) {
     overrides = {};
-    setOptimistic({ today: todayProp, overdue: overdueProp, week: weekProp, map: overrides });
+    setOptimistic({ today: todayProp, overdue: overdueProp, week: weekProp, skipped: skippedProp, map: overrides });
     if (selectMode) setSelectMode(false);
     if (selectedIds.size > 0) setSelectedIds(new Set());
   }
-  const today = useMemo(() => applyStatusOverrides(todayProp, overrides), [todayProp, overrides]);
+  // Pendentes, concluídas e puladas vêm juntas: pular ou retomar muda de seção na hora.
+  const ofDay = useMemo(() => [...todayProp, ...skippedProp], [todayProp, skippedProp]);
+  const today = useMemo(
+    () => applyStatusOverrides(ofDay, overrides).filter((o) => o.status !== "skipped"),
+    [ofDay, overrides],
+  );
+  const skippedToday = useMemo(
+    () => ofDay.filter((o) => (overrides[o.id] ?? o.status) === "skipped"),
+    [ofDay, overrides],
+  );
   const week = useMemo(() => applyStatusOverrides(weekProp, overrides), [weekProp, overrides]);
   // Atrasada que foi concluída ou pulada sai da seção de atrasadas.
   const overdue = useMemo(
@@ -170,6 +194,7 @@ export function TaskList({
     });
   }, []);
 
+  const router = useRouter();
   const [bulkPending, startBulkTransition] = useTransition();
   const toggleSelected = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -183,32 +208,38 @@ export function TaskList({
     setSelectMode(false);
     setSelectedIds(new Set());
   }, []);
-  const handleBulkComplete = useCallback(() => {
-    if (selectedIds.size === 0 || bulkPending) return;
-    const ids = Array.from(selectedIds);
-    startBulkTransition(async () => {
-      const fd = new FormData();
-      fd.set("occurrence_ids", JSON.stringify(ids));
-      fd.set("no_refresh", "1");
-      try {
-        const res = await completeOccurrencesBulk(initialFormState, fd);
-        const completedIds = (res.meta?.completed ?? "").split(",").filter(Boolean);
-        const skippedIds = (res.meta?.skipped ?? "").split(",").filter(Boolean);
-        for (const id of completedIds) setStatusOverride(id, "completed");
-        if (completedIds.length === 0) {
-          toast.error(res.message ?? "Não foi possível concluir. Tente novamente.");
+  const handleBulkComplete = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0 || bulkPending) return;
+      const revert = (list: string[]) => list.forEach((id) => setStatusOverride(id, null));
+      ids.forEach((id) => setStatusOverride(id, "completed"));
+      startBulkTransition(async () => {
+        const fd = new FormData();
+        fd.set("occurrence_ids", JSON.stringify(ids));
+        try {
+          const res = await completeOccurrencesBulk(initialFormState, fd);
+          const completed = (res.meta?.completed ?? "").split(",").filter(Boolean);
+          const failed = ids.filter((id) => !completed.includes(id));
+          revert(failed);
+          if (completed.length === 0) {
+            toast.error(res.message ?? "Não foi possível concluir. Tente novamente.");
+            return;
+          }
+          if (failed.length > 0) {
+            toast.warning(`${completed.length} concluída(s). ${failed.length} não puderam ser concluídas.`);
+          }
+        } catch {
+          revert(ids);
+          toast.error("Não foi possível concluir. Verifique a conexão e tente novamente.");
+          // O servidor pode ter gravado antes da falha: relê para mostrar o estado real.
+          router.refresh();
           return;
         }
-        if (skippedIds.length > 0) {
-          toast.warning(`${completedIds.length} concluída(s). ${skippedIds.length} não puderam ser concluídas.`);
-        }
-      } catch {
-        toast.error("Não foi possível concluir. Verifique a conexão e tente novamente.");
-        return;
-      }
-      exitSelectMode();
-    });
-  }, [selectedIds, bulkPending, exitSelectMode, setStatusOverride]);
+        exitSelectMode();
+      });
+    },
+    [bulkPending, exitSelectMode, router, setStatusOverride],
+  );
 
   const [creating, setCreating] = useState<"tarefa" | "evento" | null>(initialCreate);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
@@ -216,6 +247,37 @@ export function TaskList({
   const [filters, setFilters] = useState<RotinaFilters>(initialFilters);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [showManageRotations, setShowManageRotations] = useState(false);
+  // Horário sugerido por "nova tarefa" de um período.
+  const [createTime, setCreateTime] = useState<string | undefined>(undefined);
+  // Leva o formulário à vista só ao abrir (ou ao trocar o horário sugerido), não a cada render.
+  const createFormRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (creating === "tarefa") createFormRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [creating, createTime]);
+  // Períodos recolhidos: valem para a aba. Lido só depois de montar (o servidor não conhece).
+  const [shut, setShut] = useState<DayPeriod[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SHUT_KEY) ?? "[]");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- só na montagem: o valor salvo só existe no navegador
+      if (Array.isArray(saved) && saved.length > 0) setShut(saved as DayPeriod[]);
+    } catch {
+      // sem armazenamento (modo privado): tudo aberto
+    }
+  }, []);
+  const changeShut = useCallback((next: DayPeriod[]) => {
+    setShut(next);
+    try {
+      sessionStorage.setItem(SHUT_KEY, JSON.stringify(next));
+    } catch {
+      // idem
+    }
+  }, []);
+  const openCreateAt = useCallback((time: string | undefined) => {
+    setCreateTime(time);
+    setCreating("tarefa");
+    setFiltersOpen(false);
+  }, []);
   const [celebrate, setCelebrate] = useState(false);
   const [justDone, setJustDone] = useState<{ id: string; title: string } | null>(null);
   const clearJustDone = useCallback(() => setJustDone(null), []);
@@ -284,7 +346,8 @@ export function TaskList({
     (filters.member ? 1 : 0) + (filters.room ? 1 : 0) + (filters.essential ? 1 : 0);
 
   const displayToday = applyFilters(today);
-  const displayOverdue = applyFilters(overdue);
+  const displayOverdue = selectedDate === currentDate ? applyFilters(overdue) : [];
+  const displaySkipped = applyFilters(skippedToday);
   const displayWeek = applyFilters(week);
   const summary = useMemo(
     () => summarizeWeek(displayWeek, weekDates, currentDate),
@@ -295,13 +358,11 @@ export function TaskList({
 
   // ── Navegação ─────────────────────────────────────────────────────────────
   const isToday = selectedDate === currentDate;
-  const sel = parseISO(selectedDate);
   const tabHrefs = {
     dia: buildHref({ view: "dia", date: view === "dia" ? currentDate : selectedDate }),
     semana: buildHref({ view: "semana", date: selectedDate }),
     calendario: "/rotina/calendario",
   };
-  const dayLabel = view === "dia" && !isToday ? `${WEEKDAY_SHORT[sel.getDay()]}, ${sel.getDate()}` : "Hoje";
 
   // ── Helpers de render ─────────────────────────────────────────────────────
   function renderOccurrence(o: OccurrenceWithTask) {
@@ -360,8 +421,21 @@ export function TaskList({
   const chrome = (
     <>
       <RotinaHeader
+        homeName={homeName}
         actions={
           <>
+            <IconButton label="Modo ausência" href="/perfil">
+              <Pause size={17} aria-hidden />
+            </IconButton>
+            {view === "dia" ? (
+              <IconButton
+                label="Selecionar várias"
+                pressed={selectMode}
+                onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
+              >
+                <ListChecks size={17} aria-hidden />
+              </IconButton>
+            ) : null}
             <IconButton
               label={activeFilterCount > 0 ? `Filtros (${activeFilterCount} ativos)` : "Filtrar"}
               onClick={() => setFiltersOpen((v) => !v)}
@@ -387,7 +461,7 @@ export function TaskList({
               {createMenuOpen ? (
                 <CreateMenu
                   onClose={() => setCreateMenuOpen(false)}
-                  onPick={(k) => { setCreating(k); setCreateMenuOpen(false); setFiltersOpen(false); }}
+                  onPick={(k) => { setCreateTime(undefined); setCreating(k); setCreateMenuOpen(false); setFiltersOpen(false); }}
                   canCreateEvent={!!createEventAction}
                 />
               ) : null}
@@ -396,16 +470,21 @@ export function TaskList({
         }
       />
 
-      <RotinaTabs active={view} hrefs={tabHrefs} dayLabel={dayLabel} />
+      <RotinaTabs active={view} hrefs={tabHrefs} />
 
       {creating === "tarefa" ? (
-        <section className="mb-6 rounded-2xl border border-border bg-card p-5" aria-label="Nova tarefa">
+        <section
+          ref={createFormRef}
+          className="mb-6 rounded-2xl border border-border bg-card p-5"
+          aria-label="Nova tarefa"
+        >
           <h2 className="mb-4" style={{ fontSize: 15, fontWeight: 600 }}>Nova tarefa</h2>
           <TaskForm
+            key={createTime ?? "sem-horario"}
             mode="create"
             rooms={rooms}
             formAction={createTaskAction}
-            initialValues={{ start_date: selectedDate }}
+            initialValues={{ start_date: selectedDate, due_time: createTime }}
             onSuccess={() => setCreating(null)}
             rotations={rotations}
             homeMembers={homeMembers}
@@ -637,6 +716,14 @@ export function TaskList({
   }
   for (const list of groups.values()) list.sort((a, b) => a.key.localeCompare(b.key));
 
+  // Manhã, tarde e noite sempre; "A qualquer hora" só quando tem item.
+  const bands = PERIOD_ORDER.filter((p) => p !== "livre" || groups.has(p));
+  const focused = bands.filter((p) => !shut.includes(p)).length === 1;
+
+  // Só o que está à vista pode ser concluído: um filtro aplicado depois não leva junto o escondido.
+  const selectable = [...pendingToday, ...displayOverdue].map((o) => o.id);
+  const chosen = selectable.filter((id) => selectedIds.has(id));
+
   const taskCount = displayToday.length;
   const doneCount = doneToday.length;
   const pct = taskCount > 0 ? Math.round((doneCount / taskCount) * 100) : 0;
@@ -645,33 +732,23 @@ export function TaskList({
     <>
       {chrome}
 
+      <DayStrip
+        weekDates={weekDates}
+        selectedDate={selectedDate}
+        currentDate={currentDate}
+        hrefForDay={(d) => buildHref({ view: "dia", date: d })}
+        prevHref={buildHref({ view: "dia", date: addDaysStr(selectedDate, -7) })}
+        nextHref={buildHref({ view: "dia", date: addDaysStr(selectedDate, 7) })}
+      />
+
       {/* Dia aberto */}
-      <div className="flex items-center gap-1">
+      <div className="mt-4 flex items-center gap-1">
         <h2 style={{ fontSize: 15, fontWeight: 600, flex: 1, minWidth: 0 }}>
           {formatDayHeading(selectedDate)}
         </h2>
         <span style={{ fontSize: 12, color: "var(--muted-foreground)", marginRight: 6 }}>
           {taskCount === 0 ? "Nada planejado" : `${doneCount} de ${taskCount} feitas`}
         </span>
-        {pendingToday.length + displayOverdue.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
-            aria-pressed={selectMode}
-            className="shrink-0 rounded-lg px-2.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              height: 32,
-              fontSize: 12.5,
-              marginRight: 4,
-              background: selectMode ? "var(--nav-active)" : "var(--secondary)",
-              color: selectMode ? "var(--nav-active-ink)" : "var(--foreground)",
-            }}
-          >
-            {selectMode ? "Cancelar" : "Selecionar"}
-          </button>
-        ) : null}
-        <StepLink href={buildHref({ view: "dia", date: addDaysStr(selectedDate, -1) })} label="Dia anterior" dir="prev" />
-        <StepLink href={buildHref({ view: "dia", date: addDaysStr(selectedDate, 1) })} label="Próximo dia" dir="next" />
       </div>
       {taskCount > 0 ? (
         <div
@@ -688,18 +765,9 @@ export function TaskList({
 
       <div className="mt-5 space-y-5">
         {/* Pendências de dias anteriores: recolhidas, visíveis pela contagem, sem pressão */}
-        {displayOverdue.length > 0 ? (
-          <CollapsibleSection
-            storageKey="rotina:dia:atras"
-            defaultOpen={false}
-            icon={<PeriodIcon kind="atras" />}
-            title="Ficaram para trás"
-            meta={String(displayOverdue.length)}
-            tone="warn"
-          >
-            <ul className="space-y-2 pt-1">{displayOverdue.map(renderOccurrence)}</ul>
-          </CollapsibleSection>
-        ) : null}
+        <BacklogCard items={displayOverdue} onStatusChange={setStatusOverride} forceOpen={selectMode}>
+          {displayOverdue.map(renderOccurrence)}
+        </BacklogCard>
 
         {taskCount === 0 && dayEvents.length === 0 ? (
           activeFilterCount > 0 ? (
@@ -729,15 +797,39 @@ export function TaskList({
         ) : pendingToday.length === 0 && dayEvents.length === 0 ? (
           <EmptyState compact title="Tudo feito por hoje." description="O que foi concluído está logo abaixo." />
         ) : (
-          PERIOD_ORDER.filter((p) => groups.has(p)).map((p) => (
-            <section key={p} aria-labelledby={`sec-${p}`}>
-              <PeriodHeading id={`sec-${p}`} icon={p} label={PERIOD_LABEL[p]} />
-              <ul className="space-y-2">
-                {groups.get(p)!.map((it) => (it.kind === "task" ? renderOccurrence(it.o) : renderEvent(it.e)))}
-              </ul>
-            </section>
-          ))
+          <div className="space-y-3">
+            {focused && !selectMode ? (
+              <button type="button" className="focuschip" onClick={() => changeShut([])}>
+                <Eye size={13} aria-hidden /> mostrando 1 período · ver todos
+              </button>
+            ) : null}
+            {bands.map((p) => {
+              const items = groups.get(p) ?? [];
+              return (
+                <PeriodBand
+                  key={p}
+                  period={p}
+                  pending={items.length}
+                  // Em seleção os períodos ficam abertos: só o que está à vista pode ser selecionado.
+                  collapsed={shut.includes(p) && !selectMode}
+                  onToggle={() => {
+                    if (!selectMode) changeShut(shut.includes(p) ? shut.filter((x) => x !== p) : [...shut, p]);
+                  }}
+                  onFocus={items.length > 1 && !selectMode ? () => changeShut(bands.filter((x) => x !== p)) : undefined}
+                  onAdd={() => openCreateAt(BAND_TIME[p])}
+                >
+                  {items.map((it) => (it.kind === "task" ? renderOccurrence(it.o) : renderEvent(it.e)))}
+                </PeriodBand>
+              );
+            })}
+          </div>
         )}
+
+        <SkippedSection
+          title={isToday ? "Puladas hoje" : "Puladas"}
+          items={displaySkipped}
+          onStatusChange={setStatusOverride}
+        />
 
         {doneToday.length > 0 ? (
           <CollapsibleSection
@@ -751,33 +843,19 @@ export function TaskList({
           </CollapsibleSection>
         ) : null}
 
-        <CollapsibleSection
-          storageKey="rotina:dia:semana"
-          defaultOpen={false}
-          icon={<WeekIcon />}
-          title="Visão da semana"
-          meta={`${summary.done} de ${summary.planned} feitas`}
-        >
-          <div className="pt-1">
-            <WeekOverview
-              summary={summary}
-              currentDate={currentDate}
-              selectedDate={selectedDate}
-              hrefForDay={(d) => buildHref({ view: "dia", date: d })}
-              weekHref={buildHref({ view: "semana", date: selectedDate })}
-              bare
-            />
-          </div>
-        </CollapsibleSection>
       </div>
 
       {footer}
       {dialogs}
       <BulkCompleteBar
         show={selectMode}
-        count={selectedIds.size}
+        count={chosen.length}
+        allSelected={selectable.length > 0 && chosen.length === selectable.length}
+        onToggleAll={() =>
+          setSelectedIds(new Set(chosen.length === selectable.length ? [] : selectable))
+        }
         pending={bulkPending}
-        onComplete={handleBulkComplete}
+        onComplete={() => handleBulkComplete(chosen)}
         onCancel={exitSelectMode}
       />
     </>
@@ -798,7 +876,7 @@ const baseIconProps = {
   "aria-hidden": true,
 };
 
-function PeriodIcon({ kind, small = false }: { kind: DayPeriod | "atras"; small?: boolean }) {
+function PeriodIcon({ kind, small = false }: { kind: DayPeriod; small?: boolean }) {
   const iconProps = small ? { ...baseIconProps, width: 12, height: 12 } : baseIconProps;
   switch (kind) {
     case "manha":
@@ -819,13 +897,6 @@ function PeriodIcon({ kind, small = false }: { kind: DayPeriod | "atras"; small?
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
         </svg>
       );
-    case "atras":
-      return (
-        <svg {...iconProps}>
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5M12 7v5l3 2" />
-        </svg>
-      );
     default:
       return (
         <svg {...iconProps}>
@@ -834,24 +905,6 @@ function PeriodIcon({ kind, small = false }: { kind: DayPeriod | "atras"; small?
         </svg>
       );
   }
-}
-
-function PeriodHeading({ id, icon, label, count }: { id: string; icon: DayPeriod | "atras"; label: string; count?: number }) {
-  return (
-    <h3
-      id={id}
-      className="mb-2 flex items-center gap-2"
-      style={{ fontSize: 14, fontWeight: 600, color: icon === "atras" ? "var(--warn-ink)" : "var(--foreground)" }}
-    >
-      <span style={{ color: icon === "atras" ? "var(--warn-ink)" : "var(--muted-foreground)", display: "flex" }}>
-        <PeriodIcon kind={icon} />
-      </span>
-      {label}
-      {count != null ? (
-        <span style={{ fontWeight: 500, color: "var(--muted-foreground)", fontSize: 12.5 }}>{count}</span>
-      ) : null}
-    </h3>
-  );
 }
 
 function StepLink({ href, label, dir }: { href: string; label: string; dir: "prev" | "next" }) {
@@ -879,16 +932,11 @@ function WeekOverview({
   currentDate,
   selectedDate,
   hrefForDay,
-  weekHref,
-  bare = false,
 }: {
   summary: WeekSummary;
   currentDate: string;
   selectedDate: string | null;
   hrefForDay: (date: string) => string;
-  weekHref?: string;
-  /** Dentro de uma seção recolhível: sem cartão nem título próprios. */
-  bare?: boolean;
 }) {
   const parts = [
     `${summary.planned} ${summary.planned === 1 ? "tarefa planejada" : "tarefas planejadas"}`,
@@ -899,16 +947,13 @@ function WeekOverview({
 
   return (
     <section
-      aria-label={bare ? "Progresso da semana" : undefined}
-      aria-labelledby={bare ? undefined : "visao-semana"}
+      aria-labelledby="visao-semana"
       className="rounded-2xl border border-border"
-      style={{ background: "var(--card)", padding: bare ? "4px 16px 14px" : "16px 16px 14px" }}
+      style={{ background: "var(--card)", padding: "16px 16px 14px" }}
     >
-      {bare ? null : (
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="visao-semana" style={{ fontSize: 15, fontWeight: 600 }}>Visão da semana</h2>
-        </div>
-      )}
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="visao-semana" style={{ fontSize: 15, fontWeight: 600 }}>Visão da semana</h2>
+      </div>
 
       <ol className="mt-3 grid grid-cols-7 gap-1.5" aria-label="Progresso por dia">
         {summary.days.map((day) => {
@@ -973,11 +1018,6 @@ function WeekOverview({
       <p style={{ fontSize: 12, color: "var(--muted-foreground)", marginTop: 10, lineHeight: 1.5 }}>
         {parts.join(" · ")}
       </p>
-      {weekHref ? (
-        <Link href={weekHref} className="mt-2 inline-block font-medium underline underline-offset-4" style={{ fontSize: 12.5 }}>
-          Ver semana por categoria
-        </Link>
-      ) : null}
     </section>
   );
 }
@@ -994,15 +1034,6 @@ function CheckDot() {
         <path d="M5 12.5l4.5 4.5L19 7.5" />
       </svg>
     </span>
-  );
-}
-
-function WeekIcon() {
-  return (
-    <svg {...baseIconProps}>
-      <rect x="4" y="5" width="16" height="15" rx="3" />
-      <path d="M4 10h16M9 3v4M15 3v4" />
-    </svg>
   );
 }
 
@@ -1132,52 +1163,34 @@ function WeekTaskRowItem({
 function BulkCompleteBar({
   show,
   count,
+  allSelected,
+  onToggleAll,
   pending,
   onComplete,
   onCancel,
 }: {
   show: boolean;
   count: number;
+  allSelected: boolean;
+  onToggleAll: () => void;
   pending: boolean;
   onComplete: () => void;
   onCancel: () => void;
 }) {
   if (!show) return null;
   return (
-    <div
-      role="toolbar"
-      aria-label="Seleção múltipla"
-      className="fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl"
-      style={{
-        bottom: 96,
-        width: "min(360px, calc(100vw - 40px))",
-        padding: "10px 10px 10px 16px",
-        background: "var(--nav-active)",
-        color: "var(--nav-active-ink)",
-        boxShadow: "0 10px 30px rgba(40,20,10,0.25)",
-        fontSize: 13.5,
-      }}
-    >
-      <span className="min-w-0 flex-1">
+    <div role="toolbar" aria-label="Seleção múltipla" className="batchbar">
+      <button type="button" className="batch-all" onClick={onToggleAll} disabled={pending}>
+        {allSelected ? "Limpar" : "Todas"}
+      </button>
+      <span className="batch-count">
         {count === 0 ? "Toque para selecionar" : `${count} ${count === 1 ? "selecionada" : "selecionadas"}`}
       </span>
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={pending}
-        className="shrink-0 rounded-lg px-3 focus-visible:outline-2"
-        style={{ height: 32, fontWeight: 500, color: "var(--nav-active-ink)", opacity: 0.85 }}
-      >
-        Cancelar
-      </button>
-      <button
-        type="button"
-        onClick={onComplete}
-        disabled={pending || count === 0}
-        className="shrink-0 rounded-lg px-3 focus-visible:outline-2"
-        style={{ height: 32, fontWeight: 600, color: "#F2C48D", opacity: count === 0 ? 0.5 : 1 }}
-      >
+      <button type="button" className="batch-go" onClick={onComplete} disabled={pending || count === 0}>
         {pending ? "Concluindo…" : `Concluir ${count}`}
+      </button>
+      <button type="button" className="batch-x" onClick={onCancel} disabled={pending} aria-label="Cancelar seleção">
+        <X size={16} aria-hidden />
       </button>
     </div>
   );

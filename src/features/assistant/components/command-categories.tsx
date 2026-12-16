@@ -1,6 +1,7 @@
 "use client";
 
-import { ShoppingBag, BellRing, ChefHat, Home as HomeIcon, type LucideIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { ShoppingBag, BellRing, ChefHat, ChevronDown, Home as HomeIcon, type LucideIcon } from "lucide-react";
 
 type Category = { key: string; label: string; Icon: LucideIcon; examples: string[] };
 
@@ -41,10 +42,28 @@ const CATEGORIES: Category[] = [
  * (`onPickExample`) — quem envia é a pessoa, no botão de enviar.
  */
 export function CommandCategories({ onPickExample }: { onPickExample: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  function pick(example: string) {
+    onPickExample(example);
+    setOpen(false);
+  }
+
   return (
-    <section aria-label="Exemplos para o assistente" data-tour="categories" className="mb-2">
-      <p className="text-muted-foreground mb-1.5 px-1 text-[12.5px] font-medium">Exemplos para o assistente</p>
-      <div className="grid grid-cols-2 gap-2">
+    <section aria-label="Exemplos para o assistente">
+      <button
+        type="button"
+        data-tour="categories"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+        className="text-muted-foreground focus-visible:ring-ring mx-auto flex min-h-11 items-center gap-1 rounded-full px-4 text-[12.5px] font-semibold outline-none focus-visible:ring-2"
+      >
+        {open ? "ocultar exemplos" : "ver exemplos"}
+        <ChevronDown aria-hidden size={15} strokeWidth={1.75} className={open ? "rotate-180" : undefined} />
+      </button>
+      <div id={panelId} hidden={!open} className="mt-1 grid grid-cols-2 gap-2">
         {CATEGORIES.map((cat) => (
           <div key={cat.key} className="bg-card border-border rounded-[14px] border p-2.5">
             <div className="text-foreground mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold">
@@ -56,7 +75,7 @@ export function CommandCategories({ onPickExample }: { onPickExample: (text: str
                 <button
                   key={example}
                   type="button"
-                  onClick={() => onPickExample(example)}
+                  onClick={() => pick(example)}
                   className="bg-secondary text-foreground hover:bg-muted focus-visible:ring-ring rounded-[8px] px-2 py-1.5 text-left text-[12px] leading-snug outline-none focus-visible:ring-2"
                 >
                   {example}

@@ -5,24 +5,12 @@ import Link from "next/link";
  * (Hoje / Semana em /rotina e Calendário em /rotina/calendario).
  */
 
-export function RotinaHeader({ actions }: { actions?: React.ReactNode }) {
+export function RotinaHeader({ homeName, actions }: { homeName: string; actions?: React.ReactNode }) {
   return (
-    <header className="flex items-start justify-between gap-3 pb-4">
+    <header className="rotina-head flex items-end justify-between gap-3 pb-3">
       <div className="min-w-0">
-        <h1
-          style={{
-            fontSize: 24,
-            fontWeight: 400,
-            letterSpacing: "-0.4px",
-            color: "var(--foreground)",
-            lineHeight: 1.2,
-          }}
-        >
-          Rotina
-        </h1>
-        <p style={{ fontSize: 13, color: "var(--muted-foreground)", marginTop: 4 }}>
-          Tudo o que precisa acontecer na casa.
-        </p>
+        <p className="eyebrow truncate" style={{ marginBottom: 5 }}>{homeName}</p>
+        <h1 className="h1">Rotina</h1>
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>
@@ -31,61 +19,20 @@ export function RotinaHeader({ actions }: { actions?: React.ReactNode }) {
 
 export type RotinaTab = "dia" | "semana" | "calendario";
 
-export function RotinaTabs({
-  active,
-  hrefs,
-  dayLabel = "Hoje",
-}: {
-  active: RotinaTab;
-  hrefs: Record<RotinaTab, string>;
-  /** "Hoje" quando o dia aberto é hoje; senão o rótulo curto do dia. */
-  dayLabel?: string;
-}) {
-  const tabs: Array<{ key: RotinaTab; label: string }> = [
-    { key: "dia", label: dayLabel },
-    { key: "semana", label: "Semana" },
-    { key: "calendario", label: "Calendário" },
-  ];
+const TABS: Array<{ key: RotinaTab; label: string }> = [
+  { key: "dia", label: "Dia" },
+  { key: "semana", label: "Semana" },
+  { key: "calendario", label: "Mês" },
+];
 
+export function RotinaTabs({ active, hrefs }: { active: RotinaTab; hrefs: Record<RotinaTab, string> }) {
   return (
-    <nav
-      aria-label="Visões da rotina"
-      style={{
-        height: 42,
-        borderRadius: 12,
-        background: "var(--secondary)",
-        display: "flex",
-        padding: 3,
-        gap: 3,
-        marginBottom: 20,
-      }}
-    >
-      {tabs.map((t) => {
-        const isActive = t.key === active;
-        return (
-          <Link
-            key={t.key}
-            href={hrefs[t.key]}
-            aria-current={isActive ? "page" : undefined}
-            className="focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              flex: 1,
-              borderRadius: 9,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 13.5,
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? "var(--foreground)" : "var(--muted-foreground)",
-              background: isActive ? "var(--card)" : "transparent",
-              boxShadow: isActive ? "var(--shadow)" : "none",
-              textDecoration: "none",
-            }}
-          >
-            {t.label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Visões da rotina" className="seg seg-links">
+      {TABS.map((t) => (
+        <Link key={t.key} href={hrefs[t.key]} aria-current={t.key === active ? "page" : undefined}>
+          {t.label}
+        </Link>
+      ))}
     </nav>
   );
 }

@@ -38,14 +38,15 @@ function getRecognitionCtor(): RecognitionCtor | null {
 type Feedback = { tone: "ok" | "error"; message: string } | null;
 
 /**
- * `value`/`onValueChange`: tornam o campo controlável de fora (ex.: a tela de exemplos por
- * categoria preenche o texto sem enviar). Sem eles, o componente guarda seu próprio estado —
- * uso inalterado em quem já o renderiza como `<QuickCommand />`.
+ * `variant="card"` é o cartão do Início, com a pergunta.
+ * `value`/`onValueChange` tornam o campo controlável de fora (ex.: a tela de exemplos por
+ * categoria preenche o texto sem enviar). Sem eles, o componente guarda o próprio estado.
  */
 export function QuickCommand({
+  variant = "bar",
   value,
   onValueChange,
-}: { value?: string; onValueChange?: (next: string) => void } = {}) {
+}: { variant?: "bar" | "card"; value?: string; onValueChange?: (next: string) => void } = {}) {
   const router = useRouter();
   const [internalText, setInternalText] = useState("");
   const text = value ?? internalText;
@@ -146,7 +147,12 @@ export function QuickCommand({
   }
 
   return (
-    <section aria-label="Comando rápido" data-tour="quick-command" className="mb-3">
+    <section
+      aria-label="Comando rápido"
+      data-tour="quick-command"
+      className={variant === "card" ? "ai-ask" : "mb-3"}
+    >
+      {variant === "card" ? <p className="ai-ask-q">O que está faltando em casa hoje?</p> : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -186,6 +192,14 @@ export function QuickCommand({
           <SendHorizontal size={16} strokeWidth={1.75} />
         </button>
       </form>
+
+      {variant === "card" ? (
+        <div className="ai-ask-chips">
+          <button type="button" className="ai-ask-chip" onClick={() => setText("café acabou")}>
+            café acabou
+          </button>
+        </div>
+      ) : null}
 
       <div aria-live="polite" className="empty:hidden">
         {loading && <p className="text-muted-foreground px-1 pt-2 text-[13px]">Entendendo…</p>}
