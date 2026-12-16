@@ -6,8 +6,8 @@ import { ShoppingBag, BellRing, ChefHat, ChevronDown, Home as HomeIcon, type Luc
 type Category = { key: string; label: string; Icon: LucideIcon; examples: string[] };
 
 /**
- * "Lembrar" e "Cozinhar" ainda não têm ação própria (Onda 3: reminders/recipes). Clicar num
- * exemplo delas hoje preenche o campo e, ao enviar, cai em "não entendi" — o mesmo
+ * "Cozinhar" ainda não tem ação própria no assistente. Clicar num
+ * exemplo dela hoje preenche o campo e, ao enviar, cai em "não entendi" — o mesmo
  * comportamento que o assistente já tem para qualquer frase fora do escopo atual.
  */
 const CATEGORIES: Category[] = [

@@ -7,6 +7,7 @@ describe("hrefForType", () => {
     expect(hrefForType("shopping_item_purchased")).toBe("/compras");
     expect(hrefForType("maintenance_registered")).toBe("/manutencao");
     expect(hrefForType("task_due_today")).toBe("/rotina");
+    expect(hrefForType("reminder_due")).toBe("/lembretes");
   });
 });
 

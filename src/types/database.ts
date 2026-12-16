@@ -1295,6 +1295,71 @@ export type Database = {
           },
         ];
       };
+      reminders: {
+        Row: {
+          created_at: string;
+          due_at: string;
+          home_id: string;
+          id: string;
+          kind: string;
+          lead_minutes: number;
+          notified_at: string | null;
+          repeat_rule: string;
+          task_id: string | null;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          due_at: string;
+          home_id: string;
+          id?: string;
+          kind: string;
+          lead_minutes?: number;
+          notified_at?: string | null;
+          repeat_rule?: string;
+          task_id?: string | null;
+          title: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          due_at?: string;
+          home_id?: string;
+          id?: string;
+          kind?: string;
+          lead_minutes?: number;
+          notified_at?: string | null;
+          repeat_rule?: string;
+          task_id?: string | null;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminders_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminders_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminders_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       rooms: {
         Row: {
           created_at: string;
@@ -2150,6 +2215,8 @@ export type Database = {
         Returns: Database["public"]["Enums"]["subscription_plan"];
       };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      dispatch_due_reminders: { Args: { p_user?: string }; Returns: number };
+      dispatch_my_due_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       ensure_same_home: {
         Args: { p_home_id: string; p_id: string; p_table: unknown };
         Returns: undefined;
@@ -2312,7 +2379,8 @@ export type Database = {
         | "shopping_item_added"
         | "shopping_item_purchased"
         | "maintenance_registered"
-        | "task_due_today";
+        | "task_due_today"
+        | "reminder_due";
       occurrence_status: "pending" | "completed" | "skipped" | "missed";
       ownership_type: "proprio" | "alugado" | "outro";
       property_type: "apartamento" | "casa" | "sobrado" | "studio_kitnet" | "outro";
@@ -2492,6 +2560,7 @@ export const Constants = {
         "shopping_item_purchased",
         "maintenance_registered",
         "task_due_today",
+        "reminder_due",
       ],
       occurrence_status: ["pending", "completed", "skipped", "missed"],
       ownership_type: ["proprio", "alugado", "outro"],

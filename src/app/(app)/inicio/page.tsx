@@ -26,6 +26,7 @@ import { getShoppingItems } from "@/features/shopping/queries";
 import { getReorderSuggestions } from "@/features/shopping/queries-lists";
 import { getMaintenanceItems } from "@/features/manutencao/queries";
 import { backfillDueTodayNotifications, getNotifications, getUnreadCount } from "@/features/notifications/queries";
+import { dispatchMyDueReminders } from "@/features/reminders/cron";
 import { hrefForType } from "@/features/notifications/display";
 import { buildAttention, homeNoticeNotifications } from "@/features/home/attention";
 import { HomeHero } from "@/features/home/home-hero";
@@ -71,7 +72,10 @@ export default async function Page() {
   // só refletiria tarefas recém-atrasadas depois que alguém visitasse
   // /notificacoes (único outro call site do backfill) — regressão de UX vs.
   // o sininho antigo, calculado no cliente, que sempre refletia atrasos.
-  await backfillDueTodayNotifications(supabase, home.id, today);
+  await Promise.all([
+    backfillDueTodayNotifications(supabase, home.id, today),
+    dispatchMyDueReminders(supabase),
+  ]);
 
   const [todayOcc, overdueOcc, shopping, maintenance, reorderSuggestions, homeMembers, profileResult, unreadCount, perms, rotations, absentIds, notifications, userHomes] =
     await Promise.all([

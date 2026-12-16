@@ -55,6 +55,7 @@ export async function setNotificationPreferences(
     shopping_item_purchased: textField(fd, "shopping_item_purchased") === "true",
     maintenance_registered: textField(fd, "maintenance_registered") === "true",
     task_due_today: textField(fd, "task_due_today") === "true",
+    reminder_due: textField(fd, "reminder_due") === "true",
   });
 
   if (!parsed.success) {

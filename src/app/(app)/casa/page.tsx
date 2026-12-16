@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  BellRing,
   ChartNoAxesColumn,
   ChefHat,
   ChevronRight,
@@ -64,6 +65,7 @@ export const ORGANIZATION: Array<{ href: string; title: string; hint: string; Ic
   { href: "/casa/historico", title: "Histórico", hint: "Atividades da casa", Icon: ChartNoAxesColumn },
   { href: "/receitas", title: "Receitas", hint: "Caderno da casa", Icon: ChefHat },
   { href: "/casa/despensa", title: "Estoque", hint: "O que a casa tem", Icon: Refrigerator },
+  { href: "/lembretes", title: "Lembretes", hint: "Para não esquecer", Icon: BellRing },
   { href: "/manutencao", title: "Manutenção", hint: "Reparos e cuidados", Icon: Wrench },
 ];
 

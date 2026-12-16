@@ -1,5 +1,9 @@
 import type { ActionOutcome, ActionType, ResolvedAction } from "./schemas";
 
+/** "2026-12-17T09:00" → "17/12 às 09:00". */
+const whenPt = (when?: string) =>
+  when ? ` (${when.slice(8, 10)}/${when.slice(5, 7)} às ${when.slice(11)})` : "";
+
 const upperFirst = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
 /** Fragmento por ação, no estilo "Beterraba marcado como comprado". Determinístico, sem LLM. */
@@ -16,6 +20,8 @@ export function actionPhrase(a: ResolvedAction): string {
       return `${label} adicionado à lista de compras`;
     case "CREATE_MAINTENANCE":
       return `${label} registrado em manutenção`;
+    case "CREATE_REMINDER":
+      return `${label} nos lembretes${whenPt(a.when)}`;
     case "ASK_ABOUT_HOME":
       // Nunca usado na prática: buildMessage usa outcome.answer diretamente para esta ação.
       return label;
@@ -30,10 +36,11 @@ export function confirmPhrase(a: ResolvedAction): string {
     COMPLETE_MAINTENANCE: "Resolver manutenção",
     CREATE_SHOPPING_ITEM: "Adicionar às compras",
     CREATE_MAINTENANCE: "Registrar em manutenção",
+    CREATE_REMINDER: "Criar lembrete",
     // Nunca chamada: ASK_ABOUT_HOME sempre vai para `plan.auto`, nunca para confirmação.
     ASK_ABOUT_HOME: "Responder",
   };
-  return `${verb[a.type]}: ${upperFirst(a.label)}`;
+  return `${verb[a.type]}: ${upperFirst(a.label)}${whenPt(a.when)}`;
 }
 
 /** Junta frases: "A, B e C". */
