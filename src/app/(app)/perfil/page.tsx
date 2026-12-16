@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, KeyRound, Plane, Sliders } from "lucide-react";
+import { Bell, KeyRound, MessageSquareHeart, Plane, Sliders } from "lucide-react";
+import { FeedbackForm } from "@/features/feedback/components/feedback-form";
 import { requireUser } from "@/lib/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAbsence } from "@/features/absence/queries";
@@ -157,6 +158,19 @@ export default async function Page() {
           <div className="border-t pt-4" style={{ borderColor: "var(--border)" }}>
             <ExportDataButton />
           </div>
+        </div>
+      </section>
+
+      {/* Colabore */}
+      <section aria-labelledby="colabore" className="mb-6">
+        <SectionTitle
+          id="colabore"
+          icon={<MessageSquareHeart size={16} aria-hidden />}
+          title="Colabore"
+          hint="Conte o que melhorar no Morano."
+        />
+        <div style={card}>
+          <FeedbackForm />
         </div>
       </section>
 

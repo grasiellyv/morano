@@ -305,6 +305,52 @@ export type Database = {
           },
         ];
       };
+      feedback_submissions: {
+        Row: {
+          created_at: string;
+          home_id: string | null;
+          id: string;
+          message: string;
+          status: string;
+          ticket_number: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          home_id?: string | null;
+          id?: string;
+          message: string;
+          status?: string;
+          ticket_number?: never;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          home_id?: string | null;
+          id?: string;
+          message?: string;
+          status?: string;
+          ticket_number?: never;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feedback_submissions_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "feedback_submissions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       home_invites: {
         Row: {
           created_at: string;

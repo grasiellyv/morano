@@ -17,6 +17,7 @@ let taskRows: Record<string, unknown>[] = [];
 let petRows: Record<string, unknown>[] = [];
 let eventTaskRows: Record<string, unknown>[] = [];
 let petCareItemRows: Record<string, unknown>[] = [];
+const extraRows: Record<string, Record<string, unknown>[]> = {};
 
 function fakeSupabase() {
   return {
@@ -25,6 +26,7 @@ function fakeSupabase() {
       const self = () => b;
       b.select = self;
       b.eq = self;
+      b.or = self;
       b.order = self;
       b.range = async () => {
         const data =
@@ -38,7 +40,7 @@ function fakeSupabase() {
                   ? eventTaskRows
                   : table === "pet_care_items"
                     ? petCareItemRows
-                    : [];
+                    : (extraRows[table] ?? []);
         return { data, error: null };
       };
       b.maybeSingle = async () => {
@@ -146,6 +148,20 @@ describe("exportAccountData", () => {
     expect(data.pets).toEqual(petRows);
     expect(data.event_tasks).toEqual(eventTaskRows);
     expect(data.pet_care_items).toEqual(petCareItemRows);
+  });
+
+  it("inclui receitas, estoque, lembretes e mensagens do Colabore", async () => {
+    extraRows.recipes = [{ id: "r1", title: "Bolo" }];
+    extraRows.pantry_items = [{ id: "d1", name: "Arroz" }];
+    extraRows.reminders = [{ id: "l1", title: "Pagar" }];
+    extraRows.feedback_submissions = [{ id: "f1", message: "oi" }];
+
+    const data = JSON.parse(await exportAccountData());
+
+    expect(data.recipes).toEqual(extraRows.recipes);
+    expect(data.pantry_items).toEqual(extraRows.pantry_items);
+    expect(data.reminders).toEqual(extraRows.reminders);
+    expect(data.feedback_submissions).toEqual(extraRows.feedback_submissions);
   });
 
   it("sem casa configurada, exporta só o perfil (sem tentar ler dados de nenhuma casa)", async () => {
