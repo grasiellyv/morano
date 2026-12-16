@@ -29,6 +29,8 @@ begin
     '{"provider": "email", "providers": ["email"]}'::jsonb, p_meta, now(), now(),
     '', '', '', ''
   );
+  -- Cadastro nasce free. Os testes partem de um tester (pro) e rebaixam quando querem testar limites.
+  update public.subscriptions set plan = 'pro', provider = 'beta_grant' where user_id = v_id;
   return v_id;
 end;
 $$;

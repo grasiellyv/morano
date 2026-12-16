@@ -130,6 +130,9 @@ export async function createTask(_: FormState, fd: FormData): Promise<FormState>
     .maybeSingle();
 
   if (taskError || !task) {
+    if (taskError?.message === "plan_limit_tasks") {
+      return { status: "error", message: PLAN_LIMIT_ERRORS.plan_limit_tasks };
+    }
     return { status: "error", message: "Erro ao criar tarefa. Tente novamente." };
   }
 

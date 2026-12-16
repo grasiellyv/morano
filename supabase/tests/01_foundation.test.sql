@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(68);
 
 -- -----------------------------------------------------------------------------
 -- Setup (postgres)
@@ -20,6 +20,16 @@ begin
   perform set_config('t.c', tests.create_user('c@morano.test')::text, true);
   perform set_config('t.e', tests.create_user('e@morano.test', '{}'::jsonb)::text, true);
 end $$;
+
+-- Cadastro "cru", sem o helper (que promove a pro): é o que acontece com quem se cadastra no app.
+insert into auth.users (instance_id, id, aud, role, email)
+values ('00000000-0000-0000-0000-000000000000', '99999999-9999-4999-8999-999999999999', 'authenticated', 'authenticated', 'cru@morano.test');
+select is(
+  (select format('%s/%s/%s/%s', plan, status, provider, coalesce(current_period_end::text, 'null'))
+   from public.subscriptions where user_id = '99999999-9999-4999-8999-999999999999'),
+  'free/active/none/null',
+  'signup starts on the free plan'
+);
 
 -- -----------------------------------------------------------------------------
 -- RLS

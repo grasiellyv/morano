@@ -10,7 +10,7 @@ function from(table: string) {
   const builder: Record<string, unknown> = {
     then: (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve),
   };
-  for (const method of ["select", "eq", "in", "order", "limit", "update", "maybeSingle"]) {
+  for (const method of ["select", "eq", "in", "order", "limit", "update", "insert", "maybeSingle"]) {
     builder[method] = (...args: unknown[]) => {
       calls.push({ table, method, args });
       return builder;
@@ -36,7 +36,8 @@ import { getUserHomes } from "./queries";
 import { createHome, switchCurrentHome } from "./actions";
 import { getHomeInvites } from "@/features/members/queries";
 import { getOccurrenceDetail, getTaskWithRoutine } from "@/features/tasks/queries";
-import { updateTask } from "@/features/tasks/actions";
+import { createTask, updateTask } from "@/features/tasks/actions";
+import { PLAN_LIMIT_ERRORS } from "@/constants/plans";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -161,5 +162,20 @@ describe("createHome", () => {
     const state = await createHome({ status: "idle" }, form({ name: "   " }));
     expect(state.status).toBe("error");
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("createTask no plano grátis", () => {
+  it("ao bater o limite de tarefas, explica o limite em vez do erro genérico", async () => {
+    results = {
+      profiles: [{ data: { current_home_id: A }, error: null }],
+      homes: [{ data: { timezone: "America/Sao_Paulo" }, error: null }],
+      tasks: [{ data: null, error: { code: "P0001", message: "plan_limit_tasks" } }],
+    };
+    const state = await createTask(
+      { status: "idle" },
+      form({ title: "Regar", priority: "media", is_essential: "false", frequency_type: "daily", start_date: "2026-12-16" }),
+    );
+    expect(state).toEqual({ status: "error", message: PLAN_LIMIT_ERRORS.plan_limit_tasks });
   });
 });
