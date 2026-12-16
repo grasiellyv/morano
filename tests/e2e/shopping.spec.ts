@@ -1,9 +1,13 @@
 /**
- * Validação funcional — Compras (Shopping V2)
+ * Validação funcional — Compras (segmentos Listas e Mercado, gaveta "Novo item")
  * 8 cenários cobrindo o fluxo principal da lista de compras.
+ *
+ * Em /compras: a aba Listas traz as listas inteligentes; a aba Mercado traz os itens
+ * (pendentes e comprados). Itens novos entram pela gaveta do botão "+" (Adicionar item),
+ * que continua aberta depois de cada item.
  */
-import { expect, test, type Page } from "@playwright/test";
-import { ensureConfirmedUser, createTestAdminClient } from "./helpers/admin";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { ensureConfirmedUser } from "./helpers/admin";
 
 const PASSWORD = "Morano123";
 
@@ -44,230 +48,194 @@ async function completeOnboarding(page: Page) {
   await expect(page).toHaveURL(/\/inicio$/, { timeout: 20_000 });
 }
 
-/** Adiciona item na lista principal via UI e aguarda aparecer em Pendentes. */
+/** Abre a aba Mercado, onde ficam os itens pendentes e comprados. */
+async function showMercado(page: Page) {
+  const mercado = page.getByRole("button", { name: "Mercado" });
+  if ((await mercado.getAttribute("aria-pressed")) !== "true") await mercado.click();
+  return page.getByTestId("compras-mercado");
+}
+
+/** Adiciona um item pela gaveta, fecha a gaveta e confere que ele apareceu no Mercado. */
 async function addItem(page: Page, name: string) {
-  await page.getByLabel("Nome do item").fill(name);
-  await page.getByRole("button", { name: "Adicionar" }).click();
-  await expect(
-    page.locator("section").filter({ hasText: "Pendentes" }).getByText(name),
-  ).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.getByLabel("Nome do produto", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Adicionar à lista" }).click();
+  // A gaveta fica aberta e limpa, pronta para o próximo item.
+  await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue("", { timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  const mercado = await showMercado(page);
+  await expect(mercado.getByText(name, { exact: true })).toBeVisible({ timeout: 10_000 });
+  return mercado;
+}
+
+/** A linha do item dentro do Mercado. */
+function rowOf(mercado: Locator, name: string) {
+  return mercado.getByTestId("shopping-item-row").filter({ hasText: name });
+}
+
+async function newUser(page: Page, prefix: string) {
+  const email = uniqueEmail(prefix);
+  await ensureConfirmedUser(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await completeOnboarding(page);
 }
 
 // ---------------------------------------------------------------------------
 // 1. Adicionar item simples
 // ---------------------------------------------------------------------------
-test("1. adicionar item simples aparece em Pendentes", async ({ page }) => {
-  const email = uniqueEmail("cmp-1-add");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+test("1. adicionar item simples aparece como pendente no Mercado", async ({ page }) => {
+  await newUser(page, "cmp-1-add");
 
   await page.goto("/compras");
   const name = `Item ${Date.now()}`;
-  await addItem(page, name);
+  const mercado = await addItem(page, name);
 
-  await expect(
-    page.locator("section").filter({ hasText: "Pendentes" }).getByText(name),
-  ).toBeVisible();
+  await expect(mercado.getByText("1 pendente")).toBeVisible();
+  await expect(rowOf(mercado, name).getByRole("button", { name: "Marcar como comprado" })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
 // 2. Autocomplete do catálogo preenche o campo
 // ---------------------------------------------------------------------------
 test("2. autocomplete preenche o campo ao selecionar sugestão", async ({ page }) => {
-  const email = uniqueEmail("cmp-2-autocomplete");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+  await newUser(page, "cmp-2-autocomplete");
 
   await page.goto("/compras");
-  const input = page.getByLabel("Nome do item");
+  await page.getByRole("button", { name: "Adicionar item" }).click();
+  const input = page.getByLabel("Nome do produto", { exact: true });
   await input.fill("arr");
 
-  // O dropdown de sugestões é uma <ul> com class "absolute" posicionada sob o input
-  const suggestionList = page.locator("ul.absolute");
-  await expect(suggestionList).toBeVisible({ timeout: 5_000 });
+  const options = page.getByRole("listbox").getByRole("option");
+  await expect(options.first()).toBeVisible({ timeout: 5_000 });
+  const suggested = (await options.first().innerText()).trim();
+  await options.first().click();
 
-  // Clica na primeira sugestão
-  await suggestionList.locator("button").first().click();
-
-  // O campo deve estar preenchido (sugestão selecionada)
+  // O campo fica com o nome da sugestão escolhida.
+  await expect(input).not.toHaveValue("arr");
   const val = await input.inputValue();
   expect(val.length).toBeGreaterThan(0);
+  expect(suggested).toContain(val);
 });
 
 // ---------------------------------------------------------------------------
 // 3. Marcar item como comprado
 // ---------------------------------------------------------------------------
 test("3. marcar item como comprado move para Comprados", async ({ page }) => {
-  const email = uniqueEmail("cmp-3-toggle");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+  await newUser(page, "cmp-3-toggle");
 
   await page.goto("/compras");
   const name = `Comprar ${Date.now()}`;
-  await addItem(page, name);
+  const mercado = await addItem(page, name);
 
-  // Clica no checkbox para marcar como comprado
-  const row = page.locator(".bg-card").filter({ hasText: name }).first();
-  await row.getByRole("button", { name: "Marcar como comprado" }).click();
+  await rowOf(mercado, name).getByRole("button", { name: "Marcar como comprado" }).click();
 
-  // Item deve aparecer em Comprados
-  await expect(
-    page.locator("section").filter({ hasText: "Comprados" }).getByText(name),
-  ).toBeVisible({ timeout: 10_000 });
+  await expect(mercado.getByRole("heading", { name: /Comprados \(1\)/ })).toBeVisible({ timeout: 10_000 });
+  await expect(rowOf(mercado, name).getByRole("button", { name: "Desmarcar como comprado" })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
-// 4. Desmarcar item comprado volta para Pendentes
+// 4. Desmarcar item comprado volta para pendente
 // ---------------------------------------------------------------------------
-test("4. desmarcar item comprado volta para Pendentes", async ({ page }) => {
-  const email = uniqueEmail("cmp-4-uncheck");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+test("4. desmarcar item comprado volta para pendente", async ({ page }) => {
+  await newUser(page, "cmp-4-uncheck");
 
   await page.goto("/compras");
   const name = `Desmarcar ${Date.now()}`;
-  await addItem(page, name);
+  const mercado = await addItem(page, name);
 
-  const row = page.locator(".bg-card").filter({ hasText: name }).first();
-  await row.getByRole("button", { name: "Marcar como comprado" }).click();
-  await expect(
-    page.locator("section").filter({ hasText: "Comprados" }).getByText(name),
-  ).toBeVisible({ timeout: 10_000 });
+  await rowOf(mercado, name).getByRole("button", { name: "Marcar como comprado" }).click();
+  await expect(mercado.getByRole("heading", { name: /Comprados \(1\)/ })).toBeVisible({ timeout: 10_000 });
 
-  // Desmarca
-  const purchasedRow = page.locator(".bg-card").filter({ hasText: name }).first();
-  await purchasedRow.getByRole("button", { name: "Desmarcar como comprado" }).click();
+  await rowOf(mercado, name).getByRole("button", { name: "Desmarcar como comprado" }).click();
 
-  // Item volta para Pendentes
-  await expect(
-    page.locator("section").filter({ hasText: "Pendentes" }).getByText(name),
-  ).toBeVisible({ timeout: 10_000 });
+  await expect(mercado.getByRole("heading", { name: /Comprados/ })).toHaveCount(0, { timeout: 10_000 });
+  await expect(mercado.getByText("1 pendente")).toBeVisible();
+  await expect(rowOf(mercado, name).getByRole("button", { name: "Marcar como comprado" })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
 // 5. Editar nome do item
 // ---------------------------------------------------------------------------
 test("5. editar item atualiza o nome na lista", async ({ page }) => {
-  const email = uniqueEmail("cmp-5-edit");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+  await newUser(page, "cmp-5-edit");
 
   await page.goto("/compras");
   const name = `Editar ${Date.now()}`;
   const newName = `Editado ${Date.now()}`;
-  await addItem(page, name);
+  const mercado = await addItem(page, name);
 
-  // Abre menu "Mais opções" e clica em Editar
-  const row = page.locator(".bg-card").filter({ hasText: name }).first();
-  await row.getByRole("button", { name: "Mais opções" }).click();
+  await rowOf(mercado, name).getByRole("button", { name: "Mais opções" }).click();
   await page.getByRole("menuitem", { name: "Editar" }).click();
 
-  // Edita o nome
-  const nameInput = page.locator("input[name='name']").first();
+  // A linha vira formulário de edição (o nome passa a ser valor do campo, não texto).
+  const nameInput = mercado.locator("input[name='name']");
+  await expect(nameInput).toBeVisible();
   await nameInput.clear();
   await nameInput.fill(newName);
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await mercado.getByRole("button", { name: "Salvar" }).click();
 
-  // Novo nome deve aparecer em Pendentes
-  await expect(
-    page.locator("section").filter({ hasText: "Pendentes" }).getByText(newName),
-  ).toBeVisible({ timeout: 10_000 });
-  // Nome antigo não deve estar mais visível
-  await expect(
-    page.locator("section").filter({ hasText: "Pendentes" }).getByText(name, { exact: true }),
-  ).not.toBeVisible({ timeout: 5_000 });
+  await expect(mercado.getByText(newName, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(mercado.getByText(name, { exact: true })).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------
 // 6. Deletar item com confirmação
 // ---------------------------------------------------------------------------
 test("6. excluir item remove da lista", async ({ page }) => {
-  const email = uniqueEmail("cmp-6-delete");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+  await newUser(page, "cmp-6-delete");
 
   await page.goto("/compras");
   const name = `Excluir ${Date.now()}`;
-  await addItem(page, name);
+  const mercado = await addItem(page, name);
 
-  // Abre menu e clica em Excluir
-  const row = page.locator(".bg-card").filter({ hasText: name }).first();
-  await row.getByRole("button", { name: "Mais opções" }).click();
+  await rowOf(mercado, name).getByRole("button", { name: "Mais opções" }).click();
   await page.getByRole("menuitem", { name: "Excluir" }).click();
 
-  // Confirma no dialog
-  await page.getByRole("button", { name: "Excluir" }).last().click();
+  // Confirma no diálogo
+  await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
 
-  // Item não deve mais estar visível
-  await expect(
-    page.locator("section").filter({ hasText: "Pendentes" }).getByText(name),
-  ).not.toBeVisible({ timeout: 10_000 });
+  await expect(mercado.getByText(name, { exact: true })).toHaveCount(0, { timeout: 10_000 });
 });
 
 // ---------------------------------------------------------------------------
 // 7. Criar lista nomeada
 // ---------------------------------------------------------------------------
-test("7. criar lista nomeada aparece em Listas salvas", async ({ page }) => {
-  const email = uniqueEmail("cmp-7-list");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+test("7. criar lista nomeada aparece em Listas inteligentes", async ({ page }) => {
+  await newUser(page, "cmp-7-list");
 
   await page.goto("/compras");
   const listName = `Lista ${Date.now()}`;
 
-  // Clica em "+ Nova lista" e preenche o nome
-  await page.getByRole("button", { name: "+ Nova lista" }).click();
+  await page.getByRole("button", { name: "Nova lista" }).click();
   await page.getByLabel("Nome da nova lista").fill(listName);
-  await page.getByRole("button", { name: "Salvar" }).first().click();
+  await page.getByRole("button", { name: "Criar lista", exact: true }).click();
 
-  // Nova lista deve aparecer na seção Listas salvas
-  await expect(
-    page.locator("section, div").filter({ hasText: "Listas salvas" }).getByText(listName),
-  ).toBeVisible({ timeout: 10_000 });
+  const card = page.locator("details", { hasText: listName }).first();
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByText("0 itens")).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
 // 8. Adicionar item a uma lista nomeada
 // ---------------------------------------------------------------------------
 test("8. adicionar item a lista nomeada aparece na lista", async ({ page }) => {
-  const email = uniqueEmail("cmp-8-listitem");
-  await ensureConfirmedUser(email, PASSWORD);
-  await signIn(page, email, PASSWORD);
-  await completeOnboarding(page);
+  await newUser(page, "cmp-8-listitem");
 
   await page.goto("/compras");
   const listName = `Lista Item ${Date.now()}`;
   const itemName = `Item Lista ${Date.now()}`;
 
-  // Cria a lista
-  await page.getByRole("button", { name: "+ Nova lista" }).click();
+  await page.getByRole("button", { name: "Nova lista" }).click();
   await page.getByLabel("Nome da nova lista").fill(listName);
-  await page.getByRole("button", { name: "Salvar" }).first().click();
-  await expect(
-    page.locator("section, div").filter({ hasText: "Listas salvas" }).getByText(listName),
-  ).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Criar lista", exact: true }).click();
 
-  // Localiza o painel da lista e adiciona item
-  const listPanel = page.locator("div, section").filter({ hasText: listName });
-  const addListItemInput = listPanel.getByLabel("Nome do item").first();
-  await addListItemInput.fill(itemName);
+  const card = page.locator("details", { hasText: listName }).first();
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  if (!(await card.evaluate((el) => (el as HTMLDetailsElement).open))) await card.locator("summary").click();
 
-  // Submete pelo Enter ou pelo botão Adicionar dentro do painel
-  const addButton = listPanel.getByRole("button", { name: "Adicionar" }).first();
-  await addButton.click();
+  await card.getByLabel("Nome do item").fill(itemName);
+  await card.getByRole("button", { name: "Adicionar", exact: true }).click();
 
-  // Item deve aparecer dentro do painel da lista
-  await expect(listPanel.getByText(itemName)).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByText(itemName, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByText("1 item", { exact: true })).toBeVisible();
 });
-
-// ---------------------------------------------------------------------------
-// Helpers: limpeza de usuários de teste não é necessária pois
-// os emails únicos garantem isolamento entre runs.
-// ---------------------------------------------------------------------------

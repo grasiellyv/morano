@@ -1,6 +1,7 @@
 /**
  * Validação funcional — Módulo Manutenção (/manutencao)
- * 7 cenários cobrindo o ciclo de vida de itens de manutenção.
+ * Cenários cobrindo o ciclo de vida de itens de manutenção. O cartão do item é localizado por
+ * data-testid="maintenance-card" (o visual novo não usa mais a classe .bg-card).
  */
 import { expect, test, type Page } from "@playwright/test";
 import { ensureConfirmedUser, createTestAdminClient } from "./helpers/admin";
@@ -123,7 +124,7 @@ test("1. adicionar item aparece em Em aberto com badge Pendente", async ({ page 
   const title = `Vazamento ${Date.now()}`;
   await addItem(page, title);
 
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await expect(card).toBeVisible();
   await expect(card.getByText("Pendente")).toBeVisible();
 });
@@ -141,7 +142,7 @@ test("2. iniciar item muda badge para Em andamento", async ({ page }) => {
   const title = `Pintura ${Date.now()}`;
   await addItem(page, title);
 
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await card.getByRole("button", { name: "Iniciar" }).click();
 
   await expect(card.getByText("Em andamento")).toBeVisible({ timeout: 10_000 });
@@ -163,7 +164,7 @@ test("3. concluir item move para Histórico com badge Concluído", async ({ page
   await addItem(page, title);
 
   // Iniciar → Concluir
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await card.getByRole("button", { name: "Iniciar" }).click();
   await expect(card.getByRole("button", { name: "Concluir" })).toBeVisible({ timeout: 10_000 });
   await card.getByRole("button", { name: "Concluir" }).click();
@@ -176,8 +177,9 @@ test("3. concluir item move para Histórico com badge Concluído", async ({ page
 
   // Item deve estar no Histórico com badge "Concluído"
   const history = page.locator("details").filter({ hasText: "Histórico" });
+  await history.locator("summary").click(); // o Histórico fica recolhido por padrão
   await expect(history.getByText(title)).toBeVisible({ timeout: 10_000 });
-  await expect(history.locator(".bg-card").filter({ hasText: title }).getByText("Concluído")).toBeVisible();
+  await expect(history.getByTestId("maintenance-card").filter({ hasText: title }).getByText("Concluído", { exact: true })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
@@ -193,12 +195,13 @@ test("4. cancelar item move para Histórico com badge Cancelado", async ({ page 
   const title = `Elétrica ${Date.now()}`;
   await addItem(page, title);
 
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await card.getByRole("button", { name: "Cancelar" }).click();
 
   const history = page.locator("details").filter({ hasText: "Histórico" });
+  await history.locator("summary").click(); // o Histórico fica recolhido por padrão
   await expect(history.getByText(title)).toBeVisible({ timeout: 10_000 });
-  await expect(history.locator(".bg-card").filter({ hasText: title }).getByText("Cancelado")).toBeVisible();
+  await expect(history.getByTestId("maintenance-card").filter({ hasText: title }).getByText("Cancelado", { exact: true })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
@@ -215,16 +218,17 @@ test("5. editar item atualiza o título", async ({ page }) => {
   const newTitle = `Infiltração Corrigida ${Date.now()}`;
   await addItem(page, title);
 
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await card.getByRole("button", { name: "Editar" }).click();
 
   // O card vira formulário de edição — usa locator de página pois o valor
   // de input não conta como texto visível para o filter
-  const titleInput = page.locator("input[name='title']").first();
+  const editing = page.getByTestId("maintenance-card").filter({ has: page.locator("input[name='title']") });
+  const titleInput = editing.locator("input[name='title']");
   await expect(titleInput).toBeVisible({ timeout: 5_000 });
   await titleInput.clear();
   await titleInput.fill(newTitle);
-  await page.getByRole("button", { name: "Salvar" }).first().click();
+  await editing.getByRole("button", { name: "Salvar" }).click();
 
   // Novo título visível em "Em aberto"
   await expect(
@@ -249,7 +253,7 @@ test("6. excluir item remove da lista", async ({ page }) => {
   const title = `Telha ${Date.now()}`;
   await addItem(page, title);
 
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await card.getByRole("button", { name: "Excluir" }).click();
 
   // Confirm dialog
@@ -282,7 +286,7 @@ test("7. adicionar item com descrição exibe descrição no card", async ({ pag
   await page.getByRole("button", { name: "Adicionar" }).click();
 
   // Card deve exibir descrição
-  const card = page.locator(".bg-card").filter({ hasText: title });
+  const card = page.getByTestId("maintenance-card").filter({ hasText: title });
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card.getByText(description)).toBeVisible();
 });

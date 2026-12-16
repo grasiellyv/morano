@@ -107,7 +107,10 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
 
   if (showEdit) {
     return (
-      <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--card)", boxShadow: "var(--shadow)", padding: "14px 16px" }}>
+      <div
+        data-testid="maintenance-card"
+        style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--card)", boxShadow: "var(--shadow)", padding: "14px 16px" }}
+      >
         <form action={editDispatch} className="space-y-3">
           <input type="hidden" name="id" value={item.id} />
           <input type="hidden" name="room_id" value={item.room_id ?? ""} />
@@ -164,6 +167,7 @@ export function MaintenanceItemCard({ item, onCompleted }: Props) {
 
   return (
     <div
+      data-testid="maintenance-card"
       style={{
         borderRadius: 16,
         border: "1px solid var(--border)",
