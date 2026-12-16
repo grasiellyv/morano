@@ -15,7 +15,7 @@ describe("ORGANIZATION — grid de organização da casa", () => {
       "/casa/animais",
       "/casa/produtos",
       "/casa/historico",
-      "/receitas", "/manutencao",
+      "/receitas", "/casa/despensa", "/manutencao",
     ]);
   });
 });

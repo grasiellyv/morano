@@ -861,6 +861,45 @@ export type Database = {
           },
         ];
       };
+      pantry_items: {
+        Row: {
+          created_at: string;
+          home_id: string;
+          id: string;
+          low_threshold: number;
+          name: string;
+          quantity: number;
+          unit: Database["public"]["Enums"]["shopping_unit"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          home_id: string;
+          id?: string;
+          low_threshold?: number;
+          name: string;
+          quantity?: number;
+          unit: Database["public"]["Enums"]["shopping_unit"];
+        };
+        Update: {
+          created_at?: string;
+          home_id?: string;
+          id?: string;
+          low_threshold?: number;
+          name?: string;
+          quantity?: number;
+          unit?: Database["public"]["Enums"]["shopping_unit"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pantry_items_home_id_fkey";
+            columns: ["home_id"];
+            isOneToOne: false;
+            referencedRelation: "homes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pet_care_items: {
         Row: {
           created_at: string;
