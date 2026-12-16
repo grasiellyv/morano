@@ -79,7 +79,7 @@ test("1. criar grupo de rodízio aparece na lista", async ({ page }) => {
 
   const dialog = page.getByRole("dialog", { name: "Gerenciar rodízios" });
   await expect(dialog.getByText(name)).toBeVisible({ timeout: 10_000 });
-  await expect(dialog.getByText("Segunda-feira")).toBeVisible();
+  await expect(dialog.locator("p", { hasText: "Segunda-feira" })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------
@@ -101,7 +101,7 @@ test("2. adicionar membro ao grupo de rodízio", async ({ page }) => {
   await expect(dialog.getByText(name)).toBeVisible({ timeout: 10_000 });
 
   // Seleciona o único membro disponível e clica em Adicionar
-  const groupCard = dialog.locator("div").filter({ hasText: name }).first();
+  const groupCard = dialog.locator("div.rounded-lg.border").filter({ hasText: name });
   const memberSelect = groupCard.locator("select").last();
 
   // Deve haver ao menos uma opção além de "Adicionar participante…"
@@ -140,16 +140,17 @@ test("3. editar grupo atualiza nome e dia na lista", async ({ page }) => {
   await expect(dialog.getByText(name)).toBeVisible({ timeout: 10_000 });
 
   // Clica em Editar no card do grupo
-  const groupCard = dialog.locator("div").filter({ hasText: name }).first();
+  const groupCard = dialog.locator("div.rounded-lg.border").filter({ hasText: name });
   await groupCard.getByRole("button", { name: "Editar" }).click();
 
-  // Preenche o novo nome no input que apareceu
-  const nameInput = groupCard.locator("input").first();
+  // Em edição o nome vira valor do campo: o cartão passa a ser achado pelo botão Salvar.
+  const editing = dialog.locator("div.rounded-lg.border").filter({ has: page.getByRole("button", { name: "Salvar" }) });
+  const nameInput = editing.locator("input[name='name']");
   await expect(nameInput).toBeVisible({ timeout: 5_000 });
   await nameInput.clear();
   await nameInput.fill(newName);
 
-  await groupCard.getByRole("button", { name: "Salvar" }).click();
+  await editing.getByRole("button", { name: "Salvar" }).click();
 
   // Novo nome deve aparecer; antigo deve sumir
   await expect(dialog.getByText(newName)).toBeVisible({ timeout: 10_000 });
@@ -175,7 +176,7 @@ test("4. excluir grupo remove da lista do dialog", async ({ page }) => {
   await expect(dialog.getByText(name)).toBeVisible({ timeout: 10_000 });
 
   // Clica em Excluir e confirma
-  const groupCard = dialog.locator("div").filter({ hasText: name }).first();
+  const groupCard = dialog.locator("div.rounded-lg.border").filter({ hasText: name });
   await groupCard.getByRole("button", { name: "Excluir" }).click();
 
   // Confirma no dialog de confirmação

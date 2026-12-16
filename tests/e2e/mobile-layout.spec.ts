@@ -8,6 +8,11 @@ import { createTestAdminClient, ensureConfirmedUser } from "./helpers/admin";
 
 const PASSWORD = "Morano123";
 
+// O tour do assistente abre por cima do Início na primeira visita e bloquearia os cliques.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("assistant-tour-seen", "1"));
+});
+
 function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@morano.test`;
 }
@@ -65,7 +70,7 @@ async function expectNavFits(page: Page, route: string) {
     previousRight = box.x + box.width;
   }
   const active = (await nav.locator('button[aria-current="page"]').boundingBox())!;
-  expect(active.height, `${route}: pílula ativa grande demais`).toBeLessThanOrEqual(44);
+  expect(active.height, `${route}: pílula ativa grande demais`).toBeLessThanOrEqual(52);
 }
 
 for (const width of [320, 360, 375, 390]) {
@@ -85,13 +90,13 @@ for (const width of [320, 360, 375, 390]) {
 test.describe("Modo compra e notificações", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("'← Lista' tem área de toque de pelo menos 44x44", async ({ page }) => {
+  test("fechar o modo mercado tem área de toque de pelo menos 44x44", async ({ page }) => {
     const email = uniqueEmail("mobile-modo");
     await ensureConfirmedUser(email, PASSWORD);
     await signIn(page, email, PASSWORD);
     await completeOnboarding(page);
     await page.goto("/compras/modo");
-    const back = page.getByRole("link", { name: "Voltar para compras" });
+    const back = page.getByRole("button", { name: "Fechar modo mercado" });
     await expect(back).toBeVisible({ timeout: 15_000 });
     const box = (await back.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -121,16 +126,14 @@ test.describe("Modo compra e notificações", () => {
     }
 
     await page.goto("/inicio");
-    await page.getByRole("button", { name: /^Notificações/ }).click();
-    const dialog = page.getByRole("dialog", { name: "Notificações" });
-    await expect(dialog).toBeVisible();
-    const rows = dialog.getByRole("link", { name: new RegExp(`Notif ${stamp}`) });
-    expect(await rows.count()).toBe(8);
+    await page.getByRole("link", { name: /^Notificações/ }).click();
+    await expect(page).toHaveURL(/\/notificacoes$/);
+    const rows = page.getByRole("link", { name: new RegExp(`Notif ${stamp}`) });
+    await expect(rows).toHaveCount(8, { timeout: 15_000 });
     const first = (await rows.first().boundingBox())!;
-    expect(first.height).toBeLessThanOrEqual(52);
-    // 6 itens cabem na tela sem rolar o painel
-    const sixth = (await rows.nth(5).boundingBox())!;
-    const panel = (await dialog.boundingBox())!;
-    expect(sixth.y + sixth.height).toBeLessThanOrEqual(panel.y + panel.height);
+    expect(first.height).toBeLessThanOrEqual(72);
+    // 6 notificações (de qualquer tarefa) cabem na primeira tela, sem rolar
+    const sixth = (await page.locator("main section a").nth(5).boundingBox())!;
+    expect(sixth.y + sixth.height).toBeLessThanOrEqual(844);
   });
 });

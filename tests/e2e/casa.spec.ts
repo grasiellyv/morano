@@ -121,8 +121,11 @@ test("2. editar nome da residência atualiza /casa", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar alterações" }).click();
 
   // Deve redirecionar ou permanecer com sucesso — navega para /casa e verifica
-  await page.goto("/casa");
-  await expect(page.getByRole("heading", { name: newName })).toBeVisible({ timeout: 10_000 });
+  // O salvamento é assíncrono: recarrega /casa até o nome novo aparecer.
+  await expect(async () => {
+    await page.goto("/casa");
+    await expect(page.getByRole("heading", { name: newName })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 });
 
 // ---------------------------------------------------------------------------
@@ -171,11 +174,13 @@ test("4. editar cômodo atualiza o nome na lista", async ({ page }) => {
 
   // O input de edição aparece — limpa e preenche o novo nome
   // O input tem id dinâmico (edit-name-{id}), mas está visível como input de texto
-  const editInput = row.locator("input[type='text']").first();
+  // Em edição o nome vira valor do campo, então a linha passa a ser achada pelo campo.
+  const editing = page.locator("li").filter({ has: page.getByRole("button", { name: "Salvar" }) });
+  const editInput = editing.locator("input:not([type='hidden'])").first();
   await expect(editInput).toBeVisible({ timeout: 5_000 });
   await editInput.clear();
   await editInput.fill(newRoomName);
-  await row.getByRole("button", { name: "Salvar" }).click();
+  await editing.getByRole("button", { name: "Salvar" }).click();
 
   await expect(page.getByText(newRoomName)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(roomName, { exact: true })).not.toBeVisible({ timeout: 5_000 });
@@ -202,6 +207,7 @@ test("5. remover cômodo desaparece da lista", async ({ page }) => {
   // Remove
   const row = page.locator("li").filter({ hasText: roomName });
   await row.getByRole("button", { name: "Remover" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remover" }).click();
 
-  await expect(page.getByText(roomName)).not.toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("li").filter({ hasText: roomName })).toHaveCount(0, { timeout: 10_000 });
 });

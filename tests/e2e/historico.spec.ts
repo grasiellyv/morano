@@ -70,31 +70,21 @@ test("2. tarefa concluída aparece no histórico", async ({ page }) => {
   // Vai para /rotina e conclui a primeira tarefa pendente disponível
   await page.goto("/rotina");
 
-  // Aguarda ao menos uma tarefa pendente e marca como concluída
-  const completeBtn = page.getByRole("button", { name: "Marcar como concluída" }).first();
+  // Aguarda ao menos uma tarefa pendente e marca como concluída; o título vem do nome do botão.
+  const completeBtn = page.getByRole("button", { name: /^Concluir: / }).first();
   await expect(completeBtn).toBeVisible({ timeout: 10_000 });
+  const label = (await completeBtn.getAttribute("aria-label"))!;
+  const taskTitle = label.replace(/^Concluir: /, "");
 
-  // Captura o nome da tarefa antes de clicar
-  const taskRow = completeBtn.locator("../../.."); // navega para o container da tarefa
-  const taskTitle = await page
-    .locator(".bg-card")
-    .filter({ has: completeBtn })
-    .locator("span.font-medium")
-    .first()
-    .textContent();
-
+  const before = await page.getByRole("button", { name: label, exact: true }).count();
   await completeBtn.click();
+  await expect(page.getByRole("button", { name: label, exact: true })).toHaveCount(before - 1, { timeout: 10_000 });
 
   // Navega para o histórico e verifica que a tarefa aparece
   await page.goto("/rotina/historico");
   await expect(page.getByRole("heading", { name: "Histórico" })).toBeVisible({ timeout: 10_000 });
 
-  if (taskTitle) {
-    await expect(page.getByText(taskTitle.trim())).toBeVisible({ timeout: 10_000 });
-  } else {
-    // Se não conseguimos capturar o título, verifica que a lista não está vazia
-    await expect(page.getByText("Nenhuma tarefa no histórico ainda.")).not.toBeVisible({ timeout: 10_000 });
-  }
+  await expect(page.getByText(taskTitle).first()).toBeVisible({ timeout: 10_000 });
 
   // O ícone ✓ (Concluída) deve estar visível na lista
   await expect(page.getByRole("list").locator("[aria-label='Concluída']").first()).toBeVisible({ timeout: 10_000 });

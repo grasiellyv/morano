@@ -1,7 +1,7 @@
 import { chromium, type FullConfig } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { E2E_EMAIL, E2E_PASSWORD, ensureConfirmedUser } from "./helpers/admin";
+import { E2E_EMAIL, E2E_PASSWORD, ensureOnboardedUser } from "./helpers/admin";
 
 export const STORAGE_STATE = path.join(__dirname, ".auth", "user.json");
 
@@ -15,7 +15,7 @@ export default async function globalSetup(config: FullConfig) {
     );
   }
 
-  await ensureConfirmedUser(E2E_EMAIL, E2E_PASSWORD);
+  await ensureOnboardedUser(E2E_EMAIL, E2E_PASSWORD);
 
   const baseURL = config.projects[0]?.use.baseURL ?? "http://localhost:3100";
   mkdirSync(path.dirname(STORAGE_STATE), { recursive: true });
