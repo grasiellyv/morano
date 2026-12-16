@@ -28,7 +28,11 @@ export async function latestLinkFor(email: string): Promise<string> {
           const res = await fetch(`${MAILPIT_URL}/api/v1/message/${newest.ID}`);
           const message = (await res.json()) as { HTML?: string; Text?: string };
           const source = `${message.HTML ?? ""}\n${message.Text ?? ""}`;
-          const match = /(?:href=")?(http:\/\/localhost[^"\s<>]+)/.exec(source);
+          // Confirmação vem como link do servidor de auth (que redireciona para o app);
+          // recuperação de senha vem apontando direto para /auth/confirm com o token.
+          const match =
+            /href="(http:\/\/127\.0\.0\.1:54321\/auth\/v1\/verify[^"]+)"/.exec(source) ??
+            /href="(http:\/\/localhost[^"]*token_hash=[^"]+)"/.exec(source);
           if (match?.[1]) return decodeHtml(match[1]);
           lastError = "mensagem sem link";
         }
@@ -48,5 +52,6 @@ export async function latestLinkFor(email: string): Promise<string> {
 /** O link do e-mail aponta para NEXT_PUBLIC_SITE_URL; o teste abre o mesmo caminho no servidor de teste. */
 export function pathOf(link: string) {
   const url = new URL(link);
+  if (url.pathname.startsWith("/auth/v1/")) return link;
   return `${url.pathname}${url.search}`;
 }
