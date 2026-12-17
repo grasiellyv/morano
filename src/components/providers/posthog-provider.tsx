@@ -13,6 +13,20 @@ export function PostHogProvider({
   userId: string;
   children: React.ReactNode;
 }) {
+  return (
+    <>
+      <PHProvider client={posthog}>{children}</PHProvider>
+      <AnalyticsGate userId={userId} />
+    </>
+  );
+}
+
+/**
+ * Irmão do provider, nunca pai da página: ler o consentimento re-renderiza logo depois da
+ * hidratação, e o PHProvider cria um contexto novo a cada render — acima da página, isso
+ * derruba os Suspense que ainda estão chegando por streaming e duplica o conteúdo.
+ */
+function AnalyticsGate({ userId }: { userId: string }) {
   const consent = useAnalyticsConsent();
   const started = useRef(false);
 
@@ -42,10 +56,5 @@ export function PostHogProvider({
     }
   }, [consent, userId]);
 
-  return (
-    <PHProvider client={posthog}>
-      {children}
-      <AnalyticsConsentBanner />
-    </PHProvider>
-  );
+  return <AnalyticsConsentBanner />;
 }
