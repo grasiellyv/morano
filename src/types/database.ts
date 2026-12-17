@@ -552,6 +552,28 @@ export type Database = {
           },
         ];
       };
+      home_files_cleanup: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          home_id: string;
+          last_attempt_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          home_id: string;
+          last_attempt_at?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          home_id?: string;
+          last_attempt_at?: string | null;
+        };
+        Relationships: [];
+      };
       homes: {
         Row: {
           created_at: string;
