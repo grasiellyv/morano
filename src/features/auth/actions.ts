@@ -14,6 +14,7 @@ import {
   unconfirmedSignInMessage,
 } from "./errors";
 import { fieldErrorsFrom, textField, type FormState } from "./form-state";
+import { beginLoginAttempt, clearLoginAttempts, LOGIN_LOCKED_MESSAGE } from "./login-throttle";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -36,6 +37,10 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   });
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
 
+  if (!(await beginLoginAttempt(parsed.data.email))) {
+    return { status: "error", message: LOGIN_LOCKED_MESSAGE };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
@@ -56,6 +61,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return { status: "error", message: authErrorMessage(error.code) };
   }
 
+  await clearLoginAttempts(parsed.data.email);
   redirect(safeNextPath(textField(formData, "next")));
 }
 
