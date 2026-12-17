@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ph } = vi.hoisted(() => ({
+const { ph, providerRender } = vi.hoisted(() => ({
+  providerRender: vi.fn(),
   ph: {
     init: vi.fn(),
     opt_in_capturing: vi.fn(),
@@ -11,7 +12,10 @@ const { ph } = vi.hoisted(() => ({
 }));
 vi.mock("posthog-js", () => ({ default: ph }));
 vi.mock("posthog-js/react", () => ({
-  PostHogProvider: ({ children }: { children: React.ReactNode }) => children,
+  PostHogProvider: ({ children }: { children: React.ReactNode }) => {
+    providerRender();
+    return children;
+  },
 }));
 
 import { PostHogProvider } from "./posthog-provider";
@@ -24,8 +28,22 @@ describe("PostHog só com consentimento", () => {
   beforeEach(() => {
     localStorage.clear();
     Object.values(ph).forEach((f) => f.mockReset());
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_teste");
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+  });
+
+  it("sem PostHog configurado: não pergunta, não mostra o controle e não inicia", () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    app();
+    expect(screen.queryByRole("button", { name: "Aceitar" })).toBeNull();
+    render(<AnalyticsConsentSetting />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    act(() => setAnalyticsConsent("granted"));
+    expect(ph.init).not.toHaveBeenCalled();
+  });
 
   it("sem resposta: não inicia e pergunta", () => {
     app();
@@ -55,6 +73,14 @@ describe("PostHog só com consentimento", () => {
     act(() => setAnalyticsConsent("denied"));
     expect(ph.opt_out_capturing).toHaveBeenCalled();
     expect(ph.reset).toHaveBeenCalled();
+  });
+
+  it("mudar o consentimento não re-renderiza o provider que envolve a página", () => {
+    app();
+    providerRender.mockClear();
+    act(() => setAnalyticsConsent("granted"));
+    expect(ph.init).toHaveBeenCalledTimes(1);
+    expect(providerRender).not.toHaveBeenCalled();
   });
 
   it("o perfil permite mudar a escolha", () => {

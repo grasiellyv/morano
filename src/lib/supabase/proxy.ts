@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
+import { cookieOptions } from "./cookie-options";
 import type { Database } from "@/types/database";
 
 const PRIVATE_PREFIXES = [
@@ -34,6 +35,7 @@ export async function updateSession(request: NextRequest) {
     publicEnv.supabaseUrl,
     publicEnv.supabasePublishableKey,
     {
+      cookieOptions,
       cookies: {
         getAll() {
           return request.cookies.getAll();

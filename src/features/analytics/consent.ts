@@ -5,6 +5,9 @@ import { useSyncExternalStore } from "react";
 export type AnalyticsConsent = "granted" | "denied";
 export const CONSENT_KEY = "morano:analytics-consent";
 
+/** Sem chave não há medição, então não há o que consentir. */
+export const analyticsConfigured = () => Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
+
 const listeners = new Set<() => void>();
 // Vale quando o navegador bloqueia o localStorage: a escolha dura só até recarregar.
 let memory: AnalyticsConsent | null = null;

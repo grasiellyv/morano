@@ -25,7 +25,7 @@ function fail(status: number, error: AssistantErrorCode, message: string) {
 
 /**
  * Assistente de comando rápido. Dois modos:
- *  - `{ text }`: 1 chamada ao LLM (parser) → executa o que tem confiança ≥ 0.8 e devolve o resto
+ *  - `{ text }`: 1 chamada ao LLM (parser) → executa o que tem confiança ≥ 0.8 e é citado na frase, e devolve o resto
  *    como `pending`.
  *  - `{ confirm: [...] }`: executa ações já resolvidas que o usuário confirmou. Sem LLM, sem custo.
  */
@@ -64,10 +64,14 @@ export async function POST(request: Request) {
   if (!homeId) return fail(409, "no_home", "Casa não encontrada.");
 
   // Limite ANTES de qualquer chamada paga.
-  const { data: allowed } = await supabase.rpc("assistant_rate_limit_hit", {
+  const { data: allowed, error: limitError } = await supabase.rpc("assistant_rate_limit_hit", {
     p_limit: RATE_LIMIT,
     p_window_seconds: RATE_WINDOW_SECONDS,
   });
+  // Sem resposta do limitador não há como saber se pode gastar: não chama o modelo.
+  if (limitError) {
+    return fail(503, "llm_failed", "Não consegui entender agora. Tente de novo em instantes.");
+  }
   if (allowed === false) {
     return fail(429, "rate_limited", "Muitos comandos seguidos. Aguarde um minuto e tente de novo.");
   }
@@ -98,7 +102,7 @@ export async function POST(request: Request) {
   const output = parseModelOutput(raw);
   if (!output) return fail(502, "llm_failed", "Não consegui entender agora. Tente reescrever o comando.");
 
-  const plan = planActions(output, aliases);
+  const plan = planActions(output, aliases, body.data.text);
   const done = await executeActions(plan.auto, counts);
 
   const unrecognized = [output.unrecognized, ...plan.unresolved].filter(Boolean).join("; ") || null;

@@ -1,8 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { retryPendingHomeFilesCleanup } from "@/features/auth/account-files";
 import { runMaintenanceForDueHomes } from "@/features/tasks/cron-maintenance";
 
-// Até 60 s: o orçamento interno (45 s) para antes e o resto fica para a próxima execução.
+// Até 60 s: os orçamentos internos (10 s da limpeza de arquivos + 45 s da manutenção) param antes e o resto fica para a próxima execução.
 export const maxDuration = 60;
 
 function secretMatches(authorization: string | null, secret: string): boolean {
@@ -25,9 +26,12 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  // Antes da manutenção e sem lançar: uma falha lá não pode adiar a exclusão de arquivos (LGPD).
+  const filesCleanup = await retryPendingHomeFilesCleanup();
+
   try {
     const result = await runMaintenanceForDueHomes(createAdminClient());
-    return Response.json(result);
+    return Response.json({ ...result, filesCleanup });
   } catch {
     return Response.json({ error: "maintenance_failed" }, { status: 500 });
   }

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { setAnalyticsConsent, useAnalyticsConsent } from "./consent";
+import { analyticsConfigured, setAnalyticsConsent, useAnalyticsConsent } from "./consent";
 
 export function AnalyticsConsentBanner() {
-  if (useAnalyticsConsent() !== null) return null;
+  const consent = useAnalyticsConsent();
+  if (!analyticsConfigured() || consent !== null) return null;
 
   return (
     <section
@@ -43,6 +44,7 @@ export function AnalyticsConsentBanner() {
 
 export function AnalyticsConsentSetting() {
   const on = useAnalyticsConsent() === "granted";
+  if (!analyticsConfigured()) return null;
 
   return (
     <label className="flex min-h-11 items-center justify-between gap-3 text-[14px]">
