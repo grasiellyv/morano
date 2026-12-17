@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { scrubTokens } from "./src/lib/sentry-scrub";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
@@ -12,6 +13,7 @@ Sentry.init({
       delete event.user.email;
       delete (event.user as Record<string, unknown>).full_name;
     }
-    return event;
+    return scrubTokens(event);
   },
+  beforeSendTransaction: (event) => scrubTokens(event),
 });
