@@ -9,6 +9,8 @@ const PRIVATE_PREFIXES = [
   "/casa",
   "/manutencao",
   "/compras",
+  "/receitas",
+  "/lembretes",
   "/notificacoes",
   "/configuracoes",
   "/onboarding",
