@@ -26,10 +26,31 @@ export type Plan = {
   unresolved: string[];
 };
 
+/** Radicais das palavras, sem acento nem caixa: "Banheiros" e "banheiro" dão o mesmo. */
+function stems(text: string): Set<string> {
+  const words = text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u);
+  return new Set(words.filter((w) => w.length >= 3).map((w) => w.slice(0, 5)));
+}
+
+/**
+ * A frase da pessoa sustenta esta ação? O contexto traz nomes escritos por outros moradores,
+ * que podem conter instruções ao modelo, e a `confidence` é informada pelo próprio modelo.
+ * Vale uma palavra do nome que esteja na frase e que não se repita nos outros itens da lista.
+ */
+function isGrounded(label: string, said: Set<string>, aliases: AliasMap): boolean {
+  const others = [...aliases.values()].filter((e) => e.label !== label).map((e) => stems(e.label));
+  return [...stems(label)].some((w) => said.has(w) && !others.some((o) => o.has(w)));
+}
+
 /** Troca apelidos por UUIDs e separa o que roda sozinho do que pede confirmação. */
-export function planActions(output: ModelOutput, aliases: AliasMap): Plan {
+export function planActions(output: ModelOutput, aliases: AliasMap, userText: string): Plan {
   const plan: Plan = { auto: [], confirm: [], unresolved: [] };
   const seen = new Set<string>();
+  const said = stems(userText);
 
   for (const a of output.actions.slice(0, MAX_ACTIONS)) {
     // Pergunta de só leitura: sem risco, nunca pede confirmação, qualquer que seja a confiança.
@@ -63,7 +84,8 @@ export function planActions(output: ModelOutput, aliases: AliasMap): Plan {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    (a.confidence >= AUTO_CONFIDENCE ? plan.auto : plan.confirm).push(resolved);
+    const sure = a.confidence >= AUTO_CONFIDENCE && isGrounded(resolved.label, said, aliases);
+    (sure ? plan.auto : plan.confirm).push(resolved);
   }
   return plan;
 }
