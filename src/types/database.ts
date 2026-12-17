@@ -1593,6 +1593,36 @@ export type Database = {
           },
         ];
       };
+      shopping_import_usage: {
+        Row: {
+          cost_micros: number;
+          created_at: string;
+          id: number;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_micros: number;
+          created_at?: string;
+          id?: never;
+          user_id?: string | null;
+        };
+        Update: {
+          cost_micros?: number;
+          created_at?: string;
+          id?: never;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shopping_import_usage_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       shopping_items: {
         Row: {
           category_id: string | null;
@@ -2345,6 +2375,7 @@ export type Database = {
         Args: { p_home_id: string; p_roles: Database["public"]["Enums"]["home_role"][] };
         Returns: boolean;
       };
+      has_task_room_access: { Args: { p_home_id: string; p_room_id: string }; Returns: boolean };
       home_allows_attachments: { Args: { p_home_id: string }; Returns: boolean };
       home_owner_plan: {
         Args: { p_home_id: string };
@@ -2420,6 +2451,11 @@ export type Database = {
         Returns: undefined;
       };
       set_my_absence: { Args: { p_end: string; p_start: string }; Returns: undefined };
+      shopping_import_begin: {
+        Args: { p_budget: number; p_reserve: number; p_user: string; p_user_limit: number };
+        Returns: Json;
+      };
+      shopping_import_settle: { Args: { p_cost: number; p_id: number }; Returns: undefined };
       shopping_name_key: { Args: { p_name: string }; Returns: string };
       skip_task_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
       storage_home_id: { Args: { p_name: string }; Returns: string };
