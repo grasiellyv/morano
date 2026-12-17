@@ -47,6 +47,15 @@ describe("deleteAccount", () => {
     expect(removeFilesOfDeletedHomes).toHaveBeenCalledWith(["h1"]);
   });
 
+  it("se não dá para listar as casas, não apaga a conta", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    collectHomeIds.mockRejectedValue(new Error("sem chave secreta"));
+    const state = await deleteAccount({ status: "idle" }, form("EXCLUIR"));
+    expect(state).toEqual({ status: "error", message: expect.stringContaining("Nada foi apagado") });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
   it("se o banco falha, avisa e não desloga", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     rpc.mockResolvedValue({ error: { message: "boom" } });

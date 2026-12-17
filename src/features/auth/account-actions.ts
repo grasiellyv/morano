@@ -6,6 +6,8 @@ import { collectHomeIds, removeFilesOfDeletedHomes } from "./account-files";
 import { requireUser } from "@/lib/auth/require-user";
 import { type FormState, textField } from "@/features/auth/form-state";
 
+const NOTHING_DELETED = "Não foi possível excluir a conta. Nada foi apagado. Tente de novo.";
+
 /** Apaga a conta de quem está logado. O que acontece com cada casa é decidido no banco, numa transação. */
 export async function deleteAccount(_: FormState, fd: FormData): Promise<FormState> {
   const { id: userId } = await requireUser();
@@ -16,11 +18,17 @@ export async function deleteAccount(_: FormState, fd: FormData): Promise<FormSta
 
   const supabase = await createClient();
   // Lido antes: depois do RPC a pessoa já não é membro de casa nenhuma.
-  const homeIds = await collectHomeIds(userId);
+  let homeIds: string[];
+  try {
+    homeIds = await collectHomeIds(userId);
+  } catch (error) {
+    console.error("[conta:excluir:listar-casas]", error);
+    return { status: "error", message: NOTHING_DELETED };
+  }
   const { error } = await supabase.rpc("delete_my_account");
   if (error) {
     console.error("[conta:excluir]", error);
-    return { status: "error", message: "Não foi possível excluir a conta. Nada foi apagado. Tente de novo." };
+    return { status: "error", message: NOTHING_DELETED };
   }
 
   await removeFilesOfDeletedHomes(homeIds);

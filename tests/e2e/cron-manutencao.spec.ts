@@ -57,3 +57,25 @@ test("com o segredo, gera as ocorrências que faltam numa casa que ninguém abri
   expect(Date.now() - new Date(after!.maintenance_ran_at as string).getTime()).toBeLessThan(5 * 60_000);
   expect(typeof body.due).toBe("number");
 });
+
+test("com o segredo, apaga os arquivos de uma casa apagada cuja limpeza tinha falhado", async ({ request }) => {
+  const admin = createTestAdminClient();
+  const homeId = crypto.randomUUID();
+  const bucket = admin.storage.from("home-files");
+  const upload = await bucket.upload(`${homeId}/sobrou/nota.pdf`, Buffer.from("%PDF-1.4"), { contentType: "application/pdf" });
+  expect(upload.error).toBeNull();
+  const queued = await admin.from("home_files_cleanup").insert({ home_id: homeId });
+  expect(queued.error).toBeNull();
+
+  // Os dois projetos (mobile e desktop) podem processar a mesma fila ao mesmo tempo: repete até esvaziar.
+  await expect
+    .poll(async () => {
+      const res = await request.get("/api/cron/maintenance", { headers: { authorization: `Bearer ${SECRET}` } });
+      expect(res.status()).toBe(200);
+      const { count } = await admin.from("home_files_cleanup").select("home_id", { count: "exact", head: true }).eq("home_id", homeId);
+      return count;
+    }, { timeout: 30_000 })
+    .toBe(0);
+  const { data: left } = await bucket.list(`${homeId}/sobrou`);
+  expect(left).toEqual([]);
+});
