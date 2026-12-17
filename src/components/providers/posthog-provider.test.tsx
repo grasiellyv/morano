@@ -24,8 +24,22 @@ describe("PostHog só com consentimento", () => {
   beforeEach(() => {
     localStorage.clear();
     Object.values(ph).forEach((f) => f.mockReset());
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_teste");
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+  });
+
+  it("sem PostHog configurado: não pergunta, não mostra o controle e não inicia", () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    app();
+    expect(screen.queryByRole("button", { name: "Aceitar" })).toBeNull();
+    render(<AnalyticsConsentSetting />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    act(() => setAnalyticsConsent("granted"));
+    expect(ph.init).not.toHaveBeenCalled();
+  });
 
   it("sem resposta: não inicia e pergunta", () => {
     app();

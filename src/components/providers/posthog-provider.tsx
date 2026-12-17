@@ -3,7 +3,7 @@
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useEffect, useRef } from "react";
-import { useAnalyticsConsent } from "@/features/analytics/consent";
+import { analyticsConfigured, useAnalyticsConsent } from "@/features/analytics/consent";
 import { AnalyticsConsentBanner } from "@/features/analytics/consent-ui";
 
 export function PostHogProvider({
@@ -18,6 +18,7 @@ export function PostHogProvider({
 
   // LGP-05: nada do PostHog roda (nem requisição, nem cookie) antes do "Aceitar".
   useEffect(() => {
+    if (!analyticsConfigured()) return;
     if (consent === "granted") {
       if (started.current) {
         posthog.opt_in_capturing();
