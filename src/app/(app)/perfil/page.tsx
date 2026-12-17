@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAbsence } from "@/features/absence/queries";
 import { setAbsence, clearAbsence } from "@/features/absence/actions";
+import { AnalyticsConsentSetting } from "@/features/analytics/consent-ui";
 import { AbsenceForm } from "@/features/absence/components/absence-form";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { ExportDataButton } from "@/features/auth/components/export-data-button";
@@ -157,6 +158,9 @@ export default async function Page() {
           <PreferencesForm preferences={displayPreferences} />
           <div className="border-t pt-4" style={{ borderColor: "var(--border)" }}>
             <ExportDataButton />
+          </div>
+          <div className="border-t pt-4" style={{ borderColor: "var(--border)" }}>
+            <AnalyticsConsentSetting />
           </div>
         </div>
       </section>

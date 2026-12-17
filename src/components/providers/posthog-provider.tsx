@@ -2,7 +2,9 @@
 
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useAnalyticsConsent } from "@/features/analytics/consent";
+import { AnalyticsConsentBanner } from "@/features/analytics/consent-ui";
 
 export function PostHogProvider({
   userId,
@@ -11,18 +13,38 @@ export function PostHogProvider({
   userId: string;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-      person_profiles: "identified_only",
-      ip: false,
-      capture_pageview: true,
-      session_recording: { maskAllInputs: true },
-      loaded(ph) {
-        ph.identify(userId);
-      },
-    });
-  }, [userId]);
+  const consent = useAnalyticsConsent();
+  const started = useRef(false);
 
-  return <PHProvider client={posthog}>{children}</PHProvider>;
+  // LGP-05: nada do PostHog roda (nem requisição, nem cookie) antes do "Aceitar".
+  useEffect(() => {
+    if (consent === "granted") {
+      if (started.current) {
+        posthog.opt_in_capturing();
+        return;
+      }
+      started.current = true;
+      posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+        api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+        person_profiles: "identified_only",
+        ip: false,
+        capture_pageview: true,
+        session_recording: { maskAllInputs: true },
+        loaded(ph) {
+          ph.opt_in_capturing();
+          ph.identify(userId);
+        },
+      });
+    } else if (consent === "denied" && started.current) {
+      posthog.opt_out_capturing();
+      posthog.reset();
+    }
+  }, [consent, userId]);
+
+  return (
+    <PHProvider client={posthog}>
+      {children}
+      <AnalyticsConsentBanner />
+    </PHProvider>
+  );
 }

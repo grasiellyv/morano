@@ -1,0 +1,66 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { ph } = vi.hoisted(() => ({
+  ph: {
+    init: vi.fn(),
+    opt_in_capturing: vi.fn(),
+    opt_out_capturing: vi.fn(),
+    reset: vi.fn(),
+  },
+}));
+vi.mock("posthog-js", () => ({ default: ph }));
+vi.mock("posthog-js/react", () => ({
+  PostHogProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+import { PostHogProvider } from "./posthog-provider";
+import { CONSENT_KEY, setAnalyticsConsent } from "@/features/analytics/consent";
+import { AnalyticsConsentSetting } from "@/features/analytics/consent-ui";
+
+const app = () => render(<PostHogProvider userId="u1">conteúdo</PostHogProvider>);
+
+describe("PostHog só com consentimento", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Object.values(ph).forEach((f) => f.mockReset());
+  });
+  afterEach(cleanup);
+
+  it("sem resposta: não inicia e pergunta", () => {
+    app();
+    expect(ph.init).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Aceitar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Recusar" })).toBeTruthy();
+  });
+
+  it("recusou: não inicia e não pergunta de novo", () => {
+    app();
+    fireEvent.click(screen.getByRole("button", { name: "Recusar" }));
+    expect(ph.init).not.toHaveBeenCalled();
+    expect(localStorage.getItem(CONSENT_KEY)).toBe("denied");
+    expect(screen.queryByRole("button", { name: "Aceitar" })).toBeNull();
+  });
+
+  it("aceitou: inicia", () => {
+    app();
+    fireEvent.click(screen.getByRole("button", { name: "Aceitar" }));
+    expect(ph.init).toHaveBeenCalledTimes(1);
+  });
+
+  it("revogou depois de aceitar: para de coletar", () => {
+    localStorage.setItem(CONSENT_KEY, "granted");
+    app();
+    expect(ph.init).toHaveBeenCalledTimes(1);
+    act(() => setAnalyticsConsent("denied"));
+    expect(ph.opt_out_capturing).toHaveBeenCalled();
+    expect(ph.reset).toHaveBeenCalled();
+  });
+
+  it("o perfil permite mudar a escolha", () => {
+    localStorage.setItem(CONSENT_KEY, "granted");
+    render(<AnalyticsConsentSetting />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(localStorage.getItem(CONSENT_KEY)).toBe("denied");
+  });
+});

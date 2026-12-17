@@ -606,6 +606,25 @@ export type Database = {
           },
         ];
       };
+      login_attempts: {
+        Row: {
+          attempts: number;
+          email_hash: string;
+          window_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts: number;
+          email_hash: string;
+          window_start: string;
+        };
+        Update: {
+          attempts?: number;
+          email_hash?: string;
+          window_start?: string;
+        };
+        Relationships: [];
+      };
       maintenance_events: {
         Row: {
           actor_id: string | null;
@@ -2321,6 +2340,7 @@ export type Database = {
         }[];
       };
       get_shared_shopping_list: { Args: { p_token: string }; Returns: Json };
+      has_home_permission: { Args: { p_home_id: string; p_permission: string }; Returns: boolean };
       has_home_role: {
         Args: { p_home_id: string; p_roles: Database["public"]["Enums"]["home_role"][] };
         Returns: boolean;
@@ -2339,6 +2359,8 @@ export type Database = {
         }[];
       };
       is_home_member: { Args: { p_home_id: string }; Returns: boolean };
+      login_attempt_begin: { Args: { p_email_hash: string }; Returns: boolean };
+      login_attempt_clear: { Args: { p_email_hash: string }; Returns: undefined };
       onboarding_create_home: {
         Args: {
           p_household_type: string;

@@ -1,5 +1,6 @@
 "use server";
 
+import { getMemberPermissions } from "@/features/members/permissions";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { TZDate } from "@date-fns/tz";
@@ -103,6 +104,12 @@ export async function saveComodos(
   const parsed = comodoSchema.safeParse({ rooms: roomsRaw });
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+
+  // O passo apaga os cômodos da casa atual: um morador convidado não pode chegar aqui e zerá-los.
+  const perms = await getMemberPermissions(supabase, userId, homeId);
+  if (!perms.bypass) {
+    return { status: "error", message: "Só quem administra a casa pode refazer os cômodos." };
   }
 
   // Exclui cômodos anteriores (re-submit idempotente)
