@@ -64,7 +64,10 @@ export default function Page() {
             <strong>Anthropic:</strong> processa o assistente por inteligência artificial. Quando
             você envia uma frase ao assistente, essa frase vai para a Anthropic junto com os nomes
             de tarefas, itens de compras e manutenções pendentes da sua casa, para que o pedido seja
-            entendido. Se você não usar o assistente, nada é enviado.
+            entendido. Se você usar a importação de lista em Compras, o texto que você colar ou a
+            foto que você enviar também vai para a Anthropic, junto com os nomes das categorias de
+            compras da sua casa, para que os itens sejam lidos. O MORANO não guarda essa foto. Se
+            você não usar o assistente nem a importação, nada é enviado.
           </li>
         </ul>
       </LegalSection>

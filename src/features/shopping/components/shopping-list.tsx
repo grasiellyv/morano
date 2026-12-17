@@ -7,6 +7,7 @@ import type { ShoppingCategory } from "@/features/shopping/queries-categories";
 import type { ShoppingList as ShoppingListType } from "@/features/shopping/queries-lists";
 import type { HistoryProduct } from "@/features/shopping/dedupe";
 import type { SuggestionSources } from "@/features/shopping/suggest";
+import { ImportListSheet } from "@/features/shopping/components/import-list-sheet";
 import { AddItemForm } from "@/features/shopping/components/add-item-form";
 import { ShareListButton } from "@/features/shopping/components/share-list-dialog";
 import { UpdatedAgo } from "@/features/shopping/components/live-updates";
@@ -93,6 +94,7 @@ export function ShoppingList({ pending, purchased, categories, rooms, lists, mem
           </div>
           <div className="flex items-center gap-2">
             {canShare ? <ShareListButton token={shareToken} /> : null}
+            {canShare ? <ImportListSheet categories={categories} onImported={() => setSegment("mercado")} /> : null}
             <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
               <SheetTrigger className="ibtn" aria-label="Adicionar item">
                 <Plus size={18} strokeWidth={2.2} aria-hidden />
