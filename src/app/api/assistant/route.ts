@@ -25,7 +25,7 @@ function fail(status: number, error: AssistantErrorCode, message: string) {
 
 /**
  * Assistente de comando rápido. Dois modos:
- *  - `{ text }`: 1 chamada ao LLM (parser) → executa o que tem confiança ≥ 0.8 e devolve o resto
+ *  - `{ text }`: 1 chamada ao LLM (parser) → executa o que tem confiança ≥ 0.8 e é citado na frase, e devolve o resto
  *    como `pending`.
  *  - `{ confirm: [...] }`: executa ações já resolvidas que o usuário confirmou. Sem LLM, sem custo.
  */
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   const output = parseModelOutput(raw);
   if (!output) return fail(502, "llm_failed", "Não consegui entender agora. Tente reescrever o comando.");
 
-  const plan = planActions(output, aliases);
+  const plan = planActions(output, aliases, body.data.text);
   const done = await executeActions(plan.auto, counts);
 
   const unrecognized = [output.unrecognized, ...plan.unresolved].filter(Boolean).join("; ") || null;
