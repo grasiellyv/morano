@@ -50,9 +50,11 @@ export default function Page() {
             <strong>Vercel:</strong> hospeda o app e recebe as requisições do seu navegador.
           </li>
           <li>
-            <strong>PostHog:</strong> mede o uso do app depois do login: telas visitadas, interações
-            e o identificador da sua conta, e pode gravar a sessão de uso com o conteúdo dos campos
-            de formulário mascarado. Para isso ele guarda cookies ou dados no seu navegador.
+            <strong>PostHog:</strong> só é ligado se você aceitar a medição de uso. Com o seu
+            aceite, mede o uso do app depois do login: telas visitadas, interações e o
+            identificador da sua conta, e pode gravar a sessão de uso com o conteúdo dos campos de
+            formulário mascarado. Para isso ele guarda cookies ou dados no seu navegador. Você muda
+            a escolha quando quiser em Minha conta, na seção Preferências.
           </li>
           <li>
             <strong>Sentry:</strong> recebe relatórios técnicos quando algo dá erro, que podem
