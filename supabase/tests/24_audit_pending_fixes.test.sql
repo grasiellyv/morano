@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(40);
 
 do $$
 declare
@@ -178,6 +178,47 @@ select lives_ok(
 delete from public.shopping_items where id = current_setting('t.bought')::uuid;
 select is((select count(*)::int from public.shopping_items where id = current_setting('t.bought')::uuid), 0,
   'quem pode comprar limpa item já comprado ao finalizar');
+select tests.clear_authentication(); reset role;
+
+-- ---------------------------------------------------------------- achados da re-auditoria
+do $$
+declare
+  h uuid := current_setting('t.home')::uuid;
+  r1 uuid := gen_random_uuid();
+  r2 uuid := gen_random_uuid();
+begin
+  perform set_config('t.s', tests.create_user('s24@morano.test')::text, true);
+  perform set_config('t.task2', gen_random_uuid()::text, true);
+  perform set_config('t.occ2', gen_random_uuid()::text, true);
+  perform set_config('t.today', gen_random_uuid()::text, true);
+  perform set_config('t.r1', r1::text, true);
+  insert into public.home_members (home_id, user_id, role) values (h, current_setting('t.s')::uuid, 'member');
+  update public.profiles set current_home_id = h where id = current_setting('t.s')::uuid;
+  insert into public.rooms (id, home_id, name) values (r1, h, 'Cozinha'), (r2, h, 'Quarto');
+  insert into public.home_member_task_scopes (home_id, user_id, room_id) values (h, current_setting('t.s')::uuid, r1);
+  insert into public.tasks (id, home_id, room_id, title) values (current_setting('t.task2')::uuid, h, r2, 'Arrumar cama');
+  insert into public.task_occurrences (id, task_id, home_id, original_date, scheduled_for) values
+    (current_setting('t.occ2')::uuid, current_setting('t.task2')::uuid, h, current_date + 10, current_date + 10),
+    (current_setting('t.today')::uuid, current_setting('t.task2')::uuid, h,
+      (now() at time zone 'America/Sao_Paulo')::date, (now() at time zone 'America/Sao_Paulo')::date);
+end $$;
+
+select tests.authenticate_as(current_setting('t.b')::uuid);
+select throws_ok(
+  format($q$update public.task_occurrences set status = 'missed' where id = %L$q$, current_setting('t.today')),
+  '42501', null, 'sem permissão: não marca a tarefa de hoje como perdida');
+select tests.clear_authentication(); reset role;
+
+select tests.authenticate_as(current_setting('t.s')::uuid);
+select throws_ok(
+  format($q$update public.task_occurrences set status = 'completed', completed_at = now() where id = %L$q$, current_setting('t.occ2')),
+  '42501', null, 'escopo de cômodo: não conclui tarefa de outro cômodo por UPDATE direto');
+select throws_ok(
+  format($q$update public.tasks set title = 'alterada' where id = %L$q$, current_setting('t.task2')),
+  '42501', null, 'escopo de cômodo: não edita tarefa de outro cômodo');
+select lives_ok(
+  format($q$insert into public.tasks (home_id, room_id, title) values (%L, %L, 'Lavar pia')$q$, current_setting('t.home'), current_setting('t.r1')),
+  'escopo de cômodo: cria tarefa no próprio cômodo');
 select tests.clear_authentication(); reset role;
 
 -- ---------------------------------------------------------------- C: padrão, tudo ligado

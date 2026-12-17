@@ -34,10 +34,56 @@ $$;
 revoke all on function public.has_home_permission(uuid, text) from public, anon;
 grant execute on function public.has_home_permission(uuid, text) to authenticated;
 
+-- Escopo de cômodos: morador restrito a alguns cômodos só mexe nas tarefas deles
+-- (tarefa sem cômodo continua valendo para todos), como as server actions já faziam.
+create function public.has_task_room_access(p_home_id uuid, p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_room_id is null
+    or public.has_home_role(p_home_id, '{owner,admin}')
+    or not exists (
+      select 1 from public.home_member_task_scopes s
+      where s.home_id = p_home_id and s.user_id = (select auth.uid())
+    )
+    or exists (
+      select 1 from public.home_member_task_scopes s
+      where s.home_id = p_home_id and s.user_id = (select auth.uid()) and s.room_id = p_room_id
+    );
+$$;
+
+revoke all on function public.has_task_room_access(uuid, uuid) from public, anon;
+grant execute on function public.has_task_room_access(uuid, uuid) to authenticated;
+
 -- Tarefas -----------------------------------------------------------------------
 create policy tasks_insert_permission on public.tasks as restrictive
   for insert to authenticated
-  with check (public.has_home_permission(home_id, 'manage_tasks'));
+  with check (
+    public.has_home_permission(home_id, 'manage_tasks')
+    and public.has_task_room_access(home_id, room_id)
+  );
+-- Trigger e não policy: fora do cômodo a escrita deve falhar com 42501, inclusive o destino.
+create function public.tasks_check_room_scope()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if current_user = 'authenticated'
+     and not (public.has_task_room_access(old.home_id, old.room_id)
+              and public.has_task_room_access(new.home_id, new.room_id)) then
+    raise exception using errcode = '42501', message = 'forbidden';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger check_room_scope before update on public.tasks
+  for each row execute function public.tasks_check_room_scope();
+
 create policy tasks_update_permission on public.tasks as restrictive
   for update to authenticated
   using (public.has_home_permission(home_id, 'manage_tasks'));
@@ -145,12 +191,17 @@ begin
       return new;
     end if;
   elsif old.status = 'pending' and new.status = 'missed'
-        and new.scheduled_for < current_date + 1
+        and new.scheduled_for < (
+          select (now() at time zone h.timezone)::date from public.homes h where h.id = new.home_id
+        )
         and (to_jsonb(new) - v_ignored) = (to_jsonb(old) - v_ignored) then
     return new;
   end if;
 
-  if not public.has_home_permission(new.home_id, 'complete_tasks') then
+  if not public.has_home_permission(new.home_id, 'complete_tasks')
+     or not public.has_task_room_access(
+          new.home_id, (select t.room_id from public.tasks t where t.id = new.task_id)
+        ) then
     raise exception using errcode = '42501', message = 'forbidden';
   end if;
   return new;
