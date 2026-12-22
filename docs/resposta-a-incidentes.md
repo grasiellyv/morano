@@ -62,7 +62,7 @@ Para avaliar um incidente e para atender um pedido de exclusão. A exclusão fei
 | Serviço | O que guarda | Na exclusão da conta |
 |---|---|---|
 | Supabase (banco e Auth) | conta e dados da casa | apagado ou desvinculado por `delete_my_account` |
-| Backups do Supabase | em 2026-12-16 o projeto de produção **não tinha nenhum backup** listado e o PITR estava desligado | quando houver backup, registrar aqui a janela de retenção |
+| Backups do Supabase | em 2026-12-16 o projeto de produção **não tinha nenhum backup** listado e o PITR estava desligado | a partir de 2026-12-22, dump local (`docs/backup-e-restauracao.md`), 14 cópias; sem PITR |
 | PostHog | eventos e gravações de quem aceitou a medição, ligados ao id do usuário | manual: apagar a pessoa pelo id no painel do PostHog |
 | Sentry | relatórios de erro (podem ter endereço da página e id) | expira pela retenção do plano; apagar antes pelo painel se houver pedido |
 | Anthropic | texto enviado ao assistente | retenção conforme os termos comerciais da API; o app não tem como apagar |
