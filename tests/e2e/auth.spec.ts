@@ -141,3 +141,32 @@ test("link de confirmação funciona em outro navegador (cadastro no computador,
     await other.close();
   }
 });
+
+test("change password while signed in needs the current password", async ({ page }) => {
+  const email = uniqueEmail("trocar");
+  const newPassword = "NovaSenha789";
+  await ensureOnboardedUser(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await expect(page).toHaveURL(/\/inicio$/);
+
+  await page.goto("/perfil");
+  const save = async (current: string) => {
+    await page.getByLabel("Senha atual").fill(current);
+    await page.getByLabel("Nova senha", { exact: true }).fill(newPassword);
+    await page.getByLabel("Repita a nova senha").fill(newPassword);
+    await page.getByRole("button", { name: "Salvar nova senha" }).click();
+  };
+
+  await save("SenhaErrada1");
+  await expect(page.getByText("A senha atual está incorreta.")).toBeVisible();
+
+  await save(PASSWORD);
+  await expect(page.getByText("Senha atualizada com sucesso.")).toBeVisible();
+
+  // Em /perfil há dois "Sair"; no Início só o do menu.
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Sair" }).press("Enter");
+  await expect(page).toHaveURL(/\/entrar$/);
+  await signIn(page, email, newPassword);
+  await expect(page).toHaveURL(/\/inicio$/);
+});
