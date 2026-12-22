@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signUp } from "@/features/auth/actions";
+import { publicEnv } from "@/lib/env";
 import { initialFormState } from "@/features/auth/form-state";
 import { signUpSchema } from "@/features/auth/schemas";
 import { Field, FormFeedback, SubmitButton } from "./form-parts";
+import { TurnstileField } from "./turnstile-field";
 import { useValidatedSubmit } from "./use-validated-submit";
 
 const linkClass = "auth-link-inline";
 
 export function SignUpForm() {
   const [state, formAction, pending] = useActionState(signUp, initialFormState);
+  const [captchaReady, setCaptchaReady] = useState(!publicEnv.turnstileSiteKey);
   const form = useForm({
     resolver: zodResolver(signUpSchema),
     defaultValues: { fullName: "", email: "", password: "" },
@@ -81,7 +84,8 @@ export function SignUpForm() {
           </p>
         ) : null}
       </div>
-      <SubmitButton pending={pending} pendingLabel="Criando conta…">
+      <TurnstileField resetKey={state} onReady={setCaptchaReady} />
+      <SubmitButton disabled={!captchaReady} pending={pending} pendingLabel="Criando conta…">
         Criar conta
       </SubmitButton>
     </form>

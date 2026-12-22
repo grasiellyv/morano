@@ -15,7 +15,13 @@ describe("parsePublicEnv", () => {
       supabasePublishableKey: "sb_publishable_teste",
       siteUrl: "http://localhost:3100",
       googleAuthEnabled: true,
+      turnstileSiteKey: undefined,
     });
+  });
+
+  it("lê a chave do Turnstile e trata texto vazio como ausente", () => {
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAA" }).turnstileSiteKey).toBe("0x4AAA");
+    expect(parsePublicEnv({ ...valid, NEXT_PUBLIC_TURNSTILE_SITE_KEY: "" }).turnstileSiteKey).toBeUndefined();
   });
 
   it("googleAuthEnabled só é true com o valor exato 'true'", () => {

@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signIn } from "@/features/auth/actions";
+import { publicEnv } from "@/lib/env";
 import { initialFormState } from "@/features/auth/form-state";
 import { signInSchema } from "@/features/auth/schemas";
 import { Field, FormFeedback, SubmitButton } from "./form-parts";
+import { TurnstileField } from "./turnstile-field";
 import { useValidatedSubmit } from "./use-validated-submit";
 
 export function SignInForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState(signIn, initialFormState);
+  const [captchaReady, setCaptchaReady] = useState(!publicEnv.turnstileSiteKey);
   const form = useForm({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
@@ -48,7 +51,8 @@ export function SignInForm({ next }: { next?: string }) {
           Esqueci minha senha
         </Link>
       </div>
-      <SubmitButton pending={pending} pendingLabel="Entrando…">
+      <TurnstileField resetKey={state} onReady={setCaptchaReady} />
+      <SubmitButton disabled={!captchaReady} pending={pending} pendingLabel="Entrando…">
         Entrar
       </SubmitButton>
     </form>

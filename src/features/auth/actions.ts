@@ -13,6 +13,7 @@ import {
   PASSWORD_RESET_NEUTRAL_MESSAGE,
   unconfirmedSignInMessage,
 } from "./errors";
+import { captchaTokenFrom } from "./captcha";
 import { fieldErrorsFrom, textField, type FormState } from "./form-state";
 import { beginLoginAttempt, clearLoginAttempts, LOGIN_LOCKED_MESSAGE } from "./login-throttle";
 import {
@@ -41,12 +42,20 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return { status: "error", message: LOGIN_LOCKED_MESSAGE };
   }
 
+  const captchaToken = captchaTokenFrom(formData);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    options: { captchaToken },
+  });
   if (error) {
     // O Supabase só devolve email_not_confirmed depois de validar a senha,
     // então reenviar o link não revela a existência da conta a quem não a conhece.
     if (error.code === "email_not_confirmed") {
+      // O token do captcha vale uma vez e já foi gasto no login; sem ele o reenvio seria recusado.
+      if (captchaToken) {
+        return { status: "error", message: unconfirmedSignInMessage({ code: "captcha_spent" }) };
+      }
       const resend = await supabase.auth.resend({
         type: "signup",
         email: parsed.data.email,
@@ -80,6 +89,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
+      captchaToken: captchaTokenFrom(formData),
       emailRedirectTo: confirmUrl(),
       data: { full_name: parsed.data.fullName, terms_accepted: "true" },
     },
@@ -106,6 +116,7 @@ export async function requestPasswordReset(
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${confirmUrl()}?next=/redefinir-senha`,
+    captchaToken: captchaTokenFrom(formData),
   });
   // A resposta é sempre a mesma, exista a conta ou não (inclusive em erro).
   if (error) logAuthError("requestPasswordReset", error);

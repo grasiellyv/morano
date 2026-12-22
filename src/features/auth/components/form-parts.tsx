@@ -51,14 +51,16 @@ export function SubmitButton({
   pendingLabel,
   children,
   className,
+  disabled,
   ...props
 }: ComponentProps<typeof Button> & { pending: boolean; pendingLabel: string }) {
+  const off = pending || Boolean(disabled);
   return (
     <Button
       type="submit"
       size="lg"
-      disabled={pending}
-      aria-disabled={pending}
+      disabled={off}
+      aria-disabled={off}
       className={cn("w-full", className)}
       {...props}
     >

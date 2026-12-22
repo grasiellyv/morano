@@ -5,6 +5,7 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   NEXT_PUBLIC_AUTH_GOOGLE_ENABLED: z.string().optional(),
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
 });
 
 export type PublicEnv = {
@@ -12,6 +13,8 @@ export type PublicEnv = {
   supabasePublishableKey: string;
   siteUrl: string;
   googleAuthEnabled: boolean;
+  /** Chave pública do Cloudflare Turnstile; sem ela o captcha fica desligado. */
+  turnstileSiteKey: string | undefined;
 };
 
 /** Valida as variáveis públicas. Função pura, fácil de testar. */
@@ -31,6 +34,7 @@ export function parsePublicEnv(source: Record<string, string | undefined>): Publ
     supabasePublishableKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     siteUrl: env.NEXT_PUBLIC_SITE_URL,
     googleAuthEnabled: env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true",
+    turnstileSiteKey: env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   };
 }
 
@@ -41,4 +45,5 @@ export const publicEnv: PublicEnv = parsePublicEnv({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   NEXT_PUBLIC_AUTH_GOOGLE_ENABLED: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 });
