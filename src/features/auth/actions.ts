@@ -17,6 +17,7 @@ import { captchaTokenFrom } from "./captcha";
 import { fieldErrorsFrom, textField, type FormState } from "./form-state";
 import { beginLoginAttempt, clearLoginAttempts, LOGIN_LOCKED_MESSAGE } from "./login-throttle";
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   signInSchema,
@@ -148,15 +149,38 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
 
 export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const { requireUser } = await import("@/lib/auth/require-user");
-  await requireUser();
+  const { email } = await requireUser();
 
-  const parsed = resetPasswordSchema.safeParse({
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: textField(formData, "currentPassword"),
     password: textField(formData, "password"),
     confirmPassword: textField(formData, "confirmPassword"),
   });
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrorsFrom(parsed.error) };
 
+  // Mesmo freio do login: este campo não pode virar outro jeito de testar senhas.
+  if (!(await beginLoginAttempt(email))) {
+    return { status: "error", message: LOGIN_LOCKED_MESSAGE };
+  }
+
   const supabase = await createClient();
+  // O e-mail vem da sessão, nunca do formulário.
+  const { error: currentError } = await supabase.auth.signInWithPassword({
+    email,
+    password: parsed.data.currentPassword,
+  });
+  if (currentError) {
+    if (currentError.code === "invalid_credentials") {
+      return {
+        status: "error",
+        fieldErrors: { currentPassword: "A senha atual está incorreta." },
+      };
+    }
+    logAuthError("changePassword:currentPassword", currentError);
+    return { status: "error", message: authErrorMessage(currentError.code) };
+  }
+  await clearLoginAttempts(email);
+
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     logAuthError("changePassword", error);

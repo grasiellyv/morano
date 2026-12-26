@@ -38,18 +38,25 @@ export const updatePreferencesSchema = z.object({
   high_contrast: z.boolean(),
 });
 
-export const resetPasswordSchema = z
-  .object({
-    password: newPassword,
-    confirmPassword: z.string().min(1, "Repita a nova senha."),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "As senhas não coincidem.",
-    path: ["confirmPassword"],
-  });
+const passwordPair = z.object({
+  password: newPassword,
+  confirmPassword: z.string().min(1, "Repita a nova senha."),
+});
+const passwordsMatch = {
+  check: (data: { password: string; confirmPassword: string }) => data.password === data.confirmPassword,
+  params: { message: "As senhas não coincidem.", path: ["confirmPassword"] },
+};
+
+export const resetPasswordSchema = passwordPair.refine(passwordsMatch.check, passwordsMatch.params);
+
+/** Troca com a sessão aberta: exige a senha atual, para que sessão roubada não vire conta roubada. */
+export const changePasswordSchema = passwordPair
+  .extend({ currentPassword: z.string().min(1, "Informe sua senha atual.") })
+  .refine(passwordsMatch.check, passwordsMatch.params);
 
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
