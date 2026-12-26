@@ -21,9 +21,9 @@ begin
     (current_setting('t.home')::uuid, current_setting('t.d')::uuid, 'admin');
   update public.profiles set current_home_id = current_setting('t.home')::uuid
     where id in (current_setting('t.a')::uuid, current_setting('t.c')::uuid, current_setting('t.d')::uuid);
-  insert into public.home_invites (home_id, token, invited_email, role, invited_by) values
-    (current_setting('t.home')::uuid, 'convite-de-c', 'b23@morano.test', 'admin', current_setting('t.c')::uuid),
-    (current_setting('t.home')::uuid, 'convite-de-d', 'e23@morano.test', 'admin', current_setting('t.d')::uuid);
+  insert into public.home_invites (home_id, token_hash, invited_email, role, invited_by) values
+    (current_setting('t.home')::uuid, encode(sha256(convert_to('convite-de-c', 'UTF8')), 'hex'), 'b23@morano.test', 'admin', current_setting('t.c')::uuid),
+    (current_setting('t.home')::uuid, encode(sha256(convert_to('convite-de-d', 'UTF8')), 'hex'), 'e23@morano.test', 'admin', current_setting('t.d')::uuid);
 end $$;
 
 select ok(
@@ -59,7 +59,7 @@ select lives_ok(
 select tests.clear_authentication(); reset role;
 
 select is(
-  (select status::text from public.home_invites where token = 'convite-de-c'), 'revoked',
+  (select status::text from public.home_invites where token_hash = encode(sha256(convert_to('convite-de-c', 'UTF8')), 'hex')), 'revoked',
   'remover revoga os convites pendentes da pessoa'
 );
 select is(
@@ -101,8 +101,8 @@ select ok(
 reset role;
 
 -- O caminho normal continua valendo.
-insert into public.home_invites (home_id, token, invited_email, role, invited_by) values
-  (current_setting('t.home')::uuid, 'convite-da-dona', 'b23@morano.test', 'member', current_setting('t.a')::uuid);
+insert into public.home_invites (home_id, token_hash, invited_email, role, invited_by) values
+  (current_setting('t.home')::uuid, encode(sha256(convert_to('convite-da-dona', 'UTF8')), 'hex'), 'b23@morano.test', 'member', current_setting('t.a')::uuid);
 select tests.authenticate_as(current_setting('t.b')::uuid);
 select results_eq(
   $q$select out_role::text from public.accept_invite('convite-da-dona')$q$,

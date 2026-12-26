@@ -371,7 +371,7 @@ export type Database = {
           invited_email: string;
           role: Database["public"]["Enums"]["home_role"];
           status: Database["public"]["Enums"]["invite_status"];
-          token: string;
+          token_hash: string;
         };
         ComputedFields: never;
         Insert: {
@@ -383,7 +383,7 @@ export type Database = {
           invited_email: string;
           role?: Database["public"]["Enums"]["home_role"];
           status?: Database["public"]["Enums"]["invite_status"];
-          token?: string;
+          token_hash?: string;
         };
         Update: {
           created_at?: string;
@@ -394,7 +394,7 @@ export type Database = {
           invited_email?: string;
           role?: Database["public"]["Enums"]["home_role"];
           status?: Database["public"]["Enums"]["invite_status"];
-          token?: string;
+          token_hash?: string;
         };
         Relationships: [
           {

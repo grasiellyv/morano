@@ -65,15 +65,3 @@ export async function getHomeInvites(
   if (error) throw error;
   return (data ?? []) as InviteRecord[];
 }
-
-export async function getInviteByToken(
-  supabase: SupabaseClient<Database>,
-  token: string,
-): Promise<{ home_id: string; invited_email: string; role: string; expires_at: string; status: string } | null> {
-  const { data } = await supabase
-    .from("home_invites")
-    .select("home_id, invited_email, role, expires_at, status")
-    .eq("token", token)
-    .maybeSingle();
-  return data;
-}
