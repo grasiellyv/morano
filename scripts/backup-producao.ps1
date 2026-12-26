@@ -37,9 +37,8 @@ function Dump($arquivo, [string[]]$args2) {
 
 Dump "roles.sql"   @("--role-only")
 Dump "schema.sql"  @()
+# Todos os dados: public, auth (contas, e-mail e hash da senha) e storage (lista dos arquivos). Sem auth a restauração perde os logins.
 Dump "data.sql"    @("--data-only", "--use-copy")
-# Contas (e-mail, hash da senha) e metadados dos arquivos; sem isso a restauração perde os logins.
-Dump "auth-storage.sql" @("--data-only", "--use-copy", "--schema", "auth,storage")
 
 # Confere que nenhum arquivo ficou vazio e guarda o tamanho para comparar com o dia anterior.
 $vazios = Get-ChildItem $pasta -Filter *.sql | Where-Object { $_.Length -lt $(if ($_.Name -eq "roles.sql") { 100 } else { 1000 }) }
